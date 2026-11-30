@@ -201,32 +201,37 @@ impl MdViewApp {
                         {
                             controls_command = Some(Command::QuickOpen);
                         }
-                        crisol::components::MenuIconButton::new("more", &more_label)
-                            .width(210.0)
-                            .show(ui, icons, |ui, _icons| {
-                                if ui.button(&close_tab_label).clicked() {
-                                    controls_command = Some(Command::CloseTab);
-                                    ui.close();
-                                }
-                                if ui.button(&close_others_label).clicked() {
-                                    controls_command = Some(Command::CloseOtherTabs);
-                                    ui.close();
-                                }
-                                ui.separator();
-                                if ui.button(&move_left_label).clicked() {
-                                    controls_command = Some(Command::MoveTabLeft);
-                                    ui.close();
-                                }
-                                if ui.button(&move_right_label).clicked() {
-                                    controls_command = Some(Command::MoveTabRight);
-                                    ui.close();
-                                }
-                                ui.separator();
-                                if ui.button(&save_label).clicked() {
-                                    controls_command = Some(Command::Save);
-                                    ui.close();
-                                }
-                            });
+                        let response = crisol::tool_button_response(ui, icons, "more", false, false);
+                        if response.is_pointer_button_down_on() {
+                            log::debug!("tab overflow pressed");
+                        }
+                        egui::Popup::menu(&response).show(|ui| {
+                            crisol::compact_menu(ui);
+                            ui.set_min_width(210.0);
+                            if ui.button(&close_tab_label).clicked() {
+                                controls_command = Some(Command::CloseTab);
+                                ui.close();
+                            }
+                            if ui.button(&close_others_label).clicked() {
+                                controls_command = Some(Command::CloseOtherTabs);
+                                ui.close();
+                            }
+                            ui.separator();
+                            if ui.button(&move_left_label).clicked() {
+                                controls_command = Some(Command::MoveTabLeft);
+                                ui.close();
+                            }
+                            if ui.button(&move_right_label).clicked() {
+                                controls_command = Some(Command::MoveTabRight);
+                                ui.close();
+                            }
+                            ui.separator();
+                            if ui.button(&save_label).clicked() {
+                                controls_command = Some(Command::Save);
+                                ui.close();
+                            }
+                        });
+                        response.on_hover_text(&more_label);
                         if crisol::components::IconButton::new("plus", &new_label)
                             .size(crisol::components::IconButtonSize::Tool)
                             .show(ui, icons)

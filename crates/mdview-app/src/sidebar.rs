@@ -225,7 +225,18 @@ impl Sidebar {
         for event in tree_events {
             match event {
                 crisol::TreeEvent::Toggle(SidebarKey::Workspace(path)) => {
+                    let before = workspace
+                        .root_entry()
+                        .find(&path)
+                        .map(|entry| entry.expanded)
+                        .unwrap_or(false);
                     workspace.toggle(&path);
+                    let after = workspace
+                        .root_entry()
+                        .find(&path)
+                        .map(|entry| entry.expanded)
+                        .unwrap_or(false);
+                    log::debug!("explorer toggle path={} before={before} after={after}", path.display());
                 }
                 crisol::TreeEvent::Open(key) => {
                     if let Some(path) = key.path() {
@@ -388,6 +399,9 @@ fn context_menu(
     actions: &mut Vec<Action>,
     t: &dyn Fn(&str) -> String,
 ) {
+    if let Some(path) = node.key.path() {
+        log::debug!("explorer context menu path={}", path.display());
+    }
     match &node.key {
         SidebarKey::ExternalRoot => {}
         SidebarKey::External(path) => {
