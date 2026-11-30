@@ -1,6 +1,7 @@
 //! Block quotes and GFM alerts.
 
 use super::*;
+use crisol::egui;
 
 /// Paint a quote or alert the way GitHub does: no surface, a 0.25em bar on the
 /// left, and 1em of padding. Plain quotes use muted text; alerts keep the body

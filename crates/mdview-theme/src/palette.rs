@@ -1,6 +1,6 @@
 //! The nine theme variants.
 
-use egui::Color32;
+use crisol::egui::Color32;
 
 use crate::{Theme, ThemeMode};
 

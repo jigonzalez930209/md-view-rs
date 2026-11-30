@@ -4,11 +4,11 @@
 //! the pages the view asks for at the current zoom. The view keeps textures only for pages near
 //! the viewport and asks again when the zoom changes, so memory stays bounded on long files.
 
+use crisol::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use eframe::egui;
 use mdview_media::{PdfDocument, Raster};
 
 use super::{ViewerContext, ViewerInstance, ViewerOutput, ViewerPlugin};

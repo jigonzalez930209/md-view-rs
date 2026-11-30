@@ -1,8 +1,7 @@
 //! Animation state transitions and frame scheduling.
 
+use crisol::egui;
 use std::time::{Duration, Instant};
-
-use eframe::egui;
 
 use super::MediaRuntime;
 use super::types::{Job, JobMode};

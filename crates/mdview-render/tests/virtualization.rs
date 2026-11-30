@@ -2,6 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
+use crisol::egui;
 use std::{cell::RefCell, rc::Rc};
 
 use egui_kittest::Harness;
@@ -17,6 +18,35 @@ fn document() -> String {
         ));
     }
     source
+}
+
+fn medium_document() -> String {
+    let mut source = String::from("# Medium preview\n\n");
+    for index in 0..200 {
+        source.push_str(&format!(
+            "Paragraph {index} with **bold**, a [link](#medium-preview), and `code`.\n\n"
+        ));
+    }
+    source
+}
+
+#[test]
+fn medium_documents_are_virtualized() {
+    let source = medium_document();
+    let blocks = parse(&source).blocks.len();
+    assert!(blocks > 100);
+    let preview = Rc::new(RefCell::new(Preview::default()));
+    let handle = preview.clone();
+    let theme = Theme::light();
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(700.0, 500.0))
+        .build_ui(move |ui| {
+            handle.borrow_mut().show(ui, &source, &theme, true);
+        });
+    harness.run();
+    let painted = preview.borrow().painted_blocks();
+    assert!(painted > 0);
+    assert!(painted < 60, "painted {painted} of {blocks} blocks");
 }
 
 #[test]

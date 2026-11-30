@@ -4,10 +4,10 @@
 //! path into a tab, saving it back, closing a clean tab, and reacting to disk changes reported by
 //! the workspace watcher or the periodic safety poll.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use eframe::egui;
 use mdview_model::{Document, Encoding, Eol};
 
 use crate::app::MdViewApp;

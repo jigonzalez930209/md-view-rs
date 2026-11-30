@@ -1,7 +1,7 @@
 //! Keyboard shortcut dispatch.
 
 use craft_keymap::Chord;
-use eframe::egui;
+use crisol::egui;
 use mdview_ui::Command;
 
 use crate::app::MdViewApp;

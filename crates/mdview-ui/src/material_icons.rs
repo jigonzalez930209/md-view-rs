@@ -5,9 +5,10 @@
 //! manifest: exact file name, then extension; folder name; expanded folder variants; root folder.
 //! Icons are rasterized once and cached as egui textures.
 
+use crisol::egui;
 use std::collections::HashMap;
 
-use egui::{Context, TextureHandle, TextureOptions};
+use crisol::egui::{Context, TextureHandle, TextureOptions};
 use rust_embed::RustEmbed;
 use serde::Deserialize;
 

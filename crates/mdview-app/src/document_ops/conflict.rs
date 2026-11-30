@@ -1,8 +1,7 @@
 //! Conflict decisions and the diff window.
 
+use crisol::egui;
 use std::path::Path;
-
-use eframe::egui;
 
 use crate::app::MdViewApp;
 use crate::conflict::ConflictAction;

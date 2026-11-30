@@ -4,7 +4,8 @@
 //! application menus, document history, centered document title, search, workbench toggles, and
 //! window controls. Every action is also available from the menu bar or a keyboard shortcut.
 
-use egui::{Align, Align2, Color32, FontId, Image, Layout, Rect, Sense, Ui, UiBuilder, Vec2};
+use crisol::egui;
+use crisol::egui::{Align, Align2, Color32, FontId, Image, Layout, Rect, Sense, Ui, UiBuilder, Vec2};
 use mdview_i18n::Translations;
 use mdview_model::Encoding;
 

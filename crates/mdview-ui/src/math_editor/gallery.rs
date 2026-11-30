@@ -1,6 +1,7 @@
 //! The Word-style equation gallery under the formatting bar's equation button.
 
-use egui::{Color32, Response, Sense, Ui};
+use crisol::egui;
+use crisol::egui::{Color32, Response, Sense, Ui};
 
 use super::GALLERY;
 use super::preview;

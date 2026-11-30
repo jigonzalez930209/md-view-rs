@@ -2,9 +2,10 @@
 
 #![allow(clippy::expect_used)]
 
+use crisol::egui;
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
-use egui::{Event, Key, Modifiers, PointerButton, Pos2};
+use crisol::egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use mdview_model::{Document, Encoding, Eol};
 

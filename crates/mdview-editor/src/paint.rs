@@ -1,6 +1,6 @@
 //! Row-level painting helpers shared by selection, matches, indentation, and whitespace.
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke, Visuals};
+use crisol::egui::{Color32, Painter, Pos2, Rect, Stroke, Visuals};
 
 use crate::{Editor, WhitespaceMode, display_col};
 

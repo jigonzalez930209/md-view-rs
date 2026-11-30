@@ -4,7 +4,8 @@
 //! workbench keeps one visual language: sunken text fields, aligned footer buttons, an explicit
 //! primary action, and keyboard support.
 
-use egui::{Button, Context, Frame, Id, Key, Modal, RichText, Stroke, Ui};
+use crisol::egui;
+use crisol::egui::{Button, Context, Frame, Id, Key, Modal, RichText, Stroke, Ui};
 
 use crate::{primary_button, secondary_button, text_field};
 

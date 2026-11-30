@@ -4,6 +4,7 @@
 //! `scripts/github-parity/measure.py` compares `github-parity.png` with GitHub's own
 //! render of `fixtures/github-parity.md`; see `docs/github-parity.md`.
 
+use crisol::egui;
 use std::collections::HashMap;
 
 use egui_kittest::Harness;

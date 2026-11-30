@@ -3,6 +3,7 @@
 //! Run `UPDATE_SNAPSHOTS=1 cargo test -p mdview-editor --test editor_snapshots` to regenerate
 //! the PNGs under `tests/snapshots/`. The harness uses the same egui/eframe revision as the app.
 
+use crisol::egui;
 use std::path::PathBuf;
 
 use egui_kittest::Harness;

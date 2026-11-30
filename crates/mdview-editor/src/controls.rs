@@ -1,6 +1,7 @@
 //! Editor-local controls that match the workbench field geometry.
 
-use egui::{Align2, Frame, Margin, Response, Stroke, TextEdit, Ui};
+use crisol::egui;
+use crisol::egui::{Align2, Frame, Margin, Response, Stroke, TextEdit, Ui};
 
 /// A single-line field with centered text and the shared 30-point height.
 pub(crate) fn text_field(ui: &mut Ui, value: &mut String, hint: &str, width: f32) -> Response {

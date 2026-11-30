@@ -3,7 +3,8 @@
 //! Settings use a centered modal with a small tab rail and grouped rows. Each row pairs a label
 //! and explanation with one control, so the dialog stays scannable at a glance.
 
-use egui::{Button, Context, Frame, Id, Key, Modal, RichText, ScrollArea, Ui};
+use crisol::egui;
+use crisol::egui::{Button, Context, Frame, Id, Key, Modal, RichText, ScrollArea, Ui};
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_theme::{ReadingMargins, ReadingTypography, ThemeId};
 

@@ -1,9 +1,8 @@
 //! Texture cache eviction and access.
 
-use eframe::egui;
-
 use super::MediaRuntime;
 use super::types::TextureEntry;
+use crisol::egui;
 
 impl MediaRuntime {
     /// Cached texture bytes.

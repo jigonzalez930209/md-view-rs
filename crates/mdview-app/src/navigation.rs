@@ -1,8 +1,8 @@
 //! Back/forward navigation and the search popover.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
 use mdview_ui::{SearchAction, SearchHitView, SearchScope, SearchView};
 
 use crate::app::MdViewApp;
@@ -127,7 +127,7 @@ impl MdViewApp {
             .collect();
         let mut edited_query = query;
         let focus = self.search.focus;
-        let action = mdview_ui::show_search(
+        let action = crate::crisol_search::show_search(
             ctx,
             SearchView {
                 translations: &self.translations,

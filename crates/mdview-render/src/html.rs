@@ -6,6 +6,7 @@
 //! and turns it into lines of [`Inline`] nodes so the normal paragraph, heading, and
 //! image painters draw it. Nothing is executed and unknown tags are ignored.
 
+use crisol::egui;
 use mdview_markdown::{Alignment, Inline, classify};
 
 mod table;

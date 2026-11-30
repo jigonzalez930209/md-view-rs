@@ -1,6 +1,7 @@
 //! Keyboard, pointer, and IME input for the editor.
 
-use egui::{Event, Key, Modifiers, Response, Ui};
+use crisol::egui;
+use crisol::egui::{Event, Key, Modifiers, Response, Ui};
 
 use crate::Editor;
 

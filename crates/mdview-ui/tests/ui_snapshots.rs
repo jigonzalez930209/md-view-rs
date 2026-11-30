@@ -2,6 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
+use crisol::egui;
 use egui_kittest::Harness;
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_theme::{ThemeId, apply_id};

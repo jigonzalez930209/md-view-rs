@@ -1,6 +1,7 @@
 //! Preview scroll offsets, programmatic scroll requests, and end detection.
 
 use crate::{Preview, PreviewScrollMetrics};
+use crisol::egui;
 
 /// Offsets closer than this (in points) count as already synchronized. egui stores an
 /// explicit offset exactly and the maximum offset matches egui's pixel-rounded sizes, so

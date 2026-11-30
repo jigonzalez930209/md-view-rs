@@ -1,8 +1,8 @@
 //! Reading-view link activation and mode transitions.
 
+use crisol::egui;
 use std::path::PathBuf;
 
-use eframe::egui;
 use mdview_markdown::LinkKind;
 use mdview_render::PreviewOutput;
 

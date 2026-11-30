@@ -1,6 +1,6 @@
 //! Image lightbox with zoom and pan.
 
-use eframe::egui;
+use crisol::egui;
 use mdview_media::MediaRequest;
 use mdview_render::{MediaProvider, MediaState};
 
@@ -67,13 +67,12 @@ impl MdViewApp {
         if ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
             open = false;
         }
-        egui::Window::new(title)
-            .open(&mut open)
-            .resizable(true)
-            .default_size(egui::vec2(820.0, 620.0))
+        crisol::components::Dialog::new("mdview_lightbox", &title, &mut open)
+            .width(860.0)
             .show(ctx, |ui| {
+                ui.set_min_height(560.0);
                 ui.horizontal(|ui| {
-                    if ui.button("Fit").clicked() {
+                    if crisol::secondary_button(ui, "Fit").clicked() {
                         state.fit = true;
                         state.pan = egui::Vec2::ZERO;
                     }
@@ -86,11 +85,11 @@ impl MdViewApp {
                             state.scale = value;
                         }
                     }
-                    if ui.small_button("−").on_hover_text("Zoom out").clicked() {
+                    if crisol::secondary_button(ui, "−").clicked() {
                         state.fit = false;
                         state.scale = (state.scale / 1.2).max(0.1);
                     }
-                    if ui.small_button("+").on_hover_text("Zoom in").clicked() {
+                    if crisol::secondary_button(ui, "+").clicked() {
                         state.fit = false;
                         state.scale = (state.scale * 1.2).min(4.0);
                     }

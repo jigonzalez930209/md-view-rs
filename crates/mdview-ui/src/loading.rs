@@ -1,6 +1,7 @@
 //! Background loading dialog.
 
-use egui::Context;
+use crisol::egui;
+use crisol::egui::Context;
 use mdview_i18n::Translations;
 
 /// Draw the loading dialog. Returns true when the user asks to cancel.

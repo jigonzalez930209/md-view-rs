@@ -1,6 +1,7 @@
 //! Session persistence and background load polling.
 
 use super::*;
+use crisol::egui;
 
 impl MdViewApp {
     pub(crate) fn sync_session(&mut self) {

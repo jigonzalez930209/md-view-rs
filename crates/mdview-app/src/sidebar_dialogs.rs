@@ -1,17 +1,9 @@
 //! Create, rename, and delete dialogs for the explorer.
 
 use super::*;
+use crisol::egui;
 
 impl Sidebar {
-    /// Start the new-file prompt in a workspace folder.
-    pub(crate) fn begin_new_file(&mut self, parent: PathBuf) {
-        self.creating = Some(CreateDialog {
-            kind: CreateKind::File,
-            parent,
-            name: "untitled.md".to_owned(),
-        });
-    }
-
     pub(super) fn dialogs(
         &mut self,
         ctx: &egui::Context,
@@ -29,17 +21,20 @@ impl Sidebar {
                 CreateKind::Folder => t("Folder name"),
             };
             let description = format!("{} {}", t("Creating in"), dialog.parent.display());
-            let mut prompt = NamePrompt {
-                title,
-                description,
-                label,
+            let confirm = t("Create");
+            let cancel = t("Cancel");
+            let error = self.error.take();
+            let mut prompt = crisol::NamePrompt {
+                title: &title,
+                description: &description,
+                label: &label,
                 value: &mut dialog.name,
-                confirm: t("Create"),
-                cancel: t("Cancel"),
-                error: self.error.take(),
+                confirm: &confirm,
+                cancel: &cancel,
+                error: error.as_deref(),
             };
-            match mdview_ui::show_name_prompt(ctx, &mut prompt) {
-                Some(PromptAction::Submit) => {
+            match crisol::show_name_prompt(ctx, &mut prompt) {
+                Some(crisol::PromptAction::Submit) => {
                     let result = match dialog.kind {
                         CreateKind::File => workspace_ops::create_file(&dialog.parent, &dialog.name),
                         CreateKind::Folder => workspace_ops::create_folder(&dialog.parent, &dialog.name),
@@ -58,26 +53,35 @@ impl Sidebar {
                         }
                     }
                 }
-                Some(PromptAction::Cancel) => {}
-                None => self.creating = Some(dialog),
+                Some(_) => {}
+                None => {
+                    self.error = error;
+                    self.creating = Some(dialog);
+                }
             }
         }
 
         if let Some((path, mut name)) = self.renaming.take() {
-            let mut prompt = NamePrompt {
-                title: t("Rename"),
-                description: path
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-                label: t("New name"),
+            let title = t("Rename");
+            let description = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let label = t("New name");
+            let confirm = t("Rename");
+            let cancel = t("Cancel");
+            let error = self.error.take();
+            let mut prompt = crisol::NamePrompt {
+                title: &title,
+                description: &description,
+                label: &label,
                 value: &mut name,
-                confirm: t("Rename"),
-                cancel: t("Cancel"),
-                error: self.error.take(),
+                confirm: &confirm,
+                cancel: &cancel,
+                error: error.as_deref(),
             };
-            match mdview_ui::show_name_prompt(ctx, &mut prompt) {
-                Some(PromptAction::Submit) => match workspace_ops::rename(&path, &name) {
+            match crisol::show_name_prompt(ctx, &mut prompt) {
+                Some(crisol::PromptAction::Submit) => match workspace_ops::rename(&path, &name) {
                     Ok(to) => {
                         if let Some(parent) = path.parent() {
                             workspace.refresh_dir(parent);
@@ -92,21 +96,28 @@ impl Sidebar {
                         self.renaming = Some((path, name));
                     }
                 },
-                Some(PromptAction::Cancel) => {}
-                None => self.renaming = Some((path, name)),
+                Some(_) => {}
+                None => {
+                    self.error = error;
+                    self.renaming = Some((path, name));
+                }
             }
         }
 
         if let Some(path) = self.deleting.clone() {
-            let prompt = ConfirmPrompt {
-                title: t("Delete"),
-                message: format!("{} {}", t("Delete this entry permanently?"), path.display()),
-                confirm: t("Delete"),
-                cancel: t("Cancel"),
+            let title = t("Delete");
+            let message = format!("{} {}", t("Delete this entry permanently?"), path.display());
+            let confirm = t("Delete");
+            let cancel = t("Cancel");
+            let prompt = crisol::ConfirmPrompt {
+                title: &title,
+                message: &message,
+                confirm: &confirm,
+                cancel: &cancel,
                 danger: true,
             };
-            match mdview_ui::show_confirm_prompt(ctx, &prompt) {
-                Some(PromptAction::Submit) => match workspace_ops::delete(&path) {
+            match crisol::show_confirm_prompt(ctx, &prompt) {
+                Some(crisol::PromptAction::Submit) => match workspace_ops::delete(&path) {
                     Ok(()) => {
                         if let Some(parent) = path.parent() {
                             workspace.refresh_dir(parent);
@@ -116,7 +127,7 @@ impl Sidebar {
                     }
                     Err(error) => self.error = Some(error.to_string()),
                 },
-                Some(PromptAction::Cancel) => self.deleting = None,
+                Some(_) => self.deleting = None,
                 None => {}
             }
         }

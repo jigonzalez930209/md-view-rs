@@ -5,7 +5,8 @@
 //! grid to choose rows and columns, then click or press Enter), and equations: a gallery of
 //! common formulas and the formula editor.
 
-use egui::{Color32, CornerRadius, Id, Key, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use crisol::egui;
+use crisol::egui::{Color32, CornerRadius, Id, Key, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use mdview_editor::{MarkdownAction, MarkdownState};
 
 use crate::MaterialIcons;
@@ -268,6 +269,7 @@ fn table_picker(ui: &Ui, button: &egui::Response, t: &dyn Fn(&str) -> String, ac
 
 #[cfg(test)]
 mod tests {
+    use crisol::egui;
     use std::{cell::RefCell, rc::Rc};
 
     use egui_kittest::Harness;

@@ -4,10 +4,10 @@
 //! and video today; notebooks or diagrams later) register a [`ViewerPlugin`] here. A plugin creates one
 //! [`ViewerInstance`] per tab, and the application paints it through [`ViewerContext`].
 
+use crisol::egui;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use eframe::egui;
 use mdview_render::MediaLightbox;
 
 use crate::media_runtime::MediaRuntime;

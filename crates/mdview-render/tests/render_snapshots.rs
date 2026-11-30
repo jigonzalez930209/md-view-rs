@@ -3,6 +3,7 @@
 //! Regenerate deliberately with `UPDATE_SNAPSHOTS=1 cargo test -p mdview-render`.
 //! The images are local references for review; they are not uploaded anywhere.
 
+use crisol::egui;
 use egui_kittest::Harness;
 use mdview_render::Preview;
 use mdview_theme::{ReadingMargins, ReadingTypography, Theme, ThemeMode, apply};

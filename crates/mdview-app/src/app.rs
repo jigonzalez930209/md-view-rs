@@ -1,14 +1,13 @@
 //! The eframe application shell.
 
+use crisol::egui;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use craft_dialogs::{Dialogs, FileDialog, Message, MessageButtons, MessageLevel};
 use craft_settings::{Location, SettingsStore};
-use eframe::egui;
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_theme::{ThemeId, ThemeMode};
-use mdview_ui::CloseChoice;
 use mdview_workspace::Workspace;
 
 use crate::cli::CliAction;
@@ -42,8 +41,7 @@ pub struct MdViewApp {
     pub(crate) follow_system: bool,
     pub(crate) last_system_dark: bool,
     pub(crate) settings_open: bool,
-    pub(crate) palette_open: bool,
-    pub(crate) palette_query: String,
+    pub(crate) palette: crisol::PaletteState,
     pub(crate) palette_files: bool,
     pub(crate) update: Option<crate::updater::UpdateState>,
     pub(crate) language: LanguagePreference,
@@ -62,20 +60,21 @@ pub struct MdViewApp {
     pub(crate) last_window_poll: Instant,
     pub(crate) media: MediaRuntime,
     pub(crate) icons: mdview_ui::MaterialIcons,
+    pub(crate) crisol_icons: crisol::Icons,
     pub(crate) quick_open_paths: Vec<std::path::PathBuf>,
     pub(crate) perf: crate::perf::FrameMetrics,
     pub(crate) frame_started: Instant,
     pub(crate) lightbox: Option<crate::lightbox::LightboxState>,
     pub(crate) history: crate::history::HistoryState,
     pub(crate) search: crate::search::SearchState,
-    pub(crate) keyboard_menu: mdview_ui::KeyboardMenuState,
+    pub(crate) keyboard_menu: crisol::KeyboardMenuState,
     pub(crate) math_editor: Option<crate::math_flow::MathSession>,
 }
 
 impl MdViewApp {
     /// Build the application and apply persisted settings.
     pub fn new(
-        cc: &eframe::CreationContext<'_>,
+        cc: &crisol::eframe::CreationContext<'_>,
         startup: CliAction,
         primary: Option<Primary>,
         wake_slot: Arc<Mutex<Option<egui::Context>>>,
@@ -123,6 +122,8 @@ impl MdViewApp {
             snapshot.session.show_hidden,
             snapshot.session.respect_gitignore,
         );
+        let mut crisol_icons = crisol::Icons::new();
+        crisol_icons.register("logo", include_bytes!("../../../assets/icon.svg").to_vec());
 
         let mut app = Self {
             prefs,
@@ -134,8 +135,7 @@ impl MdViewApp {
             follow_system,
             last_system_dark: system_dark,
             settings_open: false,
-            palette_open: false,
-            palette_query: String::new(),
+            palette: crisol::PaletteState::default(),
             palette_files: false,
             update: None,
             language,
@@ -159,17 +159,18 @@ impl MdViewApp {
             last_window_poll: Instant::now(),
             media: MediaRuntime::new(&cc.egui_ctx),
             icons: mdview_ui::MaterialIcons::new(),
+            crisol_icons,
             quick_open_paths: Vec::new(),
             perf: crate::perf::FrameMetrics::default(),
             frame_started: Instant::now(),
             lightbox: None,
             history: crate::history::HistoryState::default(),
             search: crate::search::SearchState::default(),
-            keyboard_menu: mdview_ui::KeyboardMenuState::default(),
+            keyboard_menu: crisol::KeyboardMenuState::default(),
             math_editor: None,
         };
 
-        mdview_theme::apply_theme(&cc.egui_ctx, theme_id, follow_system);
+        crate::crisol_shell::apply_theme(&cc.egui_ctx, effective_theme);
         cc.egui_ctx.set_zoom_factor(snapshot.appearance.zoom.clamp(0.8, 2.0));
         crate::split_sync::configure_passes(&cc.egui_ctx);
         let media = snapshot.media.clone();
@@ -289,15 +290,29 @@ impl MdViewApp {
     }
 
     pub(crate) fn show_close_prompt(&mut self, ctx: &egui::Context) {
-        let choice = mdview_ui::show_close_prompt(ctx, &self.translations, self.lang, &mut self.close_prompt_open);
+        let title = self.t("Save changes?");
+        let message = self.t("Do you want to save your changes before closing?");
+        let save = self.t("Save");
+        let discard = self.t("Discard");
+        let cancel = self.t("Cancel");
+        let choice = crisol::show_choice_window(
+            ctx,
+            &title,
+            &message,
+            &[&save, &discard, &cancel],
+            &mut self.close_prompt_open,
+        );
         match choice {
-            Some(CloseChoice::Save) => self.continue_close(ctx),
-            Some(CloseChoice::Discard) => {
+            Some(0) => {
+                self.close_prompt_open = false;
+                self.continue_close(ctx);
+            }
+            Some(1) => {
                 self.close_prompt_open = false;
                 self.allow_close = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
-            Some(CloseChoice::Cancel) => self.close_prompt_open = false,
+            Some(_) => self.close_prompt_open = false,
             None => {}
         }
     }

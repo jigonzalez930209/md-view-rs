@@ -7,8 +7,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-craft-ui.workspace = true
-egui.workspace = true
+crisol.workspace = true
 fontdb.workspace = true
 
 [lints]

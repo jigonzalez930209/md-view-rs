@@ -1,8 +1,7 @@
 //! Watcher reconciliation and disk polling.
 
+use crisol::egui;
 use std::path::PathBuf;
-
-use eframe::egui;
 
 use crate::app::MdViewApp;
 use crate::conflict::{DiskState, classify_disk};

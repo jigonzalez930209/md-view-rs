@@ -1,5 +1,6 @@
 //! Scroll API tests for split synchronization.
 
+use crisol::egui;
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use egui_kittest::Harness;

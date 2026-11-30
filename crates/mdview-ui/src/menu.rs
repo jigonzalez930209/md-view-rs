@@ -1,6 +1,7 @@
 //! The application menu bar.
 
-use egui::{RichText, Ui};
+use crisol::egui;
+use crisol::egui::{RichText, Ui};
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_model::Encoding;
 use mdview_theme::{ThemeId, ThemeMode};

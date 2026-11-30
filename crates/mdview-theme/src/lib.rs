@@ -12,7 +12,7 @@ mod contrast;
 mod fonts;
 mod palette;
 
-use egui::{Color32, CornerRadius, Stroke};
+use crisol::egui::{Color32, CornerRadius, Stroke};
 
 pub use apply::{apply, apply_id, apply_theme, effective_id, set_reduced_motion};
 pub use cjk::add_cjk_fallback;

@@ -1,6 +1,6 @@
 //! The editor pane: the Markdown formatting bar (for Markdown files) above the editor.
 
-use eframe::egui;
+use crisol::egui;
 use mdview_editor::Editor;
 use mdview_ui::MaterialIcons;
 

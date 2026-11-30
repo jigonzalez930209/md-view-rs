@@ -4,7 +4,8 @@
 //! command groups a complete keyboard path: F10 or Alt+letter opens a group,
 //! arrows move between groups/items, Enter runs the item, and Esc closes it.
 
-use egui::{Context, Key, RichText};
+use crisol::egui;
+use crisol::egui::{Context, Key, RichText};
 
 use crate::Command;
 

@@ -1,6 +1,7 @@
 //! The unsaved-changes prompt.
 
-use egui::{Align2, Context};
+use crisol::egui;
+use crisol::egui::{Align2, Context};
 use mdview_i18n::Translations;
 
 /// What the user chose when closing a dirty document.

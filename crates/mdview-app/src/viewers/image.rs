@@ -1,8 +1,8 @@
 //! Built-in image viewer with zoom and pan.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
 use mdview_media::MediaRequest;
 use mdview_render::{AnimationStatus, MediaProvider, MediaState};
 

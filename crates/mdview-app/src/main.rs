@@ -2,10 +2,19 @@
 
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
+use crisol::egui;
 mod app;
 mod cli;
 mod commands;
 mod conflict;
+mod crisol_chrome;
+mod crisol_content;
+mod crisol_menu;
+mod crisol_menus;
+mod crisol_search;
+mod crisol_settings;
+mod crisol_shell;
+mod crisol_title_bar;
 mod document_ops;
 mod editor_pane;
 mod file_ops;
@@ -30,7 +39,6 @@ mod sidebar;
 mod single_instance;
 mod split;
 mod split_sync;
-mod tab_bar;
 mod tabs;
 mod ui_shell;
 mod update_ui;
@@ -39,16 +47,12 @@ mod viewers;
 mod workspace_flow;
 mod workspace_ops;
 
-#[cfg(test)]
-mod clipboard_tests;
-
 use std::sync::{Arc, Mutex};
 
 use cli::CliAction;
-use eframe::egui;
 use single_instance::Acquired;
 
-fn main() -> eframe::Result {
+fn main() -> crisol::eframe::Result {
     logging::init();
     log::info!(
         "startup version={} args={:?} log={:?}",
@@ -99,17 +103,18 @@ fn main() -> eframe::Result {
         None
     };
 
-    let options = eframe::NativeOptions {
+    let options = crisol::eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 720.0])
             .with_min_inner_size([640.0, 420.0])
             .with_decorations(false)
+            .with_app_id("mdview")
             .with_title("MD View"),
-        renderer: eframe::Renderer::Glow,
+        renderer: crisol::eframe::Renderer::Glow,
         ..Default::default()
     };
 
-    eframe::run_native(
+    crisol::eframe::run_native(
         "MD View",
         options,
         Box::new(move |cc| Ok(Box::new(app::MdViewApp::new(cc, action, primary, wake_slot)))),

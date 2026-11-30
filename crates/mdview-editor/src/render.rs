@@ -1,6 +1,7 @@
 //! Painting the editor viewport.
 
-use egui::{Align2, Color32, FontId, Pos2, Rect, Response, ScrollArea, Sense, Stroke, Ui, Vec2};
+use crisol::egui;
+use crisol::egui::{Align2, Color32, FontId, Pos2, Rect, Response, ScrollArea, Sense, Stroke, Ui, Vec2};
 
 use crate::input::Geometry;
 use crate::scroll::CursorView;

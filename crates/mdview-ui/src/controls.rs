@@ -3,7 +3,8 @@
 //! Every text field uses the same sunken surface, height, padding, and vertical text alignment.
 //! Primary, secondary, and danger buttons share one geometry so dialogs never mix baselines.
 
-use egui::{Button, Color32, Frame, Margin, Response, RichText, Stroke, TextEdit, Ui};
+use crisol::egui;
+use crisol::egui::{Button, Color32, Frame, Margin, Response, RichText, Stroke, TextEdit, Ui};
 
 use crate::MaterialIcons;
 

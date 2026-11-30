@@ -1,6 +1,7 @@
 //! The status bar.
 
-use egui::{Layout, RichText, Ui};
+use crisol::egui;
+use crisol::egui::{Layout, RichText, Ui};
 use mdview_editor::EditorStatus;
 use mdview_i18n::Translations;
 use mdview_model::Document;

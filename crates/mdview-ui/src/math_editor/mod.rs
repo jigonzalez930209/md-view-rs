@@ -4,13 +4,14 @@
 //! preview. Hovering a part of the source highlights the part of the formula it produces,
 //! so a reader who does not know TeX can see which command draws which symbol.
 
+use crisol::egui;
 mod catalog;
 mod gallery;
 mod preview;
 
 use std::path::PathBuf;
 
-use egui::{Color32, Context, Id, Key, Modal, Modifiers, RichText, Sense, Ui, Vec2};
+use crisol::egui::{Color32, Context, Id, Key, Modal, Modifiers, RichText, Sense, Ui, Vec2};
 use mdview_editor::Editor;
 use mdview_model::{Document, Encoding, Eol};
 

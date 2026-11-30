@@ -5,10 +5,11 @@
 //! with the document. Only the visible rows and columns are painted, the column letters and row
 //! numbers stay pinned while scrolling, and cells are edited in place.
 
+use crisol::egui;
 mod input;
 mod selection;
 
-use egui::{Align2, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
+use crisol::egui::{Align2, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use mdview_table::Table;
 
 pub use selection::{CellPos, Motion, Selection, column_name, from_clipboard, to_clipboard};

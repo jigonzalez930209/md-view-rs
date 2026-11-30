@@ -2,6 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
+use crisol::egui;
 use std::{cell::RefCell, rc::Rc};
 
 use egui_kittest::Harness;

@@ -1,5 +1,6 @@
 //! HTML blocks rendered like GitHub's sanitized HTML.
 
+use crisol::egui;
 use mdview_markdown::Inline;
 
 use super::*;

@@ -1,6 +1,7 @@
 //! The About window.
 
-use egui::Context;
+use crisol::egui;
+use crisol::egui::Context;
 use mdview_i18n::Translations;
 
 /// Draw the About window while `open` is true.

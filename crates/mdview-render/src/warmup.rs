@@ -5,6 +5,7 @@
 //! paint keeps lazy rasterization from reflowing the document while the reader is
 //! at the end of a split view.
 
+use crisol::egui;
 use mdview_markdown::{Block, BlockKind, Inline};
 use mdview_media::MediaKind;
 

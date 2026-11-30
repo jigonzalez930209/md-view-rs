@@ -1,6 +1,7 @@
 //! Scroll offsets, line mapping, and user-scroll reporting.
 
 use crate::Editor;
+use crisol::egui;
 
 /// Offsets closer than this (in points) count as already synchronized. egui stores an
 /// explicit offset exactly and the maximum offset matches egui's pixel-rounded sizes, so

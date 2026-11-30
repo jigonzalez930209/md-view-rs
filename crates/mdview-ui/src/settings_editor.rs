@@ -2,7 +2,8 @@
 
 use super::{row, row_switch, section};
 use crate::{Command, MaterialIcons, SettingsView, numeric_stepper};
-use egui::Ui;
+use crisol::egui;
+use crisol::egui::Ui;
 
 pub(super) fn editor(
     ui: &mut Ui,

@@ -4,7 +4,7 @@
 //! offers three explicit choices: reload the disk version, keep the local buffer, or compare both
 //! versions before deciding.
 
-use eframe::egui;
+use crisol::egui;
 use mdview_i18n::Translations;
 use similar::{ChangeTag, TextDiff};
 
@@ -63,23 +63,15 @@ pub fn show_missing_bar(
 ) -> Option<MissingAction> {
     let t = |source: &str| translations.t(lang, source);
     let mut action = None;
-    egui::Frame::new()
-        .fill(ui.visuals().warn_fg_color.gamma_multiply(0.12))
-        .inner_margin(egui::Margin::symmetric(8, 4))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!("{} {document_name}", t("The file no longer exists on disk.")))
-                        .color(ui.visuals().warn_fg_color),
-                );
-                if ui.button(t("Save As…")).clicked() {
-                    action = Some(MissingAction::SaveAs);
-                }
-                if ui.button(t("Keep editing")).clicked() {
-                    action = Some(MissingAction::KeepEditing);
-                }
-            });
-        });
+    let message = format!("{} {document_name}", t("The file no longer exists on disk."));
+    crisol::banner(ui, ui.visuals().warn_fg_color, &message, |ui| {
+        if crisol::secondary_button(ui, &t("Save As…")).clicked() {
+            action = Some(MissingAction::SaveAs);
+        }
+        if crisol::secondary_button(ui, &t("Keep editing")).clicked() {
+            action = Some(MissingAction::KeepEditing);
+        }
+    });
     action
 }
 
@@ -92,38 +84,29 @@ pub fn show_conflict_bar(
 ) -> Option<ConflictAction> {
     let t = |source: &str| translations.t(lang, source);
     let mut action = None;
-    egui::Frame::new()
-        .fill(ui.visuals().warn_fg_color.gamma_multiply(0.12))
-        .inner_margin(egui::Margin::symmetric(8, 4))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{} {document_name}",
-                        t("This file changed on disk while you had unsaved changes.")
-                    ))
-                    .color(ui.visuals().warn_fg_color),
-                );
-                if ui.button(t("Reload from disk")).clicked() {
-                    action = Some(ConflictAction::Reload);
-                }
-                if ui.button(t("Keep my changes")).clicked() {
-                    action = Some(ConflictAction::KeepMine);
-                }
-                if ui.button(t("Compare")).clicked() {
-                    action = Some(ConflictAction::Compare);
-                }
-            });
-        });
+    let message = format!(
+        "{} {document_name}",
+        t("This file changed on disk while you had unsaved changes.")
+    );
+    crisol::banner(ui, ui.visuals().warn_fg_color, &message, |ui| {
+        if crisol::secondary_button(ui, &t("Reload from disk")).clicked() {
+            action = Some(ConflictAction::Reload);
+        }
+        if crisol::secondary_button(ui, &t("Keep my changes")).clicked() {
+            action = Some(ConflictAction::KeepMine);
+        }
+        if crisol::secondary_button(ui, &t("Compare")).clicked() {
+            action = Some(ConflictAction::Compare);
+        }
+    });
     action
 }
 
 /// Draw the comparison window. `open` is cleared when the window closes.
 pub fn show_diff_window(ctx: &egui::Context, document_name: &str, mine: &str, disk: &str, open: &mut bool) {
-    egui::Window::new(format!("Compare — {document_name}"))
-        .open(open)
-        .default_size(egui::vec2(860.0, 560.0))
-        .resizable(true)
+    let title = format!("Compare — {document_name}");
+    crisol::components::Dialog::new("mdview_diff", &title, open)
+        .width(900.0)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("Mine").strong().color(ui.visuals().text_color()));
@@ -131,22 +114,27 @@ pub fn show_diff_window(ctx: &egui::Context, document_name: &str, mine: &str, di
                 ui.label(egui::RichText::new("Disk").strong().color(ui.visuals().text_color()));
             });
             ui.separator();
-            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-                let diff = TextDiff::from_lines(mine, disk);
-                for (shown, change) in diff.iter_all_changes().enumerate() {
-                    if shown >= 4_000 {
-                        ui.label("… diff truncated …");
-                        break;
+            egui::ScrollArea::both()
+                .max_height(500.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let diff = TextDiff::from_lines(mine, disk);
+                    for (shown, change) in diff.iter_all_changes().enumerate() {
+                        if shown >= 4_000 {
+                            ui.label("… diff truncated …");
+                            break;
+                        }
+                        let (prefix, color) = match change.tag() {
+                            ChangeTag::Delete => ("- ", ui.visuals().error_fg_color),
+                            ChangeTag::Insert => ("+ ", ui.visuals().hyperlink_color),
+                            ChangeTag::Equal => ("  ", ui.visuals().weak_text_color()),
+                        };
+                        let text = change.to_string();
+                        ui.monospace(
+                            egui::RichText::new(format!("{prefix}{}", text.trim_end_matches('\n'))).color(color),
+                        );
                     }
-                    let (prefix, color) = match change.tag() {
-                        ChangeTag::Delete => ("- ", ui.visuals().error_fg_color),
-                        ChangeTag::Insert => ("+ ", ui.visuals().hyperlink_color),
-                        ChangeTag::Equal => ("  ", ui.visuals().weak_text_color()),
-                    };
-                    let text = change.to_string();
-                    ui.monospace(egui::RichText::new(format!("{prefix}{}", text.trim_end_matches('\n'))).color(color));
-                }
-            });
+                });
         });
 }
 

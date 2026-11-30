@@ -1,6 +1,7 @@
 //! Fenced code, display math, and Mermaid blocks.
 
 use super::*;
+use crisol::egui;
 
 pub(super) fn show_code(
     ui: &mut Ui,
@@ -145,35 +146,57 @@ fn show_plain_code(ui: &mut Ui, language: Option<&str>, text: &str, math: bool, 
                 );
                 return;
             }
-            let path = language_path(language);
-            let highlighted = ctx.highlighter.highlight(text, path.as_deref(), ctx.light);
-            let mut job = egui::text::LayoutJob::default();
-            // Code lines keep their indentation and scroll horizontally, like GitHub and
-            // desktop editors, instead of soft-wrapping in the middle of a token.
-            job.wrap.max_width = f32::INFINITY;
-            let format = |color| TextFormat {
-                font_id: FontId::monospace(code_size),
-                color,
-                line_height: Some(line_height),
-                ..Default::default()
+            let cache_id = egui::Id::unique((
+                "mdview_code_galley",
+                text.as_ptr() as usize,
+                text.len(),
+                language.unwrap_or(""),
+                code_size.to_bits(),
+                line_height.to_bits(),
+                ctx.light,
+                ctx.theme.text.to_array(),
+                ctx.theme.code_background.to_array(),
+                ui.ctx().fonts(|fonts| fonts.definitions().font_data.len()),
+            ));
+            let cached = ui
+                .ctx()
+                .data_mut(|data| data.get_temp::<std::sync::Arc<egui::Galley>>(cache_id));
+            let galley = if let Some(galley) = cached {
+                galley
+            } else {
+                let path = language_path(language);
+                let highlighted = ctx.highlighter.highlight(text, path.as_deref(), ctx.light);
+                let mut job = egui::text::LayoutJob::default();
+                // Code lines keep their indentation and scroll horizontally, like GitHub and
+                // desktop editors, instead of soft-wrapping in the middle of a token.
+                job.wrap.max_width = f32::INFINITY;
+                let format = |color| TextFormat {
+                    font_id: FontId::monospace(code_size),
+                    color,
+                    line_height: Some(line_height),
+                    ..Default::default()
+                };
+                for (index, line) in highlighted.lines.iter().enumerate() {
+                    for span in line {
+                        let color = span
+                            .color
+                            .map(|[r, g, b]| Color32::from_rgb(r, g, b))
+                            .unwrap_or(ctx.theme.text);
+                        let color = if mdview_theme::contrast_ratio(color, ctx.theme.code_background) < 3.0 {
+                            ctx.theme.text
+                        } else {
+                            color
+                        };
+                        job.append(&span.text, 0.0, format(color));
+                    }
+                    if index + 1 < highlighted.lines.len() {
+                        job.append("\n", 0.0, format(ctx.theme.text));
+                    }
+                }
+                let galley = ui.painter().layout_job(job);
+                ui.ctx().data_mut(|data| data.insert_temp(cache_id, galley.clone()));
+                galley
             };
-            for (index, line) in highlighted.lines.iter().enumerate() {
-                for span in line {
-                    let color = span
-                        .color
-                        .map(|[r, g, b]| Color32::from_rgb(r, g, b))
-                        .unwrap_or(ctx.theme.text);
-                    let color = if mdview_theme::contrast_ratio(color, ctx.theme.code_background) < 3.0 {
-                        ctx.theme.text
-                    } else {
-                        color
-                    };
-                    job.append(&span.text, 0.0, format(color));
-                }
-                if index + 1 < highlighted.lines.len() {
-                    job.append("\n", 0.0, format(ctx.theme.text));
-                }
-            }
             egui::ScrollArea::horizontal()
                 .id_salt((language, text.len(), text.as_ptr()))
                 .auto_shrink([false, true])
@@ -183,7 +206,11 @@ fn show_plain_code(ui: &mut Ui, language: Option<&str>, text: &str, math: bool, 
                     mouse_wheel: false,
                 })
                 .show(ui, |ui| {
-                    ui.add(Label::new(job).selectable(true).wrap_mode(egui::TextWrapMode::Extend));
+                    ui.add(
+                        Label::new(egui::WidgetText::Galley(galley))
+                            .selectable(true)
+                            .wrap_mode(egui::TextWrapMode::Extend),
+                    );
                 });
         });
     let rect = frame.response.rect;

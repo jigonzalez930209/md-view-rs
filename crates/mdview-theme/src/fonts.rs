@@ -5,8 +5,9 @@
 //! five static faces (Noto Sans v2.015) so semibold, bold, and italic text use real
 //! weights and slants instead of the single-weight UI font.
 
-use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
-use egui::{FontData, FontFamily};
+use crisol::egui;
+use crisol::egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
+use crisol::egui::{FontData, FontFamily};
 
 const REGULAR: &[u8] = include_bytes!("../../../assets/fonts/NotoSans-Regular.ttf");
 const SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/NotoSans-SemiBold.ttf");

@@ -15,6 +15,7 @@
 
 #![deny(missing_docs)]
 
+use crisol::egui;
 mod blocks;
 mod highlight;
 mod html;
@@ -33,10 +34,27 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use egui::{Ui, scroll_area::ScrollAreaOutput};
+use crisol::egui::{Ui, scroll_area::ScrollAreaOutput};
 use mdview_markdown::{MarkdownDocument, parse};
 use mdview_syntax::Highlighter;
 use mdview_theme::Theme;
+
+/// Documents at or below this block count paint every block.
+///
+/// Measuring every block avoids estimated-height jitter for short documents, but painting
+/// a few hundred blocks every frame costs more than the whole 120 Hz budget. The limit
+/// keeps the safe shortcut for genuinely small documents and virtualizes everything else.
+const FULL_PAINT_BLOCK_LIMIT: usize = 32;
+
+/// Medium documents measure every block once, then virtualize.
+///
+/// The first paint after a parse, a width change, or a style change seeds the height
+/// cache for the whole document so the scroll range is stable. Larger documents skip the
+/// seed pass because measuring them all would freeze the first frame.
+const MEASURE_ALL_BLOCK_LIMIT: usize = 128;
+
+/// Extra vertical margin, in points, kept painted around the viewport.
+const VIRTUALIZATION_OVERSCAN: f32 = 900.0;
 
 pub use media::{
     AnimationStatus, LinkActivation, MathActivation, MediaContext, MediaLightbox, MediaProvider, MediaState,
@@ -310,10 +328,11 @@ impl Preview {
                             list: blocks::ListState::default(),
                             footnotes: &cached.footnotes,
                         };
-                        let overscan = if cached.document.blocks.len() <= 300 {
+                        let measure_all = heights.is_empty() && cached.document.blocks.len() <= MEASURE_ALL_BLOCK_LIMIT;
+                        let overscan = if measure_all || cached.document.blocks.len() <= FULL_PAINT_BLOCK_LIMIT {
                             f32::INFINITY
                         } else {
-                            900.0
+                            VIRTUALIZATION_OVERSCAN
                         };
                         let mut top = 0.0_f32;
                         for block in &cached.document.blocks {
@@ -365,7 +384,6 @@ impl Preview {
             });
         });
         self.heights = heights;
-
         let scroll = area_output.state.clamped_offset().y;
         let mut mapped = Vec::with_capacity(block_screens.len());
         let mut content_height: f32 = 0.0;

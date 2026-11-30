@@ -1,8 +1,8 @@
 //! Workspace, session, and external-path flows.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
 use mdview_theme::ThemeMode;
 
 use crate::app::MdViewApp;
@@ -62,7 +62,7 @@ impl MdViewApp {
     }
 
     /// Restore the previous session when no explicit paths were passed on the command line.
-    pub(crate) fn restore_session(&mut self, cc: &eframe::CreationContext<'_>) {
+    pub(crate) fn restore_session(&mut self, cc: &crisol::eframe::CreationContext<'_>) {
         let session = self.prefs.get().session.clone();
         if let Some(workspace) = session.workspace.as_deref().map(PathBuf::from)
             && workspace.is_dir()
@@ -103,8 +103,14 @@ impl MdViewApp {
 
     /// Apply a path forwarded by another instance or the command line.
     pub(crate) fn handle_external_path(&mut self, path: &Path, ctx: &egui::Context) {
+        // A second launch (or a desktop double-click) should surface the existing window,
+        // including when it is minimized or on another workspace.
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+            egui::UserAttentionType::Informational,
+        ));
         if path.as_os_str().is_empty() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             return;
         }
         if path.is_dir() {
@@ -162,7 +168,7 @@ impl MdViewApp {
         };
         self.theme = self.effective_theme.mode();
         self.tabs.set_light(self.theme == ThemeMode::Light);
-        mdview_theme::apply_id(ctx, self.effective_theme);
+        crate::crisol_shell::apply_theme(ctx, self.effective_theme);
         ctx.request_repaint();
     }
 }

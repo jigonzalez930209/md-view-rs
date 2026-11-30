@@ -1,6 +1,7 @@
 //! Find and replace.
 
-use egui::Key;
+use crisol::egui;
+use crisol::egui::Key;
 use regex::RegexBuilder;
 
 use crate::Editor;

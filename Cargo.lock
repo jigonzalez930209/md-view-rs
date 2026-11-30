@@ -818,11 +818,6 @@ version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
 
 [[package]]
-name = "craft-fonts-build"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-
-[[package]]
 name = "craft-i18n"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
@@ -893,26 +888,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-ui"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "craft-fonts-build",
- "craft-i18n",
- "egui",
- "epaint",
- "js-sys",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "skrifa 0.44.0",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
 name = "craft-xml"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
@@ -928,6 +903,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "crisol"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8dc680c399225949ab5b085b0fe1de9c37f9092c19c4dbe030b60598c94e05d6"
+dependencies = [
+ "crisol-core",
+ "crisol-ui-kit",
+ "eframe",
+ "egui",
+ "jiff 1.0.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crisol-core"
+version = "1.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85c69ed4b0663089f4fd1c661becafaa62d6f9e3aa9e3e1b39f45dbb818fce35"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "crisol-ui-kit"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1d0c18b323bae1a4d8d90b6ef99cb6afb5a4d5518a5a10ad2a3e34be1476d3fc"
+dependencies = [
+ "crisol-core",
+ "egui",
+ "resvg",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "usvg",
 ]
 
 [[package]]
@@ -1388,7 +1404,7 @@ dependencies = [
  "anstream",
  "anstyle",
  "env_filter",
- "jiff",
+ "jiff 0.2.43",
  "log",
 ]
 
@@ -2560,8 +2576,22 @@ version = "0.2.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "26699905cc795a23e3949585cc7ba3ee8ade090872a27e4316304a777297894a"
 dependencies = [
- "jiff-core",
- "jiff-static",
+ "jiff-core 0.1.5",
+ "jiff-static 0.2.43",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
+dependencies = [
+ "jiff-core 1.0.2",
+ "jiff-static 1.0.3",
  "log",
  "portable-atomic",
  "portable-atomic-util",
@@ -2578,15 +2608,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-core"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
+dependencies = [
+ "log",
+]
+
+[[package]]
 name = "jiff-static"
 version = "0.2.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4b4ff49b2887190c760b86207b55cdcaabbdecaf7a0660d68aa2ed6f652abf0a"
 dependencies = [
- "jiff-core",
+ "jiff-core 0.1.5",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
+dependencies = [
+ "jiff-core 1.0.2",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3082,7 +3133,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-app"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "chardetng",
  "cpal",
@@ -3093,9 +3144,8 @@ dependencies = [
  "craft-keymap",
  "craft-quit",
  "craft-settings",
+ "crisol",
  "dirs 6.0.0",
- "eframe",
- "egui",
  "egui_kittest",
  "encoding_rs",
  "env_logger",
@@ -3126,9 +3176,9 @@ dependencies = [
 
 [[package]]
 name = "mdview-editor"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
- "egui",
+ "crisol",
  "egui_kittest",
  "mdview-markdown",
  "mdview-model",
@@ -3139,7 +3189,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-i18n"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "craft-i18n",
  "log",
@@ -3147,14 +3197,14 @@ dependencies = [
 
 [[package]]
 name = "mdview-markdown"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "pulldown-cmark",
 ]
 
 [[package]]
 name = "mdview-media"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "blake3",
  "craft-docpath",
@@ -3203,7 +3253,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-model"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "encoding_rs",
  "ropey",
@@ -3211,9 +3261,9 @@ dependencies = [
 
 [[package]]
 name = "mdview-render"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
- "egui",
+ "crisol",
  "egui_kittest",
  "image",
  "mdview-editor",
@@ -3227,7 +3277,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-syntax"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "syntect",
  "two-face",
@@ -3235,23 +3285,22 @@ dependencies = [
 
 [[package]]
 name = "mdview-table"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 
 [[package]]
 name = "mdview-theme"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
- "craft-ui",
- "egui",
+ "crisol",
  "fontdb 0.24.0",
 ]
 
 [[package]]
 name = "mdview-ui"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "craft-i18n",
- "egui",
+ "crisol",
  "egui_kittest",
  "mdview-editor",
  "mdview-i18n",
@@ -3266,7 +3315,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-workspace"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "ignore",
  "notify",
@@ -7491,7 +7540,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 dependencies = [
  "flate2",
  "resvg",

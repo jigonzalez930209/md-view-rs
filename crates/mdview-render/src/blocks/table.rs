@@ -3,7 +3,15 @@
 use super::*;
 use crate::LinkActivation;
 use crate::inline::LinkTarget;
+use crisol::egui;
 use mdview_markdown::{Alignment, Inline};
+
+struct CachedTable {
+    widths: Vec<f32>,
+    heights: Vec<f32>,
+    total_width: f32,
+    total_height: f32,
+}
 
 pub(super) fn show_table(
     ui: &mut Ui,
@@ -26,57 +34,98 @@ pub(super) fn show_table(
     let pad_y = (size * 0.375).round();
     let line = (size * 1.5).round();
 
-    let mut all_rows = Vec::with_capacity(rows.len() + 1);
-    all_rows.push(head.to_vec());
-    all_rows.extend(rows.iter().cloned());
-    let layout_rows = |wrap: &dyn Fn(usize) -> f32| -> Vec<Vec<LaidCell>> {
-        all_rows
+    let key = table_key(ui, available, size, alignments, head, rows, ctx);
+    let cache_id = egui::Id::unique(("mdview_table", key));
+    let cached = ui
+        .ctx()
+        .data_mut(|data| data.get_temp::<std::sync::Arc<CachedTable>>(cache_id));
+    let table = if let Some(cached) = cached {
+        cached
+    } else {
+        let mut all_rows = Vec::with_capacity(rows.len() + 1);
+        all_rows.push(head.to_vec());
+        all_rows.extend(rows.iter().cloned());
+        let layout_rows = |wrap: &dyn Fn(usize) -> f32| -> Vec<Vec<LaidCell>> {
+            all_rows
+                .iter()
+                .enumerate()
+                .map(|(row, cells)| {
+                    cells
+                        .iter()
+                        .enumerate()
+                        .map(|(column, cell)| {
+                            layout_table_cell(ui, cell, wrap(column), ctx.theme, (size, line, row == 0), ctx.search)
+                        })
+                        .collect()
+                })
+                .collect()
+        };
+
+        // Tables are as wide as their content (`width: max-content`) up to the column;
+        // wider content follows the browser's automatic table layout (`distribute`).
+        let natural = layout_rows(&|_| f32::INFINITY);
+        let mut max_widths = vec![pad_x * 2.0 + 8.0; columns];
+        for row in &natural {
+            for (column, cell) in row.iter().enumerate() {
+                max_widths[column] = max_widths[column].max(cell.galley.rect.width().ceil() + pad_x * 2.0);
+            }
+        }
+        let min_widths = min_content_widths(ui, &all_rows, columns, size, pad_x);
+        let total: f32 = max_widths.iter().sum();
+        let mut widths = max_widths.clone();
+        let galleys = if total > available {
+            widths = distribute(&min_widths, &max_widths, available);
+            let wrap = widths.clone();
+            layout_rows(&move |column| (wrap.get(column).copied().unwrap_or(64.0) - pad_x * 2.0).max(16.0))
+        } else {
+            natural
+        };
+        let heights: Vec<f32> = galleys
             .iter()
-            .enumerate()
-            .map(|(row, cells)| {
-                cells
-                    .iter()
-                    .enumerate()
-                    .map(|(column, cell)| {
-                        layout_table_cell(ui, cell, wrap(column), ctx.theme, (size, line, row == 0), ctx.search)
-                    })
-                    .collect()
-            })
-            .collect()
+            // Each row owns its 1 px top border, as with GitHub's collapsed borders.
+            .map(|row| row.iter().map(|cell| cell.galley.rect.height()).fold(line, f32::max) + pad_y * 2.0 + 1.0)
+            .collect();
+        let total_width: f32 = widths.iter().sum::<f32>().min(available);
+        let total_height: f32 = heights.iter().sum::<f32>() + 1.0;
+        let table = std::sync::Arc::new(CachedTable {
+            widths,
+            heights,
+            total_width,
+            total_height,
+        });
+        ui.ctx().data_mut(|data| data.insert_temp(cache_id, table.clone()));
+        table
     };
 
-    // Tables are as wide as their content (`width: max-content`) up to the column;
-    // wider content follows the browser's automatic table layout (`distribute`).
-    let natural = layout_rows(&|_| f32::INFINITY);
-    let mut max_widths = vec![pad_x * 2.0 + 8.0; columns];
-    for row in &natural {
-        for (column, cell) in row.iter().enumerate() {
-            max_widths[column] = max_widths[column].max(cell.galley.rect.width().ceil() + pad_x * 2.0);
-        }
-    }
-    let min_widths = min_content_widths(ui, &all_rows, columns, size, pad_x);
-    let total: f32 = max_widths.iter().sum();
-    let mut widths = max_widths.clone();
-    let galleys = if total > available {
-        widths = distribute(&min_widths, &max_widths, available);
-        let wrap = widths.clone();
-        layout_rows(&move |column| (wrap.get(column).copied().unwrap_or(64.0) - pad_x * 2.0).max(16.0))
-    } else {
-        natural
-    };
-    let heights: Vec<f32> = galleys
-        .iter()
-        // Each row owns its 1 px top border, as with GitHub's collapsed borders.
-        .map(|row| row.iter().map(|cell| cell.galley.rect.height()).fold(line, f32::max) + pad_y * 2.0 + 1.0)
-        .collect();
-    let total_width: f32 = widths.iter().sum::<f32>().min(available);
-    let total_height: f32 = heights.iter().sum::<f32>() + 1.0;
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(total_width, total_height), egui::Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(table.total_width, table.total_height), egui::Sense::hover());
     let painter = ui.painter().clone();
     let border = egui::Stroke::new(1.0, ctx.theme.border);
+    let clip = ui.clip_rect();
     let mut y = rect.top();
-    for (row, row_galleys) in galleys.iter().enumerate() {
-        let row_rect = egui::Rect::from_min_size(egui::pos2(rect.left(), y), egui::vec2(rect.width(), heights[row]));
+    for (row, row_height) in table.heights.iter().copied().enumerate() {
+        let row_rect = egui::Rect::from_min_size(egui::pos2(rect.left(), y), egui::vec2(rect.width(), row_height));
+        y += row_height;
+        // The preview paints the whole table block but only the rows inside the viewport
+        // need glyphs and hit boxes. Layout is cached, so skipping a row is pure savings.
+        if row_rect.bottom() < clip.top() || row_rect.top() > clip.bottom() {
+            continue;
+        }
+        let row_cells = if row == 0 { head } else { &rows[row - 1] };
+        let row_galleys: Vec<LaidCell> = row_cells
+            .iter()
+            .enumerate()
+            .map(|(column, cell)| {
+                let width = table.widths.get(column).copied().unwrap_or(64.0);
+                layout_table_cell(
+                    ui,
+                    cell,
+                    (width - pad_x * 2.0).max(16.0),
+                    ctx.theme,
+                    (size, line, row == 0),
+                    ctx.search,
+                )
+            })
+            .collect();
         // Even body rows get the subtle surface, as in GitHub's `tr:nth-child(2n)`.
         if row > 0 && row % 2 == 0 {
             painter.rect_filled(row_rect, 0.0, ctx.theme.table_zebra);
@@ -86,7 +135,7 @@ pub(super) fn show_table(
         }
         let mut x = row_rect.left();
         for (column, cell) in row_galleys.iter().enumerate() {
-            let width = widths.get(column).copied().unwrap_or(64.0);
+            let width = table.widths.get(column).copied().unwrap_or(64.0);
             let inner = width - pad_x * 2.0;
             let left = x + pad_x;
             // Header cells without an alignment are centered, like a browser's `th`;
@@ -95,7 +144,7 @@ pub(super) fn show_table(
                 Alignment::None if row == 0 => Alignment::Center,
                 alignment => alignment,
             };
-            let content = heights[row] - 1.0 - pad_y * 2.0;
+            let content = row_height - 1.0 - pad_y * 2.0;
             let origin = egui::pos2(
                 match alignment {
                     Alignment::Right => left + inner - cell.galley.rect.width(),
@@ -118,7 +167,7 @@ pub(super) fn show_table(
                 }
             }
             painter.galley(origin, cell.galley.clone(), ctx.theme.text);
-            let cell_rect = egui::Rect::from_min_size(egui::pos2(x, row_rect.top()), egui::vec2(width, heights[row]));
+            let cell_rect = egui::Rect::from_min_size(egui::pos2(x, row_rect.top()), egui::vec2(width, row_height));
             for (link_index, link) in cell.links.iter().enumerate() {
                 let start = cell.galley.pos_from_cursor(egui::text::CCursor::new(link.start));
                 let end = cell.galley.pos_from_cursor(egui::text::CCursor::new(link.end));
@@ -147,14 +196,40 @@ pub(super) fn show_table(
             }
             x += width;
         }
-        y += heights[row];
     }
     let mut x = rect.left();
-    for width in widths.iter().take(columns.saturating_sub(1)) {
+    for width in table.widths.iter().take(columns.saturating_sub(1)) {
         x += width;
         painter.vline(x, rect.y_range(), border);
     }
     painter.rect_stroke(rect, 0.0, border, egui::StrokeKind::Inside);
+}
+
+fn table_key(
+    ui: &Ui,
+    available: f32,
+    size: f32,
+    _alignments: &[Alignment],
+    head: &[Vec<Inline>],
+    rows: &[Vec<Vec<Inline>>],
+    ctx: &BlockCtx<'_>,
+) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    available.to_bits().hash(&mut hasher);
+    size.to_bits().hash(&mut hasher);
+    ctx.search.hash(&mut hasher);
+    ui.ctx().pixels_per_point().to_bits().hash(&mut hasher);
+    for cell in head {
+        mdview_markdown::plain_text(cell).hash(&mut hasher);
+    }
+    for row in rows {
+        row.len().hash(&mut hasher);
+        for cell in row {
+            mdview_markdown::plain_text(cell).hash(&mut hasher);
+        }
+    }
+    hasher.finish()
 }
 
 /// Widest unbreakable word per column plus padding (CSS min-content).
@@ -203,6 +278,7 @@ pub(super) fn distribute(min: &[f32], max: &[f32], available: f32) -> Vec<f32> {
         .collect()
 }
 
+#[derive(Clone)]
 struct CellLink {
     /// Character offsets in the laid-out cell, not byte offsets.
     start: usize,
@@ -210,6 +286,7 @@ struct CellLink {
     target: LinkTarget,
 }
 
+#[derive(Clone)]
 struct LaidCell {
     galley: std::sync::Arc<egui::Galley>,
     links: Vec<CellLink>,

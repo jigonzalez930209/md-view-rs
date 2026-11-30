@@ -217,24 +217,34 @@ fn frames_after_a_seek_match_the_same_frames_from_the_start() {
         }
         let target = all[all.len() / 2].at;
         reader.seek(target).expect("seek");
-        let mut after = 0;
+        let mut after = Vec::new();
         while let Some(frame) = reader.next_frame(size).expect("decode") {
-            let same = all
-                .iter()
-                .find(|known| (known.at - frame.at).abs() < 1e-3)
-                .unwrap_or_else(|| panic!("{name}: no frame at {:.3} from the start", frame.at));
+            after.push(frame);
+        }
+        let first = after
+            .first()
+            .unwrap_or_else(|| panic!("{name}: seek to {target:.3} produced no frame"));
+        let start = all
+            .iter()
+            .position(|known| (known.at - first.at).abs() < 1e-3)
+            .unwrap_or_else(|| panic!("{name}: no frame at {:.3} from the start", first.at));
+        assert_eq!(
+            after.len(),
+            all.len() - start,
+            "{name}: every frame from {:.3} on",
+            first.at
+        );
+        for (frame, known) in after.iter().zip(&all[start..]) {
             assert!(
-                same.rgba == frame.rgba,
+                (known.at - frame.at).abs() < 1e-3,
+                "{name}: frame times diverge after a seek"
+            );
+            assert!(
+                known.rgba == frame.rgba,
                 "{name}: the frame at {:.3} differs after a seek",
                 frame.at
             );
-            after += 1;
         }
-        assert_eq!(
-            after,
-            all.len() - all.len() / 2,
-            "{name}: every frame from {target:.3} on"
-        );
     }
 }
 

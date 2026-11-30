@@ -1,5 +1,6 @@
 //! Worker and cache payloads for the media runtime.
 
+use crisol::egui;
 use std::time::Instant;
 
 use mdview_media::{AnimatedSource, MediaRequest, Raster};

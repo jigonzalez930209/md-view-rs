@@ -1,7 +1,7 @@
 //! Applying tokens to an egui context.
 
-use craft_ui::theme::WidgetPalette;
-use egui::{CornerRadius, Stroke, TextStyle};
+use crisol::egui;
+use crisol::egui::{CornerRadius, Stroke, TextStyle};
 
 use crate::{Theme, ThemeId, ThemeMode};
 
@@ -41,18 +41,19 @@ pub fn apply_id(ctx: &egui::Context, id: ThemeId) {
     visuals.selection.stroke = Stroke::new(1.0, theme.text);
     visuals.window_stroke = Stroke::new(1.0, theme.border);
 
-    WidgetPalette {
-        noninteractive: theme.background,
-        inactive: theme.surface,
-        hovered: theme.hover,
-        active: theme.accent,
-        open: theme.surface,
+    let states = [
+        (&mut visuals.widgets.noninteractive, theme.background),
+        (&mut visuals.widgets.inactive, theme.surface),
+        (&mut visuals.widgets.hovered, theme.hover),
+        (&mut visuals.widgets.active, theme.accent),
+        (&mut visuals.widgets.open, theme.surface),
+    ];
+    for (state, fill) in states {
+        state.bg_fill = fill;
+        state.weak_bg_fill = fill;
+        state.fg_stroke = Stroke::new(1.0, theme.focus);
+        state.corner_radius = CornerRadius::same(6);
     }
-    .apply_to(
-        &mut visuals.widgets,
-        CornerRadius::same(6),
-        Stroke::new(1.0, theme.focus),
-    );
 
     visuals.widgets.inactive.weak_bg_fill = theme.surface;
     visuals.widgets.inactive.bg_stroke = theme.border_stroke();

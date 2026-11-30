@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 craft-atomic.workspace = true
+crisol.workspace = true
 craft-dialogs.workspace = true
 craft-docpath.workspace = true
 craft-i18n.workspace = true
@@ -21,8 +22,6 @@ craft-settings.workspace = true
 dirs.workspace = true
 chardetng = "1.0"
 cpal = "0.18.2"
-eframe.workspace = true
-egui.workspace = true
 encoding_rs = "0.8"
 env_logger.workspace = true
 interprocess = "2.4"
@@ -47,7 +46,6 @@ ureq.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-egui = { workspace = true, features = ["default_fonts"] }
 image.workspace = true
 egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a", features = ["wgpu", "snapshot"] }
 tempfile = "3"

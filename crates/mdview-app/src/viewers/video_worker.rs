@@ -6,11 +6,11 @@
 //! frame intervals are dropped to catch up. The clock starts once the first frame after a
 //! seek is decoded, together with the soundtrack.
 
+use crisol::egui;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
-use eframe::egui;
 use mdview_media::{VideoFrame, VideoInfo, VideoReader};
 
 use super::video_audio::AudioPlayer;

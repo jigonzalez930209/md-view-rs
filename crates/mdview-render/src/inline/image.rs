@@ -1,7 +1,8 @@
 //! Inline images at GitHub's size: natural size, or the HTML `width`/`height`,
 //! capped at the column width (`max-width: 100%`).
 
-use egui::{RichText, Ui};
+use crisol::egui;
+use crisol::egui::{RichText, Ui};
 use mdview_media::MediaKind;
 use mdview_theme::Theme;
 
@@ -157,6 +158,7 @@ fn animation_label(status: AnimationStatus) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::display_size;
+    use crisol::egui;
 
     #[test]
     fn images_use_natural_or_attribute_size_capped_at_the_column() {

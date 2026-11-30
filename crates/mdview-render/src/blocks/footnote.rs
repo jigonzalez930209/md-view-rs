@@ -1,5 +1,6 @@
 //! GitHub-style footnotes: numbered references and a numbered, muted note list.
 
+use crisol::egui;
 use std::collections::HashMap;
 
 use mdview_markdown::Inline;

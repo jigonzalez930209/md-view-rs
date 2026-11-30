@@ -4,9 +4,9 @@
 //! `mdview-table`, applied through the editor as one undo step, so saving, undo, external
 //! changes, and the unsaved-changes prompt behave exactly as for text.
 
+use crisol::egui;
 use std::path::Path;
 
-use eframe::egui;
 use mdview_editor::Editor;
 use mdview_table::{Dialect, Table, TextEdit};
 use mdview_ui::{GridAction, GridState};

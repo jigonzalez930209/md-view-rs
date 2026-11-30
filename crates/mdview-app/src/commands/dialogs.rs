@@ -1,7 +1,7 @@
 //! Native dialog answers.
 
 use craft_dialogs::{Answer, MessageResult};
-use eframe::egui;
+use crisol::egui;
 
 use crate::app::{DialogThen, MdViewApp};
 

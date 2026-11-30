@@ -1,5 +1,6 @@
 //! Theme gallery references for the reading view.
 
+use crisol::egui;
 use egui_kittest::Harness;
 use mdview_render::Preview;
 use mdview_theme::{Theme, ThemeId, apply_id};

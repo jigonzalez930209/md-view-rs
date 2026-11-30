@@ -1,6 +1,6 @@
 //! The About tab of the settings dialog.
 
-use egui::{RichText, Ui};
+use crisol::egui::{RichText, Ui};
 
 use super::section;
 use crate::{Command, SettingsView, secondary_button};

@@ -7,6 +7,7 @@
 //! text row, so they stay on the line even when it contains inline code or math.
 
 use super::*;
+use crisol::egui;
 
 pub(super) fn show_list(
     ui: &mut Ui,
@@ -27,9 +28,29 @@ pub(super) fn show_list(
     let line = crate::inline::line_height(ctx.typography);
     let depth = ctx.list.depth;
     let content_width = (ui.available_width() - indent).max(80.0);
+    let cache_id = egui::Id::unique((
+        "mdview_list_heights",
+        items.as_ptr() as usize,
+        items.len(),
+        content_width.to_bits(),
+        body.to_bits(),
+    ));
+    let cached = ui
+        .ctx()
+        .data_mut(|data| data.get_temp::<std::sync::Arc<Vec<f32>>>(cache_id));
+    let mut heights = cached.as_deref().cloned().unwrap_or_default();
+    let mut changed = cached.is_none();
+    let clip = ui.clip_rect();
     for (index, item) in items.iter().enumerate() {
         if index > 0 {
             ui.add_space(item_gap);
+        }
+        let top = ui.cursor().min.y;
+        if let Some(height) = heights.get(index).copied()
+            && (top + height < clip.top() || top > clip.bottom())
+        {
+            ui.add_space(height);
+            continue;
         }
         let mut first_line = None;
         let row = ui.horizontal_top(|ui| {
@@ -78,6 +99,18 @@ pub(super) fn show_list(
                 ctx.theme.text,
             ),
         }
+        let height = (ui.cursor().min.y - top).max(1.0);
+        if heights.len() <= index {
+            heights.resize(index + 1, height);
+            changed = true;
+        } else if (heights[index] - height).abs() > 0.5 {
+            heights[index] = height;
+            changed = true;
+        }
+    }
+    if changed {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(cache_id, std::sync::Arc::new(heights)));
     }
 }
 

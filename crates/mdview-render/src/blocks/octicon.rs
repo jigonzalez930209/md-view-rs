@@ -4,7 +4,8 @@
 //! the exact 16 px glyphs GitHub renders in alert titles. Each glyph is rasterized
 //! once per color and pixel size with the project's SVG rasterizer.
 
-use egui::{Color32, Ui};
+use crisol::egui;
+use crisol::egui::{Color32, Ui};
 use mdview_markdown::QuoteKind;
 use mdview_media::{MediaKind, MediaRequest};
 

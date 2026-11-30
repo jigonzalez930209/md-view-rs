@@ -1,6 +1,7 @@
 //! The go-to-line dialog.
 
-use egui::{Button, Context, Frame, Id, Modal, RichText, Stroke};
+use crisol::egui;
+use crisol::egui::{Button, Context, Frame, Id, Modal, RichText, Stroke};
 
 use crate::Editor;
 

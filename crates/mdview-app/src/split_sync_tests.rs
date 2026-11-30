@@ -1,5 +1,6 @@
 //! Frame-level split synchronization tests with real editor and preview widgets.
 
+use crisol::egui;
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use egui_kittest::{Harness, kittest::Queryable};

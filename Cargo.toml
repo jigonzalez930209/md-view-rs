@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "1.0.0-rc.9"
+version = "1.0.0-rc.10"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -35,6 +35,7 @@ mdview-ui = { path = "crates/mdview-ui" }
 mdview-i18n = { path = "crates/mdview-i18n" }
 mdview-app = { path = "crates/mdview-app" }
 
+crisol = { version = "=1.15.0", default-features = false, features = ["svg", "material-icons"] }
 pulldown-cmark = "0.13"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "tga", "hdr", "exr", "pnm", "qoi", "ff"] }
 jxl-oxide = { version = "0.12", default-features = false, features = ["image"] }
@@ -78,7 +79,6 @@ symphonia-bundle-mp3 = "0.6.1"
 symphonia-codec-vorbis = "0.6.1"
 symphonia-bundle-flac = "0.6.1"
 
-craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5", default-features = false }
 craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
 craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
 craft-dialogs = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
@@ -88,8 +88,6 @@ craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
 craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5", features = ["egui"] }
 
-egui = "=0.37"
-eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 env_logger = "0.11"
 log = "0.4"
 regex = "1.13"
@@ -105,7 +103,7 @@ syntect = { version = "5.3", default-features = false, features = ["default-onig
 thiserror = "2"
 time = { version = "0.3", features = ["formatting"] }
 
-# craft-ui uses the suite's egui fork, which adds IME context and global style
+# craft-libs use the suite's egui fork, which adds IME context and global style
 # APIs. Keep the whole egui stack on the same fork revision.
 [patch.crates-io]
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }

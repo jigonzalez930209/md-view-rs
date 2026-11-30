@@ -1,12 +1,12 @@
 //! Background media loading, texture cache, and animation playback (SVG, GIF, WebP, APNG).
 
+use crisol::egui;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use eframe::egui;
 use mdview_media::MediaRequest;
 
 mod animation;
@@ -73,7 +73,7 @@ impl MediaRuntime {
                     .unwrap_or_else(|_| Err("The media renderer failed unexpectedly.".to_owned()));
                     if !is_frame {
                         let elapsed = started.elapsed().as_secs_f64() * 1000.0;
-                        if elapsed >= 250.0 {
+                        if elapsed >= 1_000.0 {
                             log::warn!(
                                 "slow media load key={} source={} elapsed_ms={elapsed:.1}",
                                 job.key,

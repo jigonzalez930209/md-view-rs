@@ -1,8 +1,9 @@
 //! Block painting for the Markdown preview.
 
+use crisol::egui;
 use std::path::PathBuf;
 
-use egui::{Align, Align2, Color32, FontId, Label, Layout, RichText, TextFormat, Ui};
+use crisol::egui::{Align, Align2, Color32, FontId, Label, Layout, RichText, TextFormat, Ui};
 mod code;
 mod footnote;
 mod html;

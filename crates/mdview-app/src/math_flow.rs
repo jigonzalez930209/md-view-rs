@@ -1,7 +1,7 @@
 //! The formula editor session: opening it from the formatting bar, the editor, or the
 //! preview, and writing the result back into the document it came from.
 
-use eframe::egui;
+use crisol::egui;
 use mdview_editor::{Editor, MathTarget};
 use mdview_render::MathActivation;
 use mdview_ui::{FormatBarAction, MathEditorOutcome, MathEditorState};

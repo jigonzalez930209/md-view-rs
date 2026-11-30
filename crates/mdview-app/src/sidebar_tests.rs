@@ -1,5 +1,6 @@
 //! Explorer state and snapshot tests.
 
+use crisol::egui;
 use std::path::PathBuf;
 
 use egui_kittest::Harness;
@@ -29,8 +30,25 @@ fn active_workspace_file_expands_its_ancestors() {
     let mut workspace = Workspace::open(&dir).expect("workspace");
     let mut sidebar = Sidebar::new(260.0, false, true);
     let file = workspace.root().join("src/nested/file.md");
-
-    sidebar.sync_active(&mut workspace, Some(&file));
+    let translations = Translations::new();
+    let lang = translations.lang(LanguagePreference::English);
+    let mut icons = crisol::Icons::new();
+    let ctx = egui::Context::default();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        sidebar.show(
+            ui,
+            &mut workspace,
+            SidebarView {
+                translations: &translations,
+                lang,
+                icons: &mut icons,
+                light: true,
+                active: Some(&file),
+                external: &[],
+            },
+        );
+    });
+    output.textures_delta.clear();
 
     assert!(
         workspace
@@ -46,15 +64,7 @@ fn active_workspace_file_expands_its_ancestors() {
             .is_some_and(|entry| entry.expanded),
         "the nested folder was not expanded"
     );
-    assert_eq!(sidebar.selected.as_deref(), Some(file.as_path()));
-    assert!(sidebar.scroll_to_selected);
-
-    // Staying on the same tab must not steal the tree selection back after the user clicks a
-    // folder.
-    let other = workspace.root().join("README.md");
-    sidebar.selected = Some(other.clone());
-    sidebar.sync_active(&mut workspace, Some(&file));
-    assert_eq!(sidebar.selected, Some(other));
+    assert_eq!(sidebar.tree.selected, Some(SidebarKey::Workspace(file)));
 }
 
 fn sidebar_snapshot_with(name: &str, pixels_per_point: f32, with_external: bool) {
@@ -79,7 +89,7 @@ fn sidebar_snapshot_with(name: &str, pixels_per_point: f32, with_external: bool)
     }
     let active: Option<PathBuf> = with_external.then(|| external[0].clone());
     let mut sidebar = Sidebar::new(260.0, false, true);
-    let mut icons = MaterialIcons::new();
+    let mut icons = crisol::Icons::new();
     sidebar.open = true;
     let translations = Translations::new();
     let lang = translations.lang(LanguagePreference::English);
@@ -132,11 +142,11 @@ fn keyboard_navigation_works_after_clicking_a_row() {
     let mut workspace = Workspace::open(&dir).expect("workspace");
     let mut sidebar = Sidebar::new(260.0, false, true);
     sidebar.open = true;
-    let mut icons = MaterialIcons::new();
+    let mut icons = crisol::Icons::new();
     let translations = Translations::new();
     let lang = translations.lang(LanguagePreference::English);
     let opened: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
-    let selected: Rc<RefCell<Option<PathBuf>>> = Rc::default();
+    let selected: Rc<RefCell<Option<SidebarKey>>> = Rc::default();
     let (opened_in, selected_in) = (opened.clone(), selected.clone());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(260.0, 300.0))
@@ -158,17 +168,20 @@ fn keyboard_navigation_works_after_clicking_a_row() {
                     opened_in.borrow_mut().push(path);
                 }
             }
-            *selected_in.borrow_mut() = sidebar.selected.clone();
+            *selected_in.borrow_mut() = sidebar.tree.selected.clone();
         });
     harness.run();
-    harness.get_by_label("docs").click();
+    harness.get_by_role_and_label(egui::Role::TreeItem, "docs").click();
     harness.run();
-    assert_eq!(selected.borrow().as_deref(), Some(dir.join("docs").as_path()));
+    assert_eq!(
+        selected.borrow().as_ref(),
+        Some(&SidebarKey::Workspace(dir.join("docs")))
+    );
     harness.key_press(egui::Key::ArrowDown);
     harness.run();
     assert_eq!(
-        selected.borrow().as_deref(),
-        Some(dir.join("docs/guide.md").as_path()),
+        selected.borrow().as_ref(),
+        Some(&SidebarKey::Workspace(dir.join("docs/guide.md"))),
         "Down moves into the expanded folder"
     );
     harness.key_press(egui::Key::Enter);
@@ -181,8 +194,8 @@ fn keyboard_navigation_works_after_clicking_a_row() {
     harness.key_press(egui::Key::ArrowLeft);
     harness.run();
     assert_eq!(
-        selected.borrow().as_deref(),
-        Some(dir.join("docs").as_path()),
+        selected.borrow().as_ref(),
+        Some(&SidebarKey::Workspace(dir.join("docs"))),
         "Left goes to the parent"
     );
 }

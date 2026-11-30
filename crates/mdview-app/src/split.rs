@@ -1,9 +1,8 @@
 //! Split editor/preview layout with synchronized scrolling.
 
-use eframe::egui;
-
 use crate::app::MdViewApp;
 use crate::split_sync::{keep_leader_at_end, lock_error, sync_frame};
+use crisol::egui;
 
 impl MdViewApp {
     /// Paint the active tab as an editor and preview split.

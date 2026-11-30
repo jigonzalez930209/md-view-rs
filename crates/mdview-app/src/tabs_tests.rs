@@ -1,14 +1,12 @@
 //! Tab presentation and session tests.
 
+use crisol::egui;
 use std::path::PathBuf;
 
 use egui_kittest::Harness;
-use mdview_i18n::Translations;
 use mdview_model::{Document, Encoding, Eol};
-use mdview_theme::{ThemeId, apply_id};
 
 use super::*;
-use crate::tab_bar::{TabBarView, show_tab_bar};
 
 fn document(path: &str) -> Document {
     Document::from_loaded(
@@ -18,68 +16,6 @@ fn document(path: &str) -> Document {
         Encoding::Utf8,
         false,
     )
-}
-
-fn tab_bar_snapshot_with(name: &str, pixels_per_point: f32) {
-    let translations = Translations::new();
-    let lang = translations.lang(mdview_i18n::LanguagePreference::English);
-    let infos = vec![
-        TabInfo {
-            label: "README.md".to_owned(),
-            icon: "markdown".to_owned(),
-            dirty: false,
-            conflict: false,
-            missing: false,
-        },
-        TabInfo {
-            label: "main.rs".to_owned(),
-            icon: "rust".to_owned(),
-            dirty: true,
-            conflict: false,
-            missing: false,
-        },
-        TabInfo {
-            label: "deleted.md".to_owned(),
-            icon: "markdown".to_owned(),
-            dirty: false,
-            conflict: false,
-            missing: true,
-        },
-    ];
-    let mut icons = mdview_ui::MaterialIcons::new();
-    let mut harness = Harness::builder()
-        .with_size(egui::vec2(900.0, 34.0))
-        .with_pixels_per_point(pixels_per_point)
-        .with_context_setup(|ctx| apply_id(ctx, ThemeId::GithubDark))
-        .build_ui(move |ui| {
-            show_tab_bar(
-                ui,
-                &infos,
-                1,
-                TabBarView {
-                    translations: &translations,
-                    lang,
-                    icons: &mut icons,
-                    light: false,
-                    mode: mdview_ui::ViewMode::Split,
-                    can_view: true,
-                    can_edit: true,
-                    can_split: true,
-                },
-            );
-        });
-    harness.run();
-    harness.snapshot(name);
-}
-
-#[test]
-fn tab_bar_snapshot() {
-    tab_bar_snapshot_with("tab-bar", 1.0);
-}
-
-#[test]
-fn tab_bar_2x_snapshot() {
-    tab_bar_snapshot_with("tab-bar-2x", 2.0);
 }
 
 #[test]
@@ -228,8 +164,6 @@ fn the_active_tab_is_scrolled_into_view() {
     use egui_kittest::kittest::Queryable;
     use std::{cell::Cell, rc::Rc};
 
-    let translations = Translations::new();
-    let lang = translations.lang(mdview_i18n::LanguagePreference::English);
     let infos: Vec<TabInfo> = (0..12)
         .map(|index| TabInfo {
             label: format!("document-number-{index}.md"),
@@ -241,29 +175,19 @@ fn the_active_tab_is_scrolled_into_view() {
         .collect();
     let active = Rc::new(Cell::new(0usize));
     let shown = active.clone();
-    let mut icons = mdview_ui::MaterialIcons::new();
+    let mut icons = crisol::Icons::new();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(700.0, 34.0))
         .build_ui(move |ui| {
-            show_tab_bar(
-                ui,
-                &infos,
-                shown.get(),
-                TabBarView {
-                    translations: &translations,
-                    lang,
-                    icons: &mut icons,
-                    light: true,
-                    mode: mdview_ui::ViewMode::Edit,
-                    can_view: true,
-                    can_edit: true,
-                    can_split: true,
-                },
-            );
+            let tabs: Vec<crisol::TabItem<'_>> = infos
+                .iter()
+                .map(|info| crisol::TabItem::new(&info.label, crisol::TabIcon::None))
+                .collect();
+            let _ = crisol::show_tab_strip(ui, &mut icons, &tabs, shown.get(), "Close", 0.0, |_, _| {});
         });
     harness.run();
     let visible = |harness: &Harness<'_>, label: &str| {
-        let rect = harness.get_by_label_contains(label).rect();
+        let rect = harness.get_by_label(label).rect();
         rect.left() >= 0.0 && rect.right() <= 700.0
     };
     assert!(visible(&harness, "document-number-0.md"));

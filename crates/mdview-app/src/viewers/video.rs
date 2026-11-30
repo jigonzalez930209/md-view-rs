@@ -5,10 +5,10 @@
 //! thread into the output device's queue. Pausing stops both; seeking while paused decodes a
 //! single frame. Files MD View cannot decode show the reason instead of a picture.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use eframe::egui;
 use mdview_media::VideoInfo;
 
 use super::video_worker::{Order, Reply, worker};

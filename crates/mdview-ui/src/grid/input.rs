@@ -1,6 +1,7 @@
 //! Grid mouse, keyboard, clipboard, and in-place editing.
 
-use egui::{CursorIcon, Event, Key, Modifiers, Pos2, Rect, Response, TextEdit, Ui};
+use crisol::egui;
+use crisol::egui::{CursorIcon, Event, Key, Modifiers, Pos2, Rect, Response, TextEdit, Ui};
 use mdview_table::Table;
 
 use super::{CellPos, Editing, GridAction, GridState, HEADER_HEIGHT, Layout, Motion, RESIZE_GRIP};

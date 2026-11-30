@@ -1,7 +1,8 @@
 //! Formula editing support: open a formula on double-click, insert or replace formulas,
 //! and expose the hovered character and a marked range for the formula editor dialog.
 
-use egui::{Color32, Pos2, Rect, Response, Ui};
+use crisol::egui;
+use crisol::egui::{Color32, Pos2, Rect, Response, Ui};
 use mdview_markdown::{MathDelimiter, format_math, math_source_at};
 
 use crate::input::Geometry;

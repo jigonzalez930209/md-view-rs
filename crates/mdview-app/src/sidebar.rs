@@ -1,30 +1,21 @@
 //! The workspace explorer.
 //!
-//! The panel mirrors the VS Code explorer: a section header with compact file actions, a lazy tree
-//! with Material file and folder icons, and modal create/rename/delete flows. The application only
-//! shows this panel when a folder is loaded.
-//!
-//! Open documents that live outside the workspace are listed in a synthetic folder at the end of
-//! the tree. It is not a real directory: it cannot be renamed, deleted, or used as a parent for
-//! new entries, and its files can only be renamed.
+//! Crisol owns the tree widget, keyboard navigation, selection, and Material icons. The
+//! application keeps the workspace model, create/rename/delete flows, and the open-file
+//! events that the rest of MD View consumes.
 
+use crisol::egui;
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
 use mdview_i18n::Translations;
-use mdview_ui::{ConfirmPrompt, MaterialIcons, NamePrompt, PromptAction};
 use mdview_workspace::Workspace;
+
+use crisol::components::{IconButton, IconComponent as _};
 
 use crate::workspace_ops;
 
 #[path = "sidebar_dialogs.rs"]
 mod sidebar_dialogs;
-#[path = "sidebar_keyboard.rs"]
-mod sidebar_keyboard;
-#[path = "sidebar_tree.rs"]
-mod sidebar_tree;
-use sidebar_tree::icon_button;
-use sidebar_tree::{Action, EntryRole, TreeCtx};
 
 /// Something the application must react to.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,13 +46,21 @@ pub struct SidebarView<'a> {
     /// Active language.
     pub lang: craft_i18n::Lang,
     /// Icon cache.
-    pub icons: &'a mut MaterialIcons,
+    pub icons: &'a mut crisol::Icons,
     /// Whether the light theme is active.
     pub light: bool,
     /// Path of the file in the active tab.
     pub active: Option<&'a Path>,
     /// Open files outside the workspace, already sorted for display.
     pub external: &'a [PathBuf],
+}
+
+/// Stable key of one explorer row.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(super) enum SidebarKey {
+    Workspace(PathBuf),
+    External(PathBuf),
+    ExternalRoot,
 }
 
 /// Persistent explorer state.
@@ -71,9 +70,8 @@ pub struct Sidebar {
     pub width: f32,
     pub show_hidden: bool,
     pub respect_gitignore: bool,
-    pub(super) selected: Option<PathBuf>,
+    pub(super) tree: crisol::TreeState<SidebarKey>,
     pub(super) last_active: Option<PathBuf>,
-    pub(super) scroll_to_selected: bool,
     pub(super) renaming: Option<(PathBuf, String)>,
     pub(super) creating: Option<CreateDialog>,
     pub(super) deleting: Option<PathBuf>,
@@ -88,9 +86,8 @@ impl Sidebar {
             width,
             show_hidden,
             respect_gitignore,
-            selected: None,
+            tree: crisol::TreeState::default(),
             last_active: None,
-            scroll_to_selected: false,
             renaming: None,
             creating: None,
             deleting: None,
@@ -108,9 +105,10 @@ impl Sidebar {
         self.open = true;
     }
 
-    /// Force the next frame to re-sync the active row after the tree is replaced.
+    /// Clear the active row so the next frame re-syncs it after a workspace refresh.
     pub(super) fn reset_active(&mut self) {
         self.last_active = None;
+        self.tree = crisol::TreeState::default();
     }
 
     /// Start renaming a path from a command or shortcut.
@@ -127,20 +125,13 @@ impl Sidebar {
         self.deleting = Some(path);
     }
 
-    /// Keep the tree selection on the active tab and reveal its ancestors.
-    ///
-    /// The selection only follows a *change* of active tab, so clicking a folder does not get
-    /// overwritten on the next frame.
-    fn sync_active(&mut self, workspace: &mut Workspace, active: Option<&Path>) {
-        if self.last_active.as_deref() == active {
-            return;
-        }
-        self.last_active = active.map(Path::to_path_buf);
-        self.selected = active.map(Path::to_path_buf);
-        self.scroll_to_selected = active.is_some();
-        if let Some(path) = active {
-            expand_to_path(workspace, path);
-        }
+    /// Start the new-file prompt in a workspace folder.
+    pub(crate) fn begin_new_file(&mut self, parent: PathBuf) {
+        self.creating = Some(CreateDialog {
+            kind: CreateKind::File,
+            parent,
+            name: "untitled.md".to_owned(),
+        });
     }
 
     /// Draw the explorer and return the application-level events.
@@ -156,7 +147,14 @@ impl Sidebar {
         let t = |source: &str| translations.t(lang, source);
         let mut events = Vec::new();
         let mut actions = Vec::new();
-        self.sync_active(workspace, active);
+
+        // Reveal the active document once per activation, matching the old explorer.
+        if self.last_active.as_deref() != active {
+            self.last_active = active.map(Path::to_path_buf);
+            if let Some(path) = active {
+                expand_to_path(workspace, path);
+            }
+        }
 
         let root_name = workspace.root_entry().name.to_uppercase();
         ui.add_space(3.0);
@@ -170,20 +168,26 @@ impl Sidebar {
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(4.0);
-                if icon_button(ui, icons, "collapse", &t("Collapse folders")) {
+                if IconButton::new("collapse", &t("Collapse folders"))
+                    .show(ui, icons)
+                    .clicked()
+                {
                     actions.push(Action::CollapseAll);
                 }
-                if icon_button(ui, icons, "refresh", &t("Refresh")) {
+                if IconButton::new("refresh", &t("Refresh")).show(ui, icons).clicked() {
                     actions.push(Action::RefreshRoot);
                 }
-                if icon_button(ui, icons, "folder-plus", &t("New folder")) {
+                if IconButton::new("folder-plus", &t("New folder"))
+                    .show(ui, icons)
+                    .clicked()
+                {
                     self.creating = Some(CreateDialog {
                         kind: CreateKind::Folder,
                         parent: workspace.root().to_path_buf(),
                         name: "folder".to_owned(),
                     });
                 }
-                if icon_button(ui, icons, "file-plus", &t("New file")) {
+                if IconButton::new("file-plus", &t("New file")).show(ui, icons).clicked() {
                     self.creating = Some(CreateDialog {
                         kind: CreateKind::File,
                         parent: workspace.root().to_path_buf(),
@@ -201,80 +205,47 @@ impl Sidebar {
             });
             ui.add_space(2.0);
         }
-        let focus_id = ui.scope_id().with("tree_focus");
-        let mut scroll_to_selected = self.scroll_to_selected;
-        let mut focus_requested = false;
-        let tree = egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.add_space(2.0);
-            // Borrow the tree instead of cloning it every frame: actions are applied after
-            // drawing, so nothing mutates the workspace while its rows are shown.
-            let root = workspace.root_entry();
-            let mut ctx = TreeCtx {
-                actions: &mut actions,
-                icons,
-                light,
-                focus_requested: &mut focus_requested,
-                active,
-                scroll_to_selected: &mut scroll_to_selected,
-            };
-            if let Some(children) = &root.children {
-                for child in children {
-                    self.entry(ui, child, 0, &mut ctx, &t, EntryRole::Workspace);
-                }
-            }
-            if !external.is_empty() {
-                self.external_folder(ui, external, &mut ctx, &t);
-            }
-            ui.add_space(12.0);
-        });
-        self.scroll_to_selected = false;
-        // The tree takes keyboard focus as one widget. egui drops focus from an id that no
-        // widget registers in a frame, so register it here; without that, arrow keys and
-        // Enter did nothing after clicking a row. The lock keeps the arrows in the tree.
-        ui.interact(tree.inner_rect, focus_id, egui::Sense::focusable_noninteractive());
-        if focus_requested {
-            // Requested after registering the tree: registering applies click-away focus
-            // loss, and the click landed on a row, not on the tree widget itself.
-            ui.memory_mut(|memory| memory.request_focus(focus_id));
-        }
-        if ui.memory(|memory| memory.has_focus(focus_id)) {
-            ui.memory_mut(|memory| {
-                memory.set_focus_lock_filter(
-                    focus_id,
-                    egui::EventFilter {
-                        tab: false,
-                        horizontal_arrows: true,
-                        vertical_arrows: true,
-                        escape: false,
-                    },
-                );
-            });
-            self.keyboard_navigation(ui, workspace, focus_id, &mut actions, external);
-        }
 
+        let nodes = build_nodes(workspace, external);
+        let active_key = active.map(|path| {
+            if path.starts_with(workspace.root()) {
+                SidebarKey::Workspace(path.to_path_buf())
+            } else {
+                SidebarKey::External(path.to_path_buf())
+            }
+        });
+        let tree_view = crisol::TreeView {
+            id_salt: "mdview_explorer",
+            active: active_key.as_ref(),
+            light,
+        };
+        let tree_events = crisol::show_tree(ui, icons, &nodes, &mut self.tree, &tree_view, |ui, icons, node| {
+            context_menu(ui, icons, node, &mut actions, &t);
+        });
+        for event in tree_events {
+            match event {
+                crisol::TreeEvent::Toggle(SidebarKey::Workspace(path)) => {
+                    workspace.toggle(&path);
+                }
+                crisol::TreeEvent::Open(key) => {
+                    if let Some(path) = key.path() {
+                        events.push(SidebarEvent::Open(path.to_path_buf()));
+                    }
+                }
+                crisol::TreeEvent::Rename(key) => {
+                    if let Some(path) = key.path() {
+                        self.begin_rename(path.to_path_buf());
+                    }
+                }
+                _ => {}
+            }
+        }
         if !actions.is_empty() {
             ui.ctx().request_repaint();
         }
         for action in actions {
             match action {
-                Action::Toggle(path) => {
-                    let before = workspace
-                        .root_entry()
-                        .find(&path)
-                        .map(|entry| entry.expanded)
-                        .unwrap_or(false);
-                    workspace.toggle(&path);
-                    let after = workspace
-                        .root_entry()
-                        .find(&path)
-                        .map(|entry| entry.expanded)
-                        .unwrap_or(false);
-                    log::debug!("explorer toggle path={} before={before} after={after}", path.display());
-                }
-                Action::Open(path) => {
-                    self.selected = Some(path.clone());
-                    events.push(SidebarEvent::Open(path));
-                }
+                Action::Open(path) => events.push(SidebarEvent::Open(path)),
                 Action::NewFile(parent) => {
                     self.creating = Some(CreateDialog {
                         kind: CreateKind::File,
@@ -289,13 +260,7 @@ impl Sidebar {
                         name: "folder".to_owned(),
                     });
                 }
-                Action::Rename(path) => {
-                    let name = path
-                        .file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    self.renaming = Some((path, name));
-                }
+                Action::Rename(path) => self.begin_rename(path),
                 Action::Delete(path) => self.deleting = Some(path),
                 Action::Reveal(path) => {
                     if let Err(error) = workspace_ops::reveal(&path) {
@@ -307,7 +272,6 @@ impl Sidebar {
                     workspace.refresh_dir(&root);
                 }
                 Action::CollapseAll => {
-                    log::debug!("explorer collapse all");
                     let children = workspace.root_entry().children.clone().unwrap_or_default();
                     for child in children.iter().filter(|entry| entry.is_dir) {
                         workspace.collapse(&child.path);
@@ -318,6 +282,166 @@ impl Sidebar {
 
         self.dialogs(ui.ctx(), workspace, &mut events, &t);
         events
+    }
+}
+
+enum Action {
+    Open(PathBuf),
+    NewFile(PathBuf),
+    NewFolder(PathBuf),
+    Rename(PathBuf),
+    Delete(PathBuf),
+    Reveal(PathBuf),
+    RefreshRoot,
+    CollapseAll,
+}
+
+impl SidebarKey {
+    fn path(&self) -> Option<&Path> {
+        match self {
+            Self::Workspace(path) | Self::External(path) => Some(path),
+            Self::ExternalRoot => None,
+        }
+    }
+}
+
+fn build_nodes(workspace: &Workspace, external: &[PathBuf]) -> Vec<crisol::TreeNode<SidebarKey>> {
+    let mut nodes = workspace
+        .root_entry()
+        .children
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .map(entry_node)
+        .collect::<Vec<_>>();
+    if !external.is_empty() {
+        let children = external
+            .iter()
+            .map(|path| {
+                crisol::TreeNode::leaf(
+                    SidebarKey::External(path.clone()),
+                    path.file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.display().to_string()),
+                    crisol::RowIcon::MaterialFile(path.clone()),
+                )
+                .tap_tooltip(path.display().to_string())
+            })
+            .collect();
+        nodes.push(
+            crisol::TreeNode::folder(
+                SidebarKey::ExternalRoot,
+                "External",
+                crisol::RowIcon::Glyph("files".to_owned()),
+                true,
+                children,
+            )
+            .tap_tooltip("Files outside the workspace"),
+        );
+    }
+    nodes
+}
+
+trait TreeNodeTooltip {
+    fn tap_tooltip(self, tooltip: impl Into<String>) -> Self;
+}
+
+impl TreeNodeTooltip for crisol::TreeNode<SidebarKey> {
+    fn tap_tooltip(mut self, tooltip: impl Into<String>) -> Self {
+        self.tooltip = Some(tooltip.into());
+        self
+    }
+}
+
+fn entry_node(entry: &mdview_workspace::Entry) -> crisol::TreeNode<SidebarKey> {
+    let icon = if entry.is_dir {
+        crisol::RowIcon::MaterialFolder(entry.name.clone())
+    } else {
+        crisol::RowIcon::MaterialFile(entry.path.clone())
+    };
+    let mut node = if entry.is_dir {
+        let children = entry
+            .children
+            .as_deref()
+            .unwrap_or_default()
+            .iter()
+            .map(entry_node)
+            .collect();
+        crisol::TreeNode::folder(
+            SidebarKey::Workspace(entry.path.clone()),
+            entry.name.clone(),
+            icon,
+            entry.expanded,
+            children,
+        )
+    } else {
+        crisol::TreeNode::leaf(SidebarKey::Workspace(entry.path.clone()), entry.name.clone(), icon)
+    };
+    node.tooltip = Some(entry.path.display().to_string());
+    node
+}
+
+fn context_menu(
+    ui: &mut egui::Ui,
+    icons: &mut crisol::Icons,
+    node: &crisol::TreeNode<SidebarKey>,
+    actions: &mut Vec<Action>,
+    t: &dyn Fn(&str) -> String,
+) {
+    match &node.key {
+        SidebarKey::ExternalRoot => {}
+        SidebarKey::External(path) => {
+            if crate::crisol_menu::menu_item(ui, icons, "eye", &t("Open"), Some("Enter"), false) {
+                actions.push(Action::Open(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
+                actions.push(Action::Rename(path.clone()));
+                ui.close();
+            }
+        }
+        SidebarKey::Workspace(path) if node.is_folder() => {
+            if crate::crisol_menu::menu_item(ui, icons, "file-plus", &t("New file"), None, false) {
+                actions.push(Action::NewFile(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "folder-plus", &t("New folder"), None, false) {
+                actions.push(Action::NewFolder(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "folder-open", &t("Reveal"), None, false) {
+                actions.push(Action::Reveal(path.clone()));
+                ui.close();
+            }
+            ui.separator();
+            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
+                actions.push(Action::Rename(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "close", &t("Delete…"), None, true) {
+                actions.push(Action::Delete(path.clone()));
+                ui.close();
+            }
+        }
+        SidebarKey::Workspace(path) => {
+            if crate::crisol_menu::menu_item(ui, icons, "eye", &t("Open"), Some("Enter"), false) {
+                actions.push(Action::Open(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "folder-open", &t("Reveal"), None, false) {
+                actions.push(Action::Reveal(path.clone()));
+                ui.close();
+            }
+            ui.separator();
+            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
+                actions.push(Action::Rename(path.clone()));
+                ui.close();
+            }
+            if crate::crisol_menu::menu_item(ui, icons, "close", &t("Delete…"), None, true) {
+                actions.push(Action::Delete(path.clone()));
+                ui.close();
+            }
+        }
     }
 }
 

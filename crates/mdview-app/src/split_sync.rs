@@ -12,6 +12,7 @@
 //!   the other one hits its end;
 //! - the map is invertible, so either pane can lead without drift.
 
+use crisol::egui;
 use mdview_editor::Editor;
 use mdview_render::{Preview, SourceMap};
 

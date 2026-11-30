@@ -1,5 +1,6 @@
 //! Split layout snapshots with the editor and the rendered preview.
 
+use crisol::egui;
 use std::path::PathBuf;
 
 use egui_kittest::Harness;

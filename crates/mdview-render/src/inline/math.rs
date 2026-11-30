@@ -1,6 +1,7 @@
 //! Inline and display formula painting.
 
-use egui::{RichText, Ui};
+use crisol::egui;
+use crisol::egui::{RichText, Ui};
 use mdview_media::MediaKind;
 use mdview_theme::Theme;
 

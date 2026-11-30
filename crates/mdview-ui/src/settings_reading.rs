@@ -1,6 +1,7 @@
 //! The Reading tab of the settings dialog.
 
-use egui::Ui;
+use crisol::egui;
+use crisol::egui::Ui;
 use mdview_theme::ReadingMargins;
 
 use super::{row, section};

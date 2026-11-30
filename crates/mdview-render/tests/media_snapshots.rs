@@ -1,6 +1,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 //! Visual snapshots for local images, SVG, math, and Mermaid.
 
+use crisol::egui;
 use std::collections::HashMap;
 
 use egui_kittest::{Harness, SnapshotOptions};

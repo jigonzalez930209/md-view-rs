@@ -1,6 +1,7 @@
 //! Inline code chips.
 
-use egui::{Label, RichText, Sense, Ui};
+use crisol::egui;
+use crisol::egui::{Label, RichText, Sense, Ui};
 use mdview_theme::Theme;
 
 /// Inline code size: 85% of the body, as in GitHub, capped by the code setting.

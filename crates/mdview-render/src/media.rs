@@ -1,5 +1,6 @@
 //! Media, link, and preview-output contracts.
 
+use crisol::egui;
 use std::path::PathBuf;
 
 use mdview_markdown::LinkKind;

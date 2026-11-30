@@ -1,19 +1,19 @@
 //! Keyboard menu groups and display.
 
-use eframe::egui;
-use mdview_ui::{Command, MenuEntry, MenuGroup};
+use crisol::egui;
+use mdview_ui::Command;
 
 use crate::app::MdViewApp;
 
 impl MdViewApp {
-    pub(crate) fn keyboard_menu_groups(&self) -> Vec<MenuGroup> {
+    pub(crate) fn keyboard_menu_groups(&self) -> Vec<crisol::MenuGroup<Command>> {
         let t = |source: &str| self.t(source);
-        let entry = |label: &str, command: Command| MenuEntry {
+        let entry = |label: &str, command: Command| crisol::MenuEntry {
             label: t(label),
-            command,
+            value: command,
         };
         vec![
-            MenuGroup {
+            crisol::MenuGroup {
                 label: t("File"),
                 entries: vec![
                     entry("New", Command::New),
@@ -29,7 +29,7 @@ impl MdViewApp {
                     entry("Quit", Command::Quit),
                 ],
             },
-            MenuGroup {
+            crisol::MenuGroup {
                 label: t("Edit"),
                 entries: vec![
                     entry("Find", Command::Find),
@@ -41,7 +41,7 @@ impl MdViewApp {
                     entry("Command Palette…", Command::CommandPalette),
                 ],
             },
-            MenuGroup {
+            crisol::MenuGroup {
                 label: t("View"),
                 entries: vec![
                     entry("Edit mode", Command::SetMode(mdview_ui::ViewMode::Edit)),
@@ -54,7 +54,7 @@ impl MdViewApp {
                     entry("Quick Open…", Command::QuickOpen),
                 ],
             },
-            MenuGroup {
+            crisol::MenuGroup {
                 label: t("Go"),
                 entries: vec![
                     entry("Back", Command::Back),
@@ -64,7 +64,7 @@ impl MdViewApp {
                     entry("Previous Tab", Command::PreviousTab),
                 ],
             },
-            MenuGroup {
+            crisol::MenuGroup {
                 label: t("Help"),
                 entries: vec![
                     entry("Settings…", Command::Settings),
@@ -78,9 +78,8 @@ impl MdViewApp {
 
     pub(crate) fn show_keyboard_menu(&mut self, ctx: &egui::Context) {
         let groups = self.keyboard_menu_groups();
-        if let Some(command) =
-            mdview_ui::show_keyboard_menu(ctx, &self.translations, self.lang, &mut self.keyboard_menu, &groups)
-        {
+        let hint = self.t("F10 or Alt+letter opens a menu. Arrows move, Enter runs, Esc closes.");
+        if let Some(command) = crisol::show_keyboard_menu(ctx, &mut self.keyboard_menu, &groups, &hint) {
             self.handle_command(ctx, command);
         }
     }

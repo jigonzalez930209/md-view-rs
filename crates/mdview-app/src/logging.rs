@@ -44,8 +44,16 @@ pub fn init() {
         }
     };
     ACTIVE_PATH.set(sink.active_path.clone()).ok();
-    let stderr =
-        env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn,mdview=info")).build();
+    let mut builder = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn,mdview=info"));
+    // Animated SVGs are parsed on every frame. `simplecss` reports the `@keyframes` rules
+    // that the SVG rasterizer cannot apply, but MD View animates those rules itself, so the
+    // warning would repeat once per frame for every animated document.
+    builder.filter_module("simplecss", log::LevelFilter::Error);
+    // The Mermaid SVG pipeline emits valid `transform="none"` and filter constructs that
+    // the rasterizer cannot apply. They are skipped safely; do not print one warning per
+    // node on every diagram render.
+    builder.filter_module("usvg", log::LevelFilter::Error);
+    let stderr = builder.build();
     let filter = stderr.filter();
     let logger = TeeLogger {
         stderr,

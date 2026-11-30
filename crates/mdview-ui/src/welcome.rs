@@ -1,6 +1,6 @@
 //! The empty-state screen.
 
-use egui::Ui;
+use crisol::egui::Ui;
 use mdview_i18n::Translations;
 
 /// Draw the welcome screen. Returns true when the user asks to open a file.

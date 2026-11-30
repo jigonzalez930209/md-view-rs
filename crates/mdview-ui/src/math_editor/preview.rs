@@ -3,9 +3,10 @@
 //! Every formula is rasterized at the exact pixel size it is drawn at, so glyph edges stay
 //! sharp: minifying a large raster on the GPU blurs thin strokes such as the bars of `=`.
 
+use crisol::egui;
 use std::collections::HashMap;
 
-use egui::{Color32, Context, Id, Rect, TextureHandle, TextureOptions, Ui, Vec2};
+use crisol::egui::{Color32, Context, Id, Rect, TextureHandle, TextureOptions, Ui, Vec2};
 
 /// A formula rasterized for one display size.
 #[derive(Clone)]

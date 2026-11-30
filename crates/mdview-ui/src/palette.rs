@@ -1,6 +1,7 @@
 //! Command palette and quick open.
 
-use egui::{Button, Context, Frame, Id, Key, Modal, RichText, ScrollArea, Stroke};
+use crisol::egui;
+use crisol::egui::{Button, Context, Frame, Id, Key, Modal, RichText, ScrollArea, Stroke};
 
 use crate::{Command, text_field};
 

@@ -1,10 +1,9 @@
 //! Update dialog and polling.
 
-use eframe::egui;
-
 use crate::app::MdViewApp;
 use crate::install::{InstallKind, current_plan, spawn_restart};
 use crate::updater::{UpdateEvent, UpdateState, select_asset, start_check, start_download, start_install};
+use crisol::egui;
 
 impl MdViewApp {
     /// Check the configured manifest without blocking the UI.
@@ -130,10 +129,9 @@ impl MdViewApp {
         let mut restart = false;
         let mut open_folder = None;
         let mut warning = None;
-        egui::Window::new(self.t("Software update"))
-            .open(&mut open)
-            .resizable(false)
-            .default_width(480.0)
+        let title = self.t("Software update");
+        crisol::components::Dialog::new("mdview_update", &title, &mut open)
+            .width(480.0)
             .show(ctx, |ui| match &mut state {
                 UpdateState::Checking(_) => {
                     ui.horizontal(|ui| {
@@ -161,7 +159,7 @@ impl MdViewApp {
                         });
                     } else if let Some(asset) = select_asset(manifest) {
                         ui.label(format!("{} ({})", asset.name, asset.size));
-                        if ui.button(self.t("Download")).clicked() {
+                        if crisol::primary_button(ui, &self.t("Download"), false).clicked() {
                             download = Some((manifest_url.clone(), asset.clone()));
                         }
                     } else {
@@ -179,14 +177,16 @@ impl MdViewApp {
                         });
                     } else {
                         ui.label(plan.description);
-                        if plan.kind != InstallKind::Unsupported && ui.button(self.t("Install update")).clicked() {
+                        if plan.kind != InstallKind::Unsupported
+                            && crisol::primary_button(ui, &self.t("Install update"), false).clicked()
+                        {
                             if self.tabs.any_dirty() {
                                 warning = Some(self.t("Save or discard your changes before installing an update."));
                             } else {
                                 install_path = Some(path.clone());
                             }
                         }
-                        if ui.button(self.t("Open downloads folder")).clicked() {
+                        if crisol::secondary_button(ui, &self.t("Open downloads folder")).clicked() {
                             open_folder = Some(path.clone());
                         }
                         if plan.kind == InstallKind::Unsupported {
@@ -199,7 +199,7 @@ impl MdViewApp {
                     message,
                 } => {
                     ui.label(message.as_str());
-                    if *needs_restart && ui.button(self.t("Restart now")).clicked() {
+                    if *needs_restart && crisol::primary_button(ui, &self.t("Restart now"), false).clicked() {
                         restart = true;
                     }
                 }

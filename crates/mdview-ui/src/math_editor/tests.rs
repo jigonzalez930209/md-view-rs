@@ -1,8 +1,9 @@
 //! Formula editor dialog behavior, driven through egui like real input.
 
+use crisol::egui;
 use std::{cell::RefCell, rc::Rc};
 
-use egui::{Color32, Event, Key, Modifiers};
+use crisol::egui::{Color32, Event, Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 

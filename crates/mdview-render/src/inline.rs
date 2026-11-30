@@ -1,6 +1,7 @@
 //! Inline Markdown flattening and painting.
 
-use egui::{Label, RichText, Sense, Ui};
+use crisol::egui;
+use crisol::egui::{Label, RichText, Sense, Ui};
 use mdview_markdown::{Inline, LinkKind};
 use mdview_theme::Theme;
 

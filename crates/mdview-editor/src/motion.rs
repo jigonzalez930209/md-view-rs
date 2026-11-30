@@ -2,6 +2,7 @@
 
 use crate::input::Geometry;
 use crate::{Editor, display_col};
+use crisol::egui;
 
 impl Editor {
     pub(crate) fn move_horizontal(&mut self, delta: isize, select: bool, word: bool) {

@@ -5,10 +5,11 @@
 //! one is found and loaded on a background thread so startup does not wait for the font
 //! scan, and registered as the lowest-priority fallback of every family.
 
+use crisol::egui;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
-use egui::{FontData, FontFamily};
+use crisol::egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
+use crisol::egui::{FontData, FontFamily};
 
 use crate::ReadingFace;
 

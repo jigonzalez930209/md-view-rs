@@ -1,6 +1,7 @@
 //! Floating document and workspace search popover.
 
-use egui::{Context, Frame, Id, Key, RichText, ScrollArea, TextEdit};
+use crisol::egui;
+use crisol::egui::{Context, Frame, Id, Key, RichText, ScrollArea, TextEdit};
 
 use mdview_i18n::Translations;
 

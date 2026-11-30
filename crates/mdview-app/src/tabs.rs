@@ -190,19 +190,6 @@ pub struct TabInfo {
     pub missing: bool,
 }
 
-/// What the user did in the tab bar.
-#[derive(Clone, Debug, PartialEq)]
-pub enum TabAction {
-    /// Select a tab.
-    Select(usize),
-    /// Close a tab.
-    Close(usize),
-    /// Add an untitled tab.
-    New,
-    /// Run a workbench command from the tab bar.
-    Command(mdview_ui::Command),
-}
-
 /// The set of open documents.
 pub struct TabSet {
     tabs: Vec<DocumentTab>,

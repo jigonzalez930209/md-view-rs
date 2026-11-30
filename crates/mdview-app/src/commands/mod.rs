@@ -1,8 +1,8 @@
 //! Menu commands, shortcuts, and native dialog continuations.
 
+use crisol::egui;
 use std::path::PathBuf;
 
-use eframe::egui;
 use mdview_ui::Command;
 
 mod dialogs;
@@ -270,14 +270,13 @@ impl MdViewApp {
                 self.update_title(ctx);
             }
             Command::Settings => {
-                self.palette_open = false;
+                self.palette.open = false;
                 self.settings_open = true;
             }
             Command::CommandPalette => {
                 self.settings_open = false;
-                self.palette_open = true;
+                self.palette.open();
                 self.palette_files = false;
-                self.palette_query.clear();
             }
             Command::CheckUpdates => self.check_for_updates(),
             Command::OpenLogs => {
@@ -291,9 +290,8 @@ impl MdViewApp {
                     self.quick_open_paths = workspace.file_index(5000);
                 }
                 self.settings_open = false;
-                self.palette_open = true;
+                self.palette.open();
                 self.palette_files = true;
-                self.palette_query.clear();
             }
             Command::SetFollowSystem(follow) => {
                 self.follow_system = follow;

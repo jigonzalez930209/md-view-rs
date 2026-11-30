@@ -1,6 +1,6 @@
 //! WCAG 2.2 contrast helpers.
 
-use egui::Color32;
+use crisol::egui::Color32;
 
 /// Relative luminance of an sRGB color.
 pub fn relative_luminance(color: Color32) -> f32 {
