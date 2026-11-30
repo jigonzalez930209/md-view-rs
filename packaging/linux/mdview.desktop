@@ -10,4 +10,4 @@ Categories=Office;TextEditor;Utility;
 MimeType=text/markdown;text/x-markdown;
 Keywords=markdown;editor;text;code;
 StartupNotify=true
-StartupWMClass=MD View
+StartupWMClass=mdview

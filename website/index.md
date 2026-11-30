@@ -4,7 +4,7 @@ layout: home
 hero:
   name: MD View
   text: Markdown, without a webview.
-  tagline: A native Markdown reading view, code editor, workspace explorer, and rich-media renderer for Windows, macOS, and Linux. Built with Rust and egui.
+  tagline: A native Markdown reading view, code editor, workspace explorer, and rich-media renderer for Windows, macOS, and Linux. Built with Rust, Crisol, and egui.
   image:
     src: /images/hero.png
     alt: MD View rendering a Markdown document with math, tables, SVG, and Mermaid
@@ -13,7 +13,7 @@ hero:
       text: Get started
       link: /guide/
     - theme: alt
-      text: Download 1.0.0-rc.9
+      text: Download 1.0.0-rc.10
       link: /guide/install
 
 features:
@@ -108,7 +108,7 @@ Files opened from anywhere appear in a fixed **External files** group at the end
 
 ## Ready to try it?
 
-The 1.0.0-rc.9 builds are published for Linux, macOS, and Windows. The RC is unsigned; the release page explains the current signing and notarization status.
+The 1.0.0-rc.10 builds are published for Linux, macOS, and Windows. The RC is unsigned; the release page explains the current signing and notarization status.
 
 <p class="home-actions">
   <a class="VPButton brand" href="/md-view-rs/guide/install">Download the RC</a>

@@ -130,12 +130,12 @@ fn debian(stage: &Path, dist: &Path, name: &str, arch: &str) -> Result<PathBuf, 
     .map_err(|error| error.to_string())?;
     fs::write(
         control.join("postinst"),
-        "#!/bin/sh\nset -e\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\nexit 0\n",
+        "#!/bin/sh\nset -e\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\nexit 0\n",
     )
     .map_err(|error| error.to_string())?;
     fs::write(
         control.join("postrm"),
-        "#!/bin/sh\nset -e\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\nexit 0\n",
+        "#!/bin/sh\nset -e\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\nexit 0\n",
     )
     .map_err(|error| error.to_string())?;
     make_executable(&control.join("postinst"))?;
@@ -166,7 +166,7 @@ fn rpm(stage: &Path, dist: &Path, arch: &str) -> Result<PathBuf, String> {
     fs::write(
         &spec,
         format!(
-            "Name: mdview\nVersion: {version}\nRelease: 1\nSummary: Native Markdown, text, and code editor\nLicense: MIT OR Apache-2.0\nBuildArch: {}\n\n%description\nMD View opens folders as workspaces, edits Markdown in tabs, and renders CommonMark and GFM without a webview.\n\n%install\nmkdir -p %{{buildroot}}\ncp -a {}/usr %{{buildroot}}/\n\n%post\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\n\n%postun\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\n\n%files\n/usr/bin/mdview\n/usr/share/applications/mdview.desktop\n/usr/share/mime/packages/mdview.xml\n/usr/share/metainfo/org.mdview.MDView.metainfo.xml\n/usr/share/icons/hicolor/*/apps/mdview.png\n/usr/share/doc/mdview/*\n",
+            "Name: mdview\nVersion: {version}\nRelease: 1\nSummary: Native Markdown, text, and code editor\nLicense: MIT OR Apache-2.0\nBuildArch: {}\n\n%description\nMD View opens folders as workspaces, edits Markdown in tabs, and renders CommonMark and GFM without a webview.\n\n%install\nmkdir -p %{{buildroot}}\ncp -a {}/usr %{{buildroot}}/\n\n%post\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%postun\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%files\n/usr/bin/mdview\n/usr/share/applications/mdview.desktop\n/usr/share/mime/packages/mdview.xml\n/usr/share/metainfo/org.mdview.MDView.metainfo.xml\n/usr/share/icons/hicolor/*/apps/mdview.png\n/usr/share/doc/mdview/*\n",
             rpm_arch(arch),
             stage_absolute.display()
         ),

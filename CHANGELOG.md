@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.0-rc.10 — 2026-11-30
+
+- The application shell uses Crisol: workbench layout, title bar and menus, tab strip, status
+  bar, explorer tree, command palette and Quick Open, settings, keyboard menu, search popover,
+  about/close/loading dialogs, conflict banners, diff, update dialog, and lightbox. MD View keeps
+  its editor, Markdown renderer, table grid, math editor, and viewers; every crate imports egui
+  and eframe through `crisol::egui` and `crisol::eframe`.
+- The Markdown preview virtualizes medium documents instead of measuring every block on the first
+  frame, and caches table column widths and row heights, list item heights, and code-block galleys.
+  A 635-line audit document with a Mermaid diagram opens in under a second instead of several
+  seconds, renders at a ~5 ms median frame time, and keeps scrolling near 120 Hz for the cached
+  content.
+- The title bar uses the full window width with exact 5 pt content margins on the left and
+  right; the logo starts at x = 5 and the window controls end at width - 5. The File/Edit/View/
+  Go/Help dropdowns now use a 200 pt width, about one third of the previous
+  ~600 pt popup. Menu icons keep the normal 14 pt workbench size; labels and shortcuts stay on
+  one row.
+- Window controls use full-height 46 pt cells with no overlap, and the tab strip, document
+  content, and status bar keep the same exact 5 pt side margins as the title bar.
+- Opening a file through the desktop while MD View is already running now restores, focuses, and
+  requests attention for the existing window. Linux installs refresh the desktop, MIME, and icon
+  caches, use the `mdview` app id/startup class, and Windows shortcuts get the application icon.
+- `simplecss` and `usvg` warnings from the SVG rasterizer are filtered at the logger. MD View
+  animates CSS keyframes itself, and the Mermaid pipeline emits valid constructs that the
+  rasterizer skips.
+
 ## 1.0.0-rc.9 — 2026-11-20
 
 - The editor's scrollbars stay visible at rest and are wide enough to grab. The theme's floating

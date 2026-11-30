@@ -1,7 +1,7 @@
 # MD View
 
-A native Markdown, text, and code editor for Windows, macOS, and Linux, built with Rust and egui.
-No webview, no browser engine, and no JavaScript runtime.
+A native Markdown, text, and code editor for Windows, macOS, and Linux, built with Rust,
+Crisol, and egui. No webview, no browser engine, and no JavaScript runtime.
 
 [![CI](https://github.com/jigonzalez930209/md-view-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/jigonzalez930209/md-view-rs/actions/workflows/ci.yml)
 [![Docs](https://github.com/jigonzalez930209/md-view-rs/actions/workflows/docs.yml/badge.svg)](https://jigonzalez930209.github.io/md-view-rs/)
@@ -28,9 +28,15 @@ is pure Rust with nothing to install: MP4, MOV, MKV, WebM, AVI, MPEG-TS/PS, and 
 HEVC, AV1, VP8, VP9, MPEG-1/2/4, H.263, or Motion JPEG video and AAC, MP3, Opus, Vorbis, FLAC,
 AC-3, or PCM sound.
 
-The 1.0.0-rc.9 release candidate ships Linux packages (AppImage, deb, RPM, tarball), macOS DMG/zip,
+The 1.0.0-rc.10 release candidate ships Linux packages (AppImage, deb, RPM, tarball), macOS DMG/zip,
 and Windows MSI/zip. macOS and Windows RC builds are unsigned; signing and notarization remain the
 final 1.0.0 release-operator steps. See [`docs/release.md`](docs/release.md).
+
+The workbench chrome — title bar, tab strip, explorer, command palette, settings, and dialogs — is
+provided by [Crisol](https://crates.io/crates/crisol). The editor, Markdown renderer, table grid,
+math editor, and document viewers are MD View's own components. Every workspace crate imports
+`egui` and `eframe` through Crisol's re-exports; the application does not declare either crate
+directly.
 
 ## Build
 
@@ -73,7 +79,7 @@ format, 500-line file limit, crate boundaries, and progress-tracking rule.
 
 ## Status
 
-The project is at the `1.0.0-rc.9` release candidate. Implementation status, evidence, and the
+The project is at the `1.0.0-rc.10` release candidate. Implementation status, evidence, and the
 remaining `1.0.0` gates are maintained in [`ROADMAP.md`](ROADMAP.md). Hosted CI is in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and the local gate is `cargo xtask ci`.
 
