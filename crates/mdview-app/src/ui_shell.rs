@@ -131,37 +131,8 @@ impl MdViewApp {
         }
     }
 
-    /// Resizes the undecorated window from all four edges and corners on every platform:
-    /// shows the resize cursor over an edge and starts an OS resize on a fresh press.
     fn handle_window_edges(&self, ctx: &egui::Context) {
-        if let Some(frame) = &self.window_frame {
-            frame.maintain();
-        }
-        let maximized = ctx
-            .input(|input| input.viewport().maximized.unwrap_or(false) || input.viewport().fullscreen.unwrap_or(false));
-        if maximized {
-            return;
-        }
-        let (position, pressed, held) = ctx.input(|input| {
-            (
-                input.pointer.latest_pos(),
-                input.pointer.primary_pressed(),
-                input.pointer.any_down(),
-            )
-        });
-        let Some(position) = position else {
-            return;
-        };
-        let Some(direction) = crate::window_edges::edge_at(ctx.content_rect(), position) else {
-            return;
-        };
-        if held && !pressed {
-            return;
-        }
-        ctx.set_cursor_icon(crate::window_edges::cursor(direction));
-        if pressed {
-            ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(direction));
-        }
+        crate::window_edges::handle(ctx, self.window_frame.as_ref());
     }
 
     fn poll_workspace(&mut self, ctx: &egui::Context) {

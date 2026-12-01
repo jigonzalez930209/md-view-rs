@@ -31,6 +31,40 @@ pub fn edge_at(rect: Rect, position: Pos2) -> Option<ResizeDirection> {
     }
 }
 
+/// Keeps the window borderless on Windows and resizes it from all four edges and corners
+/// on every platform: shows the resize cursor over an edge and starts an OS resize on a
+/// fresh press. Call once per frame, before the panels.
+pub fn handle(ctx: &egui::Context, frame: Option<&crisol_window::BorderlessFrame>) {
+    if let Some(frame) = frame {
+        frame.maintain();
+    }
+    let maximized =
+        ctx.input(|input| input.viewport().maximized.unwrap_or(false) || input.viewport().fullscreen.unwrap_or(false));
+    if maximized {
+        return;
+    }
+    let (position, pressed, held) = ctx.input(|input| {
+        (
+            input.pointer.latest_pos(),
+            input.pointer.primary_pressed(),
+            input.pointer.any_down(),
+        )
+    });
+    let Some(position) = position else {
+        return;
+    };
+    let Some(direction) = edge_at(ctx.content_rect(), position) else {
+        return;
+    };
+    if held && !pressed {
+        return;
+    }
+    ctx.set_cursor_icon(cursor(direction));
+    if pressed {
+        ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(direction));
+    }
+}
+
 /// The cursor shown over an edge.
 pub fn cursor(direction: ResizeDirection) -> CursorIcon {
     match direction {
