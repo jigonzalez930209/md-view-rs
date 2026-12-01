@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-rc.11 — 2026-12-01
+
+- Text stays crisp at fractional zooms (80%, 110%, 130%) and desktop scale factors such as 1.25:
+  egui's sub-pixel glyph binning is off and hinting is on, so glyphs land on whole device pixels.
+- Icons no longer look blurry or pixelated at any zoom. UI and Material icons are rasterized at
+  their exact on-screen pixel size (no fixed 32 px source and no 16 px floor), and every textured
+  quad is snapped onto the device-pixel grid at the end of each frame.
+- Zoom in and out move in exact 10% steps; the stored zoom is rounded on load.
+- Crisol 1.16.1: the explorer tree, tab strip, title bar, and menu icons use the same exact-size,
+  pixel-aligned rendering.
+
 ## 1.0.0-rc.10 — 2026-11-30
 
 - The application shell uses Crisol: workbench layout, title bar and menus, tab strip, status

@@ -1,30 +1,24 @@
-# Release 1.0.0-rc.10
+# Release 1.0.0-rc.11
 
-**Release date:** 2026-11-30
+**Release date:** 2026-12-01
 
-MD View 1.0.0-rc.10 is the tenth public release candidate. It is a native Rust desktop editor
+MD View 1.0.0-rc.11 is the eleventh public release candidate. It is a native Rust desktop editor
 with a GitHub-parity Markdown reading view, a virtualized code editor, a workspace explorer, and
-a self-contained media renderer. This candidate moves the workbench shell to Crisol, caches the
-reading layout, and tightens the title bar and menus.
+a self-contained media renderer. This candidate keeps text and icons crisp at every zoom level.
 
 ## Highlights
 
-- **Crisol workbench shell.** The title bar and menus, tab strip, status bar, explorer, command
-  palette and Quick Open, settings, keyboard menu, search, dialogs, conflict banners, diff,
-  update dialog, and lightbox use Crisol. The editor, Markdown renderer, table grid, math editor,
-  and viewers remain MD View components.
-- **Faster opening and scrolling.** Medium documents virtualize instead of measuring every block
-  on the first frame. Table metrics, list item heights, and code-block galleys are cached, and
-  only visible rows are painted. The 635-line security audit with a Mermaid diagram opens in
-  under a second instead of several seconds.
-- **Cleaner console.** `simplecss` and `usvg` warnings from the SVG rasterizer are filtered;
-  MD View animates CSS keyframes itself and the Mermaid pipeline emits constructs the rasterizer
-  skips.
-- **Tighter chrome.** The title bar reaches both window edges with exact 5 pt content margins.
-  The File/Edit/View/Go/Help dropdowns are 200 pt wide instead of the previous ~600 pt popup.
+- **Crisp text and icons at every zoom.** At fractional scales (80%, 110%, 130%, or a 1.25
+  desktop factor) text no longer reads blurry and icons no longer look blurry or pixelated on
+  Linux. Glyphs land on whole device pixels, and every icon (explorer, tabs, title bar, menus,
+  formatting bar) is rasterized at its exact on-screen pixel size and painted on the pixel grid.
+- **Stable zoom steps.** Ctrl+= and Ctrl+- move in exact 10% steps instead of drifting.
+- **Crisol 1.16.1.** The workbench shell picks up the same pixel-aligned text and icons.
 
 ### Included from earlier candidates
 
+- **Crisol workbench shell (rc.10)** with cached reading layout, 5 pt chrome margins, and
+  200 pt menus.
 - **Mermaid diagrams as on GitHub (rc.9).** `merman` layout and themes, visible editor scrollbars,
   and no idle repaints.
 - **Pure-Rust video and sound (rc.8).** MP4, MOV, 3GP, MKV, WebM, AVI, MPEG-TS/PS, and FLV with
@@ -39,7 +33,7 @@ reading layout, and tightens the title bar and menus.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.10)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.11)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
