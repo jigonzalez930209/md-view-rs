@@ -147,15 +147,107 @@ jobs:
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           wix build packaging/windows/mdview.wxs `
             -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
+      - name: Package NSIS installer
+        shell: pwsh
+        run: |
+          $stage = "target/nsis-stage"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          $ffmpeg = "target/ffmpeg-out/windows-x86_64"
+          Copy-Item target/release/mdview.exe, "$ffmpeg/ffmpeg.exe", "$ffmpeg/ffprobe.exe", README.md, LICENSE-MIT, LICENSE-APACHE $stage
+          Copy-Item -Recurse target/ffmpeg-licenses "$stage/ffmpeg-licenses"
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { choco install nsis -y --no-progress; $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          & $makensis /DVERSION=$env:VERSION /DSTAGE="$(Resolve-Path $stage)" `
+            /DOUTFILE="$(Resolve-Path dist)\MD-View-$env:VERSION-windows-x86_64-setup.exe" packaging/windows/mdview.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
             dist/*windows-x86_64.zip
             dist/*windows-x86_64.msi
+            dist/*windows-x86_64-setup.exe
+
+  windows-legacy:
+    name: Windows 7-11 (.exe)
+    needs: ffmpeg
+    runs-on: ubuntu-22.04
+    # Windows 7 is best effort: a dependency that needs Windows 8+ must not block the
+    # release. The import check below rejects a build that would not load on Windows 7.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-win7
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+      - name: Build the Windows 7 baseline
+        env:
+          CC_x86_64_win7_windows_gnu: x86_64-w64-mingw32-gcc
+          AR_x86_64_win7_windows_gnu: x86_64-w64-mingw32-ar
+          CARGO_TARGET_X86_64_WIN7_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
+        run: cargo +nightly build --release -Zbuild-std --target x86_64-win7-windows-gnu --locked -p mdview-app
+      - name: Check the Windows 7 baseline imports
+        run: |
+          imports=$(x86_64-w64-mingw32-objdump -p target/x86_64-win7-windows-gnu/release/mdview.exe)
+          if grep -qE 'DLL Name: (combase|api-ms-win-core-path)|GetDpiForWindow|AdjustWindowRectExForDpi|GetSystemMetricsForDpi|GetSystemTimePreciseAsFileTime|GetFirmwareType' <<<"$imports"; then
+            echo "Windows 8+ import found in the Windows 7 build" >&2
+            exit 1
+          fi
+      - name: Collect the executable
+        run: |
+          mkdir -p dist
+          cp target/x86_64-win7-windows-gnu/release/mdview.exe "dist/MD-View-${VERSION}-windows7-x86_64.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-legacy
+          path: dist/*windows7-x86_64.exe
+
+  flatpak:
+    name: Linux (.flatpak)
+    needs: ffmpeg
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-linux-x86_64
+          path: target/ffmpeg-out/linux-x86_64
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub \
+            org.freedesktop.Platform//25.08 \
+            org.freedesktop.Sdk//25.08 \
+            org.freedesktop.Sdk.Extension.rust-stable//25.08
+      - name: Build bundle
+        run: |
+          flatpak-builder --user --disable-rofiles-fuse --force-clean \
+            --state-dir=target/flatpak-state \
+            --repo=target/flatpak-repo target/flatpak-build \
+            packaging/flatpak/org.mdview.MDView.json
+          mkdir -p dist
+          flatpak build-bundle --arch=x86_64 \
+            target/flatpak-repo "dist/MD-View-${VERSION}-linux-x86_64.flatpak" \
+            org.mdview.MDView
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: dist/*.flatpak
 
   publish:
-    needs: [linux, macos, windows]
+    needs: [linux, macos, windows, windows-legacy, flatpak]
+    # windows-legacy is best effort; publish whatever it produced.
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.windows.result == 'success' && needs.flatpak.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -170,6 +262,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: windows
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: windows-legacy
           path: release-assets
       - name: Add the FFmpeg and dav1d sources the packages were built from
         run: scripts/ffmpeg/build.sh sources release-assets

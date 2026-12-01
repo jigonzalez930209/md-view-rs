@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Windows: a restored window no longer shows black bands on the top and left with the whole UI
+  shifted right and down. The window drops its invisible resize border (`crisol-window`, the
+  fix that resolved the same bug in Graf).
+- The window resizes from all four edges and corners on Windows, Linux, and macOS, with a
+  wider grab band and the resize cursor on hover.
+- Releases add a Flatpak bundle, an NSIS installer (`-setup.exe`) next to the MSI and the
+  portable zip, and a best-effort Windows 7 executable.
+
 - Video plays with nothing to install: every package ships a reduced LGPL FFmpeg 9.0.2 (with
   dav1d 1.5.5 for AV1) built by `scripts/ffmpeg/build.sh`, and the viewer uses it before any
   FFmpeg on the PATH. Sound no longer needs `ffplay`: `ffmpeg` decodes it to PCM and cpal plays

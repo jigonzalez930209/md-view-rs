@@ -1,31 +1,38 @@
 {
   "app-id": "org.mdview.MDView",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "24.08",
+  "runtime-version": "25.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
   "command": "mdview",
+  "rename-desktop-file": "mdview.desktop",
+  "rename-icon": "mdview",
+  "appstream-compose": false,
   "finish-args": [
     "--share=ipc",
+    "--share=network",
     "--socket=fallback-x11",
     "--socket=wayland",
+    "--socket=pulseaudio",
     "--device=dri",
     "--filesystem=home",
     "--talk-name=org.freedesktop.portal.Desktop"
   ],
-  "build-options": {
-    "append-path": "/usr/lib/sdk/rust-stable/bin",
-    "env": {
-      "CARGO_HOME": "/run/build/mdview/cargo"
-    }
-  },
   "modules": [
     {
       "name": "mdview",
       "buildsystem": "simple",
+      "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": {
+          "CARGO_HOME": "/run/build/mdview/cargo"
+        },
+        "build-args": ["--share=network"]
+      },
       "build-commands": [
         "cargo build --release --locked -p mdview-app",
         "install -Dm755 target/release/mdview /app/bin/mdview",
+        "if [ -x ffmpeg-bundle/ffmpeg ]; then install -Dm755 ffmpeg-bundle/ffmpeg /app/bin/ffmpeg; install -Dm755 ffmpeg-bundle/ffprobe /app/bin/ffprobe; mkdir -p /app/share/doc/mdview/ffmpeg; cp -r ffmpeg-bundle/BUILDINFO ffmpeg-bundle/licenses/. /app/share/doc/mdview/ffmpeg/; fi",
         "install -Dm644 packaging/linux/mdview.desktop /app/share/applications/mdview.desktop",
         "install -Dm644 packaging/linux/mdview.xml /app/share/mime/packages/mdview.xml",
         "install -Dm644 packaging/linux/org.mdview.MDView.metainfo.xml /app/share/metainfo/org.mdview.MDView.metainfo.xml",
@@ -34,7 +41,13 @@
       "sources": [
         {
           "type": "dir",
-          "path": "../.."
+          "path": "../..",
+          "skip": [".git", ".github", "target", "dist", "website", "promo-film"]
+        },
+        {
+          "type": "dir",
+          "path": "../../target/ffmpeg-out/linux-x86_64",
+          "dest": "ffmpeg-bundle"
         }
       ]
     }

@@ -131,27 +131,35 @@ impl MdViewApp {
         }
     }
 
+    /// Resizes the undecorated window from all four edges and corners on every platform:
+    /// shows the resize cursor over an edge and starts an OS resize on a fresh press.
     fn handle_window_edges(&self, ctx: &egui::Context) {
-        if !ctx.input(|input| input.pointer.primary_pressed()) {
+        if let Some(frame) = &self.window_frame {
+            frame.maintain();
+        }
+        let maximized = ctx
+            .input(|input| input.viewport().maximized.unwrap_or(false) || input.viewport().fullscreen.unwrap_or(false));
+        if maximized {
             return;
         }
-        let Some(position) = ctx.pointer_latest_pos() else {
+        let (position, pressed, held) = ctx.input(|input| {
+            (
+                input.pointer.latest_pos(),
+                input.pointer.primary_pressed(),
+                input.pointer.any_down(),
+            )
+        });
+        let Some(position) = position else {
             return;
         };
-        let rect = ctx.content_rect();
-        let edge = 4.0;
-        let west = position.x <= rect.left() + edge;
-        let east = position.x >= rect.right() - edge;
-        let south = position.y >= rect.bottom() - edge;
-        let direction = match (west, east, south) {
-            (true, _, true) => Some(egui::ResizeDirection::SouthWest),
-            (_, true, true) => Some(egui::ResizeDirection::SouthEast),
-            (true, _, _) => Some(egui::ResizeDirection::West),
-            (_, true, _) => Some(egui::ResizeDirection::East),
-            (_, _, true) => Some(egui::ResizeDirection::South),
-            _ => None,
+        let Some(direction) = crate::window_edges::edge_at(ctx.content_rect(), position) else {
+            return;
         };
-        if let Some(direction) = direction {
+        if held && !pressed {
+            return;
+        }
+        ctx.set_cursor_icon(crate::window_edges::cursor(direction));
+        if pressed {
             ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(direction));
         }
     }

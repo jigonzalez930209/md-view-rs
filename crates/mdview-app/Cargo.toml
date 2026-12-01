@@ -18,6 +18,7 @@ craft-i18n.workspace = true
 craft-keymap.workspace = true
 craft-quit.workspace = true
 craft-settings.workspace = true
+crisol-window.workspace = true
 dirs.workspace = true
 chardetng = "1.0"
 cpal = "0.18.2"

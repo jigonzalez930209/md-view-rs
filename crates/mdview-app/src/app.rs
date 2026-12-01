@@ -33,6 +33,8 @@ pub(crate) enum DialogThen {
 
 /// The MD View application.
 pub struct MdViewApp {
+    /// Keeps the undecorated window borderless on Windows; `None` elsewhere.
+    pub(crate) window_frame: Option<crisol_window::BorderlessFrame>,
     pub(crate) prefs: SettingsStore<Prefs>,
     pub(crate) translations: Translations,
     pub(crate) lang: craft_i18n::Lang,
@@ -162,6 +164,7 @@ impl MdViewApp {
             search: crate::search::SearchState::default(),
             keyboard_menu: mdview_ui::KeyboardMenuState::default(),
             math_editor: None,
+            window_frame: crisol_window::BorderlessFrame::new(cc),
         };
 
         mdview_theme::apply_theme(&cc.egui_ctx, theme_id, follow_system);

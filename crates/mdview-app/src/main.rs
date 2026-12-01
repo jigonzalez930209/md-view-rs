@@ -36,6 +36,7 @@ mod ui_shell;
 mod update_ui;
 mod updater;
 mod viewers;
+mod window_edges;
 mod workspace_flow;
 mod workspace_ops;
 

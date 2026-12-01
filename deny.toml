@@ -52,4 +52,6 @@ allow-git = [
     "https://github.com/storytold/egui",
     "https://github.com/storytold/vectorcraft",
     "https://github.com/storytold/winit",
+    # crisol-window until it is published to crates.io.
+    "https://github.com/jigonzalez930209/crisol",
 ]
