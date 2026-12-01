@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.12 — 2026-12-01
 
 - Windows: a restored window no longer shows black bands on the top and left with the whole UI
   shifted right and down. Crisol's `start_window_frame` drops the invisible resize border (the

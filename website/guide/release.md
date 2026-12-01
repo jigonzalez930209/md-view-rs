@@ -1,22 +1,24 @@
-# Release 1.0.0-rc.11
+# Release 1.0.0-rc.12
 
 **Release date:** 2026-12-01
 
-MD View 1.0.0-rc.11 is the eleventh public release candidate. It is a native Rust desktop editor
+MD View 1.0.0-rc.12 is the twelfth public release candidate. It is a native Rust desktop editor
 with a GitHub-parity Markdown reading view, a virtualized code editor, a workspace explorer, and
-a self-contained media renderer. This candidate keeps text and icons crisp at every zoom level.
+a self-contained media renderer. This candidate fixes the Windows window frame,
+adds edge resizing, and ships more packages.
 
 ## Highlights
 
-- **Crisp text and icons at every zoom.** At fractional scales (80%, 110%, 130%, or a 1.25
-  desktop factor) text no longer reads blurry and icons no longer look blurry or pixelated on
-  Linux. Glyphs land on whole device pixels, and every icon (explorer, tabs, title bar, menus,
-  formatting bar) is rasterized at its exact on-screen pixel size and painted on the pixel grid.
-- **Stable zoom steps.** Ctrl+= and Ctrl+- move in exact 10% steps instead of drifting.
-- **Crisol 1.16.1.** The workbench shell picks up the same pixel-aligned text and icons.
+- **No black bands on Windows.** A restored window no longer shows black bands on the top and
+  left with the UI shifted right and down.
+- **Resize from every edge.** All four edges and corners resize the window on Windows, Linux,
+  and macOS, with a wider grab band and the resize cursor on hover.
+- **More packages.** A Flatpak bundle, an NSIS installer (`-setup.exe`), and a best-effort
+  Windows 7 zip (video without sound there).
 
 ### Included from earlier candidates
 
+- **Crisp text and icons at every zoom (rc.11)** and exact 10% zoom steps.
 - **Crisol workbench shell (rc.10)** with cached reading layout, 5 pt chrome margins, and
   200 pt menus.
 - **Mermaid diagrams as on GitHub (rc.9).** `merman` layout and themes, visible editor scrollbars,
@@ -33,7 +35,7 @@ a self-contained media renderer. This candidate keeps text and icons crisp at ev
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.11)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.12)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
