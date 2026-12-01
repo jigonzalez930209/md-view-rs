@@ -124,15 +124,105 @@ jobs:
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           wix build packaging/windows/mdview.wxs `
             -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
+      - name: Package NSIS installer
+        shell: pwsh
+        run: |
+          $stage = "target/nsis-stage"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item target/release/mdview.exe, README.md, LICENSE-MIT, LICENSE-APACHE $stage
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) {
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+            if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          }
+          $out = Join-Path (Resolve-Path dist) "MD-View-$env:VERSION-windows-x86_64-setup.exe"
+          & $makensis "/DVERSION=$env:VERSION" "/DSTAGE=$(Resolve-Path $stage)" "/DOUTFILE=$out" packaging/windows/mdview.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
             dist/*windows-x86_64.zip
             dist/*windows-x86_64.msi
+            dist/*windows-x86_64-setup.exe
+
+  windows-legacy:
+    name: Windows 7 (.zip)
+    runs-on: ubuntu-22.04
+    # Windows 7 is best effort: a dependency that needs Windows 8+ must not block the
+    # release. The import check rejects a build that would not load on Windows 7.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-win7
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 zip
+      - name: Build the Windows 7 baseline
+        env:
+          CC_x86_64_win7_windows_gnu: x86_64-w64-mingw32-gcc
+          AR_x86_64_win7_windows_gnu: x86_64-w64-mingw32-ar
+          CARGO_TARGET_X86_64_WIN7_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
+        run: cargo +nightly build --release -Zbuild-std --target x86_64-win7-windows-gnu --locked -p mdview-app
+      - name: Check the Windows 7 baseline imports
+        run: |
+          imports=$(x86_64-w64-mingw32-objdump -p target/x86_64-win7-windows-gnu/release/mdview.exe)
+          if grep -qE 'DLL Name: (combase|api-ms-win-core-path)|GetDpiForWindow|AdjustWindowRectExForDpi|GetSystemMetricsForDpi|GetSystemTimePreciseAsFileTime|GetFirmwareType' <<<"$imports"; then
+            echo "Windows 8+ import found in the Windows 7 build" >&2
+            exit 1
+          fi
+      # The updater of this build only takes the `windows7` zip.
+      - name: Package portable zip
+        run: |
+          STAGE="target/win7-stage/MD View"
+          mkdir -p "$STAGE" dist
+          cp target/x86_64-win7-windows-gnu/release/mdview.exe README.md LICENSE-MIT LICENSE-APACHE "$STAGE/"
+          (cd target/win7-stage && zip -r -q "$GITHUB_WORKSPACE/dist/MD-View-${VERSION}-windows7-x86_64.zip" "MD View")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-legacy
+          path: dist/*windows7-x86_64.zip
+
+  flatpak:
+    name: Linux (.flatpak)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub \
+            org.freedesktop.Platform//25.08 \
+            org.freedesktop.Sdk//25.08 \
+            org.freedesktop.Sdk.Extension.rust-stable//25.08
+      - name: Build bundle
+        run: |
+          flatpak-builder --user --disable-rofiles-fuse --force-clean \
+            --state-dir=target/flatpak-state \
+            --repo=target/flatpak-repo target/flatpak-build \
+            packaging/flatpak/org.mdview.MDView.json
+          mkdir -p dist
+          flatpak build-bundle --arch=x86_64 \
+            target/flatpak-repo "dist/MD-View-${VERSION}-linux-x86_64.flatpak" \
+            org.mdview.MDView
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak
+          path: dist/*.flatpak
 
   publish:
-    needs: [linux, macos, windows]
+    needs: [linux, macos, windows, windows-legacy, flatpak]
+    # windows-legacy is best effort; publish whatever it produced.
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.windows.result == 'success' && needs.flatpak.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

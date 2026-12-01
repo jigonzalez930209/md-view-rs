@@ -171,6 +171,9 @@ impl MdViewApp {
         };
 
         crate::crisol_shell::apply_theme(&cc.egui_ctx, effective_theme);
+        // Windows: drop the invisible resize border of the restored undecorated window
+        // (black bands on the top and left with some drivers). No-op elsewhere.
+        crisol::start_window_frame(cc);
         cc.egui_ctx
             .set_zoom_factor(((snapshot.appearance.zoom * 10.0).round() / 10.0).clamp(0.8, 2.0));
         crate::split_sync::configure_passes(&cc.egui_ctx);

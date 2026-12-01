@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Windows: a restored window no longer shows black bands on the top and left with the whole UI
+  shifted right and down. Crisol's `start_window_frame` drops the invisible resize border (the
+  fix that resolved the same bug in Graf).
+- The window resizes from all four edges and corners on Windows, Linux, and macOS, with a wider
+  grab band and the resize cursor on hover (Crisol `handle_window_edges`).
+- Releases add a Flatpak bundle, an NSIS installer (`-setup.exe`) next to the MSI and the
+  portable zip, and a best-effort Windows 7 zip. The Windows 7 build only offers the Windows 7
+  package as an update, never the Windows 10 MSI.
+
 ## 1.0.0-rc.11 — 2026-12-01
 
 - Text stays crisp at fractional zooms (80%, 110%, 130%) and desktop scale factors such as 1.25:

@@ -30,3 +30,18 @@ jobs:
       # Unit, frame, and snapshot tests only; the Xvfb E2E suite runs locally (`cargo xtask e2e`).
       - name: Local gate
         run: cargo xtask ci
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # The borderless-frame fix (crisol-window) and the Windows 7 asset choice only
+      # compile on Windows.
+      - name: Check and test the app on Windows
+        run: |
+          cargo clippy --locked -p mdview-app -- -D warnings
+          cargo test --locked -p mdview-app updater
