@@ -83,12 +83,15 @@ fn install_tree(stage: &Path, binary: &Path) -> Result<(), String> {
     for directory in [&applications, &mime, &metainfo, &doc] {
         fs::create_dir_all(directory).map_err(|error| error.to_string())?;
     }
-    fs::copy("packaging/linux/mdview.desktop", applications.join("mdview.desktop"))
-        .map_err(|error| error.to_string())?;
+    fs::copy(
+        "packaging/linux/org.mdview.MDView.desktop",
+        applications.join("org.mdview.MDView.desktop"),
+    )
+    .map_err(|error| error.to_string())?;
     fs::copy("packaging/linux/mdview.xml", mime.join("mdview.xml")).map_err(|error| error.to_string())?;
     fs::copy(
-        "packaging/linux/org.mdview.MDView.metainfo.xml",
-        metainfo.join("org.mdview.MDView.metainfo.xml"),
+        "packaging/linux/org.mdview.MDView.appdata.xml",
+        metainfo.join("org.mdview.MDView.appdata.xml"),
     )
     .map_err(|error| error.to_string())?;
     fs::copy("README.md", doc.join("README.md")).map_err(|error| error.to_string())?;
@@ -166,7 +169,7 @@ fn rpm(stage: &Path, dist: &Path, arch: &str) -> Result<PathBuf, String> {
     fs::write(
         &spec,
         format!(
-            "Name: mdview\nVersion: {version}\nRelease: 1\nSummary: Native Markdown, text, and code editor\nLicense: MIT OR Apache-2.0\nBuildArch: {}\n\n%description\nMD View opens folders as workspaces, edits Markdown in tabs, and renders CommonMark and GFM without a webview.\n\n%install\nmkdir -p %{{buildroot}}\ncp -a {}/usr %{{buildroot}}/\n\n%post\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%postun\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%files\n/usr/bin/mdview\n/usr/share/applications/mdview.desktop\n/usr/share/mime/packages/mdview.xml\n/usr/share/metainfo/org.mdview.MDView.metainfo.xml\n/usr/share/icons/hicolor/*/apps/mdview.png\n/usr/share/doc/mdview/*\n",
+            "Name: mdview\nVersion: {version}\nRelease: 1\nSummary: Native Markdown, text, and code editor\nLicense: MIT OR Apache-2.0\nBuildArch: {}\n\n%description\nMD View opens folders as workspaces, edits Markdown in tabs, and renders CommonMark and GFM without a webview.\n\n%install\nmkdir -p %{{buildroot}}\ncp -a {}/usr %{{buildroot}}/\n\n%post\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%postun\ncommand -v update-mime-database >/dev/null && update-mime-database /usr/share/mime || true\ncommand -v update-desktop-database >/dev/null && update-desktop-database /usr/share/applications || true\ncommand -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true\n\n%files\n/usr/bin/mdview\n/usr/share/applications/org.mdview.MDView.desktop\n/usr/share/mime/packages/mdview.xml\n/usr/share/metainfo/org.mdview.MDView.appdata.xml\n/usr/share/icons/hicolor/*/apps/mdview.png\n/usr/share/doc/mdview/*\n",
             rpm_arch(arch),
             stage_absolute.display()
         ),
@@ -205,8 +208,8 @@ fn appdir(stage: &Path, arch: &str) -> Result<Option<PathBuf>, String> {
     .map_err(|error| error.to_string())?;
     make_executable(&appdir.join("AppRun"))?;
     fs::write(
-        appdir.join("mdview.desktop"),
-        fs::read_to_string("packaging/linux/mdview.desktop").map_err(|error| error.to_string())?,
+        appdir.join("org.mdview.MDView.desktop"),
+        fs::read_to_string("packaging/linux/org.mdview.MDView.desktop").map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
     fs::copy("assets/icons/256.png", appdir.join("mdview.png")).map_err(|error| error.to_string())?;

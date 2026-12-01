@@ -119,8 +119,8 @@ Run these local checks before tagging a release:
       and **Restart now** relaunches the binary.
 - [ ] Flatpak: `flatpak update -y` is routed and restart works.
 - [ ] With a dirty tab, **Install update** is blocked with a save/discard message.
-- [ ] `desktop-file-validate packaging/linux/mdview.desktop` passes on a machine with the tool.
-- [ ] `appstreamcli validate packaging/linux/org.mdview.MDView.metainfo.xml` passes.
+- [ ] `desktop-file-validate packaging/linux/org.mdview.MDView.desktop` passes on a machine with the tool.
+- [ ] `appstreamcli validate packaging/linux/org.mdview.MDView.appdata.xml` passes.
 - [ ] On Windows, `build-msi.ps1` produces a per-user MSI and `.md` double-click opens the app.
 - [ ] On macOS, `build-dmg.sh` produces a signed/notarized universal app and `.md` opens it.
 - [ ] On Linux, install the deb/rpm/AppImage, double-click a `.md`, uninstall, and confirm the

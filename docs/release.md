@@ -55,9 +55,9 @@ chmod +x dist/MD-View-1.0.0-rc.10-x86_64.AppImage
 The packages install:
 
 - `/usr/bin/mdview`
-- `/usr/share/applications/mdview.desktop`
+- `/usr/share/applications/org.mdview.MDView.desktop`
 - `/usr/share/mime/packages/mdview.xml`
-- `/usr/share/metainfo/org.mdview.MDView.metainfo.xml`
+- `/usr/share/metainfo/org.mdview.MDView.appdata.xml`
 - `/usr/share/icons/hicolor/{16,32,48,64,128,256,512}x*/apps/mdview.png`
 
 The Debian/RPM maintainer scripts refresh the MIME and desktop databases when those tools exist.

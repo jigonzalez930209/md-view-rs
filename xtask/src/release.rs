@@ -70,7 +70,7 @@ pub fn run() -> Result<(), String> {
         ".github/workflows/ci.yml",
         "dist/SHA256SUMS",
         "dist/sbom.cdx.json",
-        "packaging/linux/mdview.desktop",
+        "packaging/linux/org.mdview.MDView.desktop",
         "packaging/linux/mdview.xml",
         "packaging/flatpak/org.mdview.MDView.json",
         "packaging/macos/Info.plist",

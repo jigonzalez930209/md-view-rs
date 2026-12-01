@@ -26,9 +26,9 @@
       "build-commands": [
         "cargo build --release --locked -p mdview-app",
         "install -Dm755 target/release/mdview /app/bin/mdview",
-        "install -Dm644 packaging/linux/mdview.desktop /app/share/applications/mdview.desktop",
+        "install -Dm644 packaging/linux/org.mdview.MDView.desktop /app/share/applications/org.mdview.MDView.desktop",
         "install -Dm644 packaging/linux/mdview.xml /app/share/mime/packages/mdview.xml",
-        "install -Dm644 packaging/linux/org.mdview.MDView.metainfo.xml /app/share/metainfo/org.mdview.MDView.metainfo.xml",
+        "install -Dm644 packaging/linux/org.mdview.MDView.appdata.xml /app/share/metainfo/org.mdview.MDView.appdata.xml",
         "install -Dm644 assets/icons/512.png /app/share/icons/hicolor/512x512/apps/mdview.png"
       ],
       "sources": [

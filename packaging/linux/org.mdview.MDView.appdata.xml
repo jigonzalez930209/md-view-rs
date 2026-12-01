@@ -3,11 +3,14 @@
   <id>org.mdview.MDView</id>
   <name>MD View</name>
   <summary>Native Markdown, text, and code editor</summary>
+  <developer id="org.mdview">
+    <name>MD View contributors</name>
+  </developer>
   <description>
-    <p>MD View is a native Markdown, text, and code editor built with Rust and egui.</p>
-    <p>It opens folders as workspaces, edits documents in tabs, and renders CommonMark and GFM with images, SVG, math, and Mermaid without a webview.</p>
+    <p>MD View is a native Markdown, text, and code editor built with Rust and egui. It opens folders as workspaces and renders CommonMark and GFM without a webview.</p>
+    <p>Documents are edited in tabs with images, SVG, math, and Mermaid rendered in place.</p>
   </description>
-  <launchable type="desktop-id">mdview.desktop</launchable>
+  <launchable type="desktop-id">org.mdview.MDView.desktop</launchable>
   <provides>
     <binary>mdview</binary>
   </provides>
