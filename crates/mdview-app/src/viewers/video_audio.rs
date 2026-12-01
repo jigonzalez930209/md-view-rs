@@ -5,28 +5,51 @@
 //! makes the decoder wait, which keeps it at playback speed; an empty queue plays silence
 //! instead of blocking the audio thread. Dropping the player stops the device and the decoder.
 
+//!
+//! Without the `audio` feature (the Windows 7 build) there is no output device: every
+//! video plays silently.
+
 use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+#[cfg(feature = "audio")]
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+#[cfg(feature = "audio")]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+#[cfg(feature = "audio")]
 use cpal::{FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
+#[cfg(feature = "audio")]
 use mdview_media::AudioReader;
 
 /// Queued audio, in seconds, before the decoder waits for the device to catch up.
+#[cfg(feature = "audio")]
 const QUEUE_SECONDS: usize = 1;
 
 type Queue = Arc<Mutex<VecDeque<f32>>>;
 
+/// A silent stand-in when the app is built without the `audio` feature.
+#[cfg(not(feature = "audio"))]
+pub(super) struct AudioPlayer;
+
+#[cfg(not(feature = "audio"))]
+impl AudioPlayer {
+    /// Always `None`: this build has no sound output, so the video plays silently.
+    pub(super) fn start(_path: &Path, _from: f64) -> Option<Self> {
+        None
+    }
+}
+
+#[cfg(feature = "audio")]
 pub(super) struct AudioPlayer {
     stop: Arc<AtomicBool>,
     decoder: Option<JoinHandle<()>>,
     _stream: Stream,
 }
 
+#[cfg(feature = "audio")]
 impl AudioPlayer {
     /// Start the soundtrack of `path` at `from` seconds on the default output device.
     /// Returns `None` when there is no device or no playable soundtrack; the video still plays.
@@ -85,6 +108,7 @@ impl AudioPlayer {
     }
 }
 
+#[cfg(feature = "audio")]
 impl Drop for AudioPlayer {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
@@ -94,6 +118,7 @@ impl Drop for AudioPlayer {
     }
 }
 
+#[cfg(feature = "audio")]
 fn build<T>(device: &cpal::Device, config: StreamConfig, queue: &Queue) -> Option<Stream>
 where
     T: SizedSample + FromSample<f32>,
@@ -116,6 +141,7 @@ where
 
 /// Move decoded chunks from `next` into the queue, waiting while the queue is full, until
 /// the soundtrack ends or `stop` is set.
+#[cfg_attr(not(feature = "audio"), allow(dead_code))]
 fn feed(mut next: impl FnMut() -> Option<Vec<f32>>, queue: &Queue, stop: &AtomicBool, capacity: usize) {
     while !stop.load(Ordering::Relaxed) {
         let Some(samples) = next() else {

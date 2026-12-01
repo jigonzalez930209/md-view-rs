@@ -151,6 +151,7 @@ jobs:
     runs-on: ubuntu-22.04
     # Windows 7 is best effort: a dependency that needs Windows 8+ must not block the
     # release. The import check rejects a build that would not load on Windows 7.
+    # It builds without the `audio` feature: cpal needs combase.dll (Windows 8+).
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -169,7 +170,7 @@ jobs:
           CC_x86_64_win7_windows_gnu: x86_64-w64-mingw32-gcc
           AR_x86_64_win7_windows_gnu: x86_64-w64-mingw32-ar
           CARGO_TARGET_X86_64_WIN7_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
-        run: cargo +nightly build --release -Zbuild-std --target x86_64-win7-windows-gnu --locked -p mdview-app
+        run: cargo +nightly build --release -Zbuild-std --target x86_64-win7-windows-gnu --locked -p mdview-app --no-default-features
       - name: Check the Windows 7 baseline imports
         run: |
           imports=$(x86_64-w64-mingw32-objdump -p target/x86_64-win7-windows-gnu/release/mdview.exe)
@@ -177,6 +178,8 @@ jobs:
           if grep -qE "$pattern" <<<"$imports"; then
             echo "Windows 8+ imports found in the Windows 7 build:" >&2
             grep -oE "$pattern" <<<"$imports" | sort -u >&2
+            # The functions each offending DLL provides, to find the crate that needs them.
+            awk '/DLL Name:/ { show = ($0 ~ /combase|api-ms-win-core-path/) } show' <<<"$imports" | head -60 >&2
             exit 1
           fi
       # The updater of this build only takes the `windows7` zip.

@@ -21,7 +21,7 @@ craft-quit.workspace = true
 craft-settings.workspace = true
 dirs.workspace = true
 chardetng = "1.0"
-cpal = "0.18.2"
+cpal = { version = "0.18.2", optional = true }
 encoding_rs = "0.8"
 env_logger.workspace = true
 interprocess = "2.4"
@@ -44,6 +44,12 @@ serde_json = "1"
 sha2 = "0.10"
 ureq.workspace = true
 thiserror.workspace = true
+
+[features]
+default = ["audio"]
+# Video soundtracks through cpal. The Windows 7 build turns it off: cpal's WASAPI backend
+# imports combase.dll, which Windows 7 does not have. Video then plays without sound.
+audio = ["dep:cpal"]
 
 [dev-dependencies]
 image.workspace = true
