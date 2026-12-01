@@ -169,14 +169,19 @@ jobs:
             dist/*windows-x86_64-setup.exe
 
   windows-legacy:
-    name: Windows 7-11 (.exe)
+    name: Windows 7 (.zip)
     needs: ffmpeg
     runs-on: ubuntu-22.04
     # Windows 7 is best effort: a dependency that needs Windows 8+ must not block the
+    # release (its FFmpeg is the Windows 10 build and may need a newer system too).
     # release. The import check below rejects a build that would not load on Windows 7.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-windows-x86_64
+          path: target/ffmpeg-out/windows-x86_64
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: rust-src
@@ -200,14 +205,21 @@ jobs:
             echo "Windows 8+ import found in the Windows 7 build" >&2
             exit 1
           fi
-      - name: Collect the executable
+      # A zip like the Windows 10 one, so video works; the updater of this build only
+      # takes the `windows7` zip.
+      - name: Package portable zip
         run: |
-          mkdir -p dist
-          cp target/x86_64-win7-windows-gnu/release/mdview.exe "dist/MD-View-${VERSION}-windows7-x86_64.exe"
+          FFMPEG=target/ffmpeg-out/windows-x86_64
+          STAGE="target/win7-stage/MD View"
+          mkdir -p "$STAGE/ffmpeg-licenses" dist
+          cp target/x86_64-win7-windows-gnu/release/mdview.exe "$FFMPEG/ffmpeg.exe" "$FFMPEG/ffprobe.exe" \
+            README.md LICENSE-MIT LICENSE-APACHE "$STAGE/"
+          cp "$FFMPEG/BUILDINFO" "$FFMPEG"/licenses/* "$STAGE/ffmpeg-licenses/"
+          (cd target/win7-stage && zip -r -q "$GITHUB_WORKSPACE/dist/MD-View-${VERSION}-windows7-x86_64.zip" "MD View")
       - uses: actions/upload-artifact@v4
         with:
           name: windows-legacy
-          path: dist/*windows7-x86_64.exe
+          path: dist/*windows7-x86_64.zip
 
   flatpak:
     name: Linux (.flatpak)

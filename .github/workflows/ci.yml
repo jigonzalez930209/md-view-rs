@@ -44,3 +44,4 @@ jobs:
         run: |
           cargo clippy --locked -p mdview-app -- -D warnings
           cargo test --locked -p mdview-app window_edges
+          cargo test --locked -p mdview-app updater

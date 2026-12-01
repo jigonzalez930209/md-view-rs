@@ -8,7 +8,8 @@
 - The window resizes from all four edges and corners on Windows, Linux, and macOS, with a
   wider grab band and the resize cursor on hover.
 - Releases add a Flatpak bundle, an NSIS installer (`-setup.exe`) next to the MSI and the
-  portable zip, and a best-effort Windows 7 executable.
+  portable zip, and a best-effort Windows 7 zip. The
+  Windows 7 build only offers the Windows 7 package as an update, never the Windows 10 MSI.
 
 - Video plays with nothing to install: every package ships a reduced LGPL FFmpeg 9.0.2 (with
   dav1d 1.5.5 for AV1) built by `scripts/ffmpeg/build.sh`, and the viewer uses it before any

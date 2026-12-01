@@ -273,21 +273,34 @@ fn absolute_url(manifest_url: &str, asset_url: &str) -> String {
     format!("{base}/{}", asset_url.trim_start_matches('/'))
 }
 
+/// Whether this build targets Windows 7 (`x86_64-win7-windows-gnu`). Its asset is the
+/// `windows7` zip; the regular Windows packages need Windows 10.
+const WINDOWS7_BUILD: bool = cfg!(target_vendor = "win7");
+
 /// Choose the best asset for this platform.
 pub fn select_asset(manifest: &UpdateManifest) -> Option<&UpdateAsset> {
+    select_asset_for(manifest, WINDOWS7_BUILD)
+}
+
+fn select_asset_for(manifest: &UpdateManifest, windows7: bool) -> Option<&UpdateAsset> {
     let preferred: &[&str] = if cfg!(target_os = "linux") {
         &[".AppImage", ".deb", ".rpm", ".tar.gz"]
     } else if cfg!(target_os = "macos") {
         &[".dmg", ".tar.gz"]
+    } else if windows7 {
+        &["windows7-x86_64.zip"]
     } else {
-        &[".msi", ".zip"]
+        &[".msi", "windows-x86_64.zip"]
     };
-    for suffix in preferred {
-        if let Some(asset) = manifest.assets.iter().find(|asset| asset.name.ends_with(suffix)) {
-            return Some(asset);
-        }
-    }
-    manifest.assets.first()
+    // A Windows 7 build only takes the Windows 7 package, and the others never take it.
+    let fits = |asset: &&UpdateAsset| asset.name.contains("windows7") == windows7 || !cfg!(windows);
+    preferred.iter().find_map(|suffix| {
+        manifest
+            .assets
+            .iter()
+            .filter(fits)
+            .find(|asset| asset.name.ends_with(suffix))
+    })
 }
 
 #[cfg(test)]
@@ -390,6 +403,21 @@ mod tests {
         assert_eq!(std::fs::read(&path).expect("read"), payload);
         let _ = std::fs::remove_file(path);
         server.join().expect("server");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows7_and_windows10_builds_pick_their_own_package() {
+        let manifest = parse_manifest(
+            r#"{"version": "2.0.0", "assets": [
+                {"name": "MD-View-2.0.0-windows7-x86_64.zip", "url": "a", "sha256": "", "size": 1},
+                {"name": "MD-View-2.0.0-windows-x86_64.msi", "url": "b", "sha256": "", "size": 1}
+            ]}"#,
+        )
+        .expect("manifest");
+        let name = |windows7| select_asset_for(&manifest, windows7).map(|asset| asset.name.as_str());
+        assert_eq!(name(false), Some("MD-View-2.0.0-windows-x86_64.msi"));
+        assert_eq!(name(true), Some("MD-View-2.0.0-windows7-x86_64.zip"));
     }
 
     #[test]
