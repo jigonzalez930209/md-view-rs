@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "xtask"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "1.0.0-rc.11"
@@ -106,6 +107,13 @@ time = { version = "0.3", features = ["formatting"] }
 # craft-libs use the suite's egui fork, which adds IME context and global style
 # APIs. Keep the whole egui stack on the same fork revision.
 [patch.crates-io]
+# Windows 7 compatibility. The published arboard 3.7, rfd 0.17 and dirs-sys 0.5 import
+# `PathCchStripPrefix` (a Windows 8 API set) and `CoTaskMemFree` from combase.dll; neither
+# exists on Windows 7. The vendored copies strip the path prefix locally and resolve
+# CoTaskMemFree from ole32.dll. Same fix as Graf; remove when upstream supports Windows 7.
+arboard = { path = "vendor/arboard" }
+rfd = { path = "vendor/rfd" }
+dirs-sys = { path = "vendor/dirs-sys" }
 # crisol with the Windows borderless-frame fix and edge resizing (crisol-window), until
 # it is published to crates.io.
 crisol = { git = "https://github.com/jigonzalez930209/crisol", rev = "ecc60ef328465c8b58c447abcd0f4af4757d0784" }
