@@ -108,7 +108,7 @@ time = { version = "0.3", features = ["formatting"] }
 [patch.crates-io]
 # crisol with the Windows borderless-frame fix and edge resizing (crisol-window), until
 # it is published to crates.io.
-crisol = { git = "https://github.com/jigonzalez930209/crisol", branch = "fix/window-frame-and-edges" }
+crisol = { git = "https://github.com/jigonzalez930209/crisol", rev = "ecc60ef328465c8b58c447abcd0f4af4757d0784" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }

@@ -54,6 +54,8 @@ pub fn run() -> Result<(), String> {
         "https://github.com/storytold/egui",
         "https://github.com/storytold/vectorcraft",
         "https://github.com/storytold/winit",
+        // crisol with the window fixes, until it is published to crates.io.
+        "https://github.com/jigonzalez930209/crisol",
     ];
     for line in lock.lines().filter(|line| line.contains("source = \"git+")) {
         if !line.contains("?rev=") {

@@ -173,8 +173,10 @@ jobs:
       - name: Check the Windows 7 baseline imports
         run: |
           imports=$(x86_64-w64-mingw32-objdump -p target/x86_64-win7-windows-gnu/release/mdview.exe)
-          if grep -qE 'DLL Name: (combase|api-ms-win-core-path)|GetDpiForWindow|AdjustWindowRectExForDpi|GetSystemMetricsForDpi|GetSystemTimePreciseAsFileTime|GetFirmwareType' <<<"$imports"; then
-            echo "Windows 8+ import found in the Windows 7 build" >&2
+          pattern='DLL Name: (combase|api-ms-win-core-path)|GetDpiForWindow|AdjustWindowRectExForDpi|GetSystemMetricsForDpi|GetSystemTimePreciseAsFileTime|GetFirmwareType'
+          if grep -qE "$pattern" <<<"$imports"; then
+            echo "Windows 8+ imports found in the Windows 7 build:" >&2
+            grep -oE "$pattern" <<<"$imports" | sort -u >&2
             exit 1
           fi
       # The updater of this build only takes the `windows7` zip.
