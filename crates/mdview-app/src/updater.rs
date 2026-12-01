@@ -294,13 +294,16 @@ fn select_asset_for(manifest: &UpdateManifest, windows7: bool) -> Option<&Update
     };
     // A Windows 7 build only takes the Windows 7 package, and the others never take it.
     let fits = |asset: &&UpdateAsset| asset.name.contains("windows7") == windows7 || !cfg!(windows);
-    preferred.iter().find_map(|suffix| {
-        manifest
-            .assets
-            .iter()
-            .filter(fits)
-            .find(|asset| asset.name.ends_with(suffix))
-    })
+    preferred
+        .iter()
+        .find_map(|suffix| {
+            manifest
+                .assets
+                .iter()
+                .filter(fits)
+                .find(|asset| asset.name.ends_with(suffix))
+        })
+        .or_else(|| manifest.assets.iter().find(fits))
 }
 
 #[cfg(test)]
