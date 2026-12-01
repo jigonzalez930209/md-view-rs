@@ -171,8 +171,10 @@ impl MdViewApp {
         };
 
         crate::crisol_shell::apply_theme(&cc.egui_ctx, effective_theme);
-        cc.egui_ctx.set_zoom_factor(snapshot.appearance.zoom.clamp(0.8, 2.0));
+        cc.egui_ctx
+            .set_zoom_factor(((snapshot.appearance.zoom * 10.0).round() / 10.0).clamp(0.8, 2.0));
         crate::split_sync::configure_passes(&cc.egui_ctx);
+        crate::pixel_snap::install(&cc.egui_ctx);
         let media = snapshot.media.clone();
         app.media.set_policy(MediaPolicy {
             remote_images: media.remote_images,

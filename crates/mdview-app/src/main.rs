@@ -31,6 +31,7 @@ mod menu_keyboard;
 mod navigation;
 mod palette_flow;
 mod perf;
+mod pixel_snap;
 mod reading;
 mod search;
 mod search_worker;

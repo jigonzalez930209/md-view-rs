@@ -21,6 +21,13 @@ pub(crate) fn apply_theme(ctx: &egui::Context, id: mdview_theme::ThemeId) {
     mdview_theme::add_cjk_fallback(ctx);
     let theme = crisol::ThemeId::from_setting(id.as_setting());
     crisol::theme::apply_id(ctx, theme);
+    // Glyphs on whole device pixels: sub-pixel binning smears stems over two
+    // pixels at fractional scales (zoom 110%, a 1.25 desktop factor) and the text
+    // reads blurry. Hinting keeps outlines on the pixel grid at every size.
+    ctx.all_styles_mut(|style| {
+        style.visuals.text_options.subpixel_binning = false;
+        style.visuals.text_options.font_hinting = true;
+    });
 }
 
 impl crisol::app::WorkbenchApp for MdViewApp {

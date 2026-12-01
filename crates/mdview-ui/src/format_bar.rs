@@ -150,7 +150,7 @@ fn button(ui: &mut Ui, icons: &mut MaterialIcons, icon: &str, active: bool, tool
     } else {
         visuals.weak_text_color()
     };
-    if let Some(texture) = icons.ui_texture(ui.ctx(), icon) {
+    if let Some(texture) = icons.ui_texture_sized(ui.ctx(), icon, rect.shrink(4.0).width()) {
         ui.painter().image(
             texture.id(),
             rect.shrink(4.0),

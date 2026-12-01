@@ -261,7 +261,8 @@ impl MdViewApp {
                 self.resolve_theme(ctx);
             }
             Command::SetZoom(zoom) => {
-                let zoom = zoom.clamp(0.8, 2.0);
+                // Snap to the 10% steps so repeated +/- never drifts to 1.0999999.
+                let zoom = ((zoom * 10.0).round() / 10.0).clamp(0.8, 2.0);
                 self.prefs.update(|prefs| prefs.appearance.zoom = zoom);
                 ctx.set_zoom_factor(zoom);
             }

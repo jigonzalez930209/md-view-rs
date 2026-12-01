@@ -63,6 +63,12 @@ pub fn apply_id(ctx: &egui::Context, id: ThemeId) {
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, theme.border);
     visuals.override_text_color = Some(theme.text);
     visuals.window_corner_radius = CornerRadius::same(8);
+    // Glyphs on whole device pixels. Sub-pixel binning renders each glyph at a
+    // quarter-pixel offset, which at fractional scales (zoom 110%, 125%, a 1.25
+    // desktop factor) smears every stem over two pixels and the text reads blurry.
+    // Hinting stays on so outlines snap to the pixel grid at every size.
+    visuals.text_options.subpixel_binning = false;
+    visuals.text_options.font_hinting = true;
 
     ctx.all_styles_mut(|style| {
         style.visuals = visuals.clone();

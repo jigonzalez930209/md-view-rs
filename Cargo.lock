@@ -907,9 +907,9 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.15.0"
+version = "1.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8dc680c399225949ab5b085b0fe1de9c37f9092c19c4dbe030b60598c94e05d6"
+checksum = "35b17d4224ea4f25b46175bd1e67a0eb3cdb4934e588999295e266d91328715e"
 dependencies = [
  "crisol-core",
  "crisol-ui-kit",
@@ -933,9 +933,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.15.0"
+version = "1.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d0c18b323bae1a4d8d90b6ef99cb6afb5a4d5518a5a10ad2a3e34be1476d3fc"
+checksum = "bc2450f186f1f4e1ac68ac4fbe38bc0aa0fc76f63b105e3aada2962309de9457"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1016,7 +1016,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]

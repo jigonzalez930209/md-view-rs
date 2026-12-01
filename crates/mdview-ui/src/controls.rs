@@ -124,7 +124,7 @@ pub fn numeric_stepper(
                 ui.visuals().widgets.hovered.weak_bg_fill,
             );
         }
-        if let Some(texture) = icons.ui_texture(ui.ctx(), icon) {
+        if let Some(texture) = icons.ui_texture_sized(ui.ctx(), icon, 14.0) {
             let icon_rect = egui::Rect::from_center_size(response.rect.center(), egui::vec2(14.0, 14.0));
             ui.painter().image(
                 texture.id(),
@@ -175,7 +175,7 @@ pub fn menu_item(
     } else {
         ui.visuals().text_color()
     };
-    if let Some(texture) = icons.ui_texture(ui.ctx(), icon) {
+    if let Some(texture) = icons.ui_texture_sized(ui.ctx(), icon, 14.0) {
         let icon_rect =
             egui::Rect::from_center_size(egui::pos2(rect.left() + 13.0, rect.center().y), egui::vec2(14.0, 14.0));
         ui.painter().image(

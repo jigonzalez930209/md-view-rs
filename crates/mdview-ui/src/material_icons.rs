@@ -202,9 +202,11 @@ impl MaterialIcons {
     /// Load or create the texture for an icon id at a specific display size.
     pub fn texture_sized(&mut self, ctx: &Context, id: &str, light: bool, size_points: f32) -> Option<TextureHandle> {
         // Rasterize at the device pixel ratio so folder glyphs keep their inner detail.
-        let pixels = (size_points * ctx.pixels_per_point().max(1.0))
+        // Exactly the painted size, also below 100% zoom: a larger bitmap shrunk by
+        // the GPU (no mipmaps) skips texels and the icon reads pixelated.
+        let pixels = (size_points * ctx.pixels_per_point().max(0.5))
             .round()
-            .clamp(16.0, 64.0) as u32;
+            .clamp(8.0, 128.0) as u32;
         let key = (id.to_owned(), light, pixels);
         if let Some(texture) = self.textures.get(&key) {
             return Some(texture.clone());
@@ -233,7 +235,7 @@ impl MaterialIcons {
 
     /// Draw a monochrome UI action icon tinted with the current text color.
     pub fn draw_ui(&mut self, ui: &mut egui::Ui, name: &str, size: f32) -> bool {
-        if let Some(texture) = self.ui_texture(ui.ctx(), name) {
+        if let Some(texture) = self.ui_texture_sized(ui.ctx(), name, size) {
             ui.add(
                 egui::Image::new(&texture)
                     .fit_to_exact_size(egui::vec2(size, size))
@@ -245,20 +247,32 @@ impl MaterialIcons {
         }
     }
 
-    /// The tinted-ready texture for a UI action icon.
+    /// The tinted-ready texture for a UI action icon at the standard 16-point size.
     pub fn ui_texture(&mut self, ctx: &Context, name: &str) -> Option<TextureHandle> {
-        if let Some(texture) = self.ui_textures.get(name) {
+        self.ui_texture_sized(ctx, name, crate::ICON_MEDIUM)
+    }
+
+    /// The tinted-ready texture for a UI action icon painted at `size_points`.
+    ///
+    /// Rasterized at the exact device-pixel size, so it is painted texel for pixel
+    /// instead of being shrunk (and smeared) from a larger bitmap at fractional zooms.
+    pub fn ui_texture_sized(&mut self, ctx: &Context, name: &str, size_points: f32) -> Option<TextureHandle> {
+        let pixels = (size_points * ctx.pixels_per_point().max(0.5))
+            .round()
+            .clamp(8.0, 128.0) as u32;
+        let key = format!("{name}@{pixels}");
+        if let Some(texture) = self.ui_textures.get(&key) {
             return Some(texture.clone());
         }
         let file = UiAssets::get(&format!("{name}.svg"))?;
         let mut request = mdview_media::MediaRequest::new(mdview_media::MediaKind::Svg, name);
-        request.max_width = 32;
-        request.max_height = 32;
+        request.max_width = pixels;
+        request.max_height = pixels;
         let raster = mdview_media::rasterize_svg(&file.data, &request).ok()?;
         let image =
             egui::ColorImage::from_rgba_unmultiplied([raster.width as usize, raster.height as usize], &raster.rgba);
-        let texture = ctx.load_texture(format!("ui-icon-{name}"), image, TextureOptions::LINEAR);
-        self.ui_textures.insert(name.to_owned(), texture.clone());
+        let texture = ctx.load_texture(format!("ui-icon-{key}"), image, TextureOptions::LINEAR);
+        self.ui_textures.insert(key, texture.clone());
         Some(texture)
     }
 
