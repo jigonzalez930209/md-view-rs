@@ -221,7 +221,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -905,8 +905,9 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.16.1"
-source = "git+https://github.com/jigonzalez930209/crisol?rev=ecc60ef328465c8b58c447abcd0f4af4757d0784#ecc60ef328465c8b58c447abcd0f4af4757d0784"
+version = "1.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "612c957d6eaac0c8574c21e32ef052e30d928cdc2c88edcd16f48701a900dd3d"
 dependencies = [
  "crisol-core",
  "crisol-ui-kit",
@@ -921,7 +922,8 @@ dependencies = [
 [[package]]
 name = "crisol-core"
 version = "1.4.0"
-source = "git+https://github.com/jigonzalez930209/crisol?rev=ecc60ef328465c8b58c447abcd0f4af4757d0784#ecc60ef328465c8b58c447abcd0f4af4757d0784"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85c69ed4b0663089f4fd1c661becafaa62d6f9e3aa9e3e1b39f45dbb818fce35"
 dependencies = [
  "serde",
  "serde_json",
@@ -930,8 +932,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.16.1"
-source = "git+https://github.com/jigonzalez930209/crisol?rev=ecc60ef328465c8b58c447abcd0f4af4757d0784#ecc60ef328465c8b58c447abcd0f4af4757d0784"
+version = "1.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e0ec43836031573e0502ca154102627df1b3860e41394a509d9201a6435fd1f"
 dependencies = [
  "crisol-core",
  "egui",
@@ -944,8 +947,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.16.1"
-source = "git+https://github.com/jigonzalez930209/crisol?rev=ecc60ef328465c8b58c447abcd0f4af4757d0784#ecc60ef328465c8b58c447abcd0f4af4757d0784"
+version = "1.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0a9a27080c4bbd60a64872254b7c99851170da552a8cf51df385e574db1ba85"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
@@ -1113,7 +1117,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
