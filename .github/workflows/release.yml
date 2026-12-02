@@ -314,6 +314,7 @@ jobs:
           root = Path('.')
           version = os.environ['VERSION']
           tag = os.environ['TAG']
+          channel = 'beta' if '-' in version else 'stable'
           base = f'https://github.com/jigonzalez930209/md-view-rs/releases/download/{tag}'
           assets = []
           for path in sorted(root.iterdir()):
@@ -327,7 +328,7 @@ jobs:
                   })
           document = {
               'version': version,
-              'channel': 'stable',
+              'channel': channel,
               'notes': 'See CHANGELOG.md',
               'assets': assets,
           }
@@ -337,11 +338,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then
+            prerelease+=(--prerelease)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "MD View ${VERSION}" \
-              --notes-file ".github/release-notes/${TAG}.md" --prerelease
+              --notes-file ".github/release-notes/${TAG}.md" "${prerelease[@]}"
           else
             gh release create "$TAG" --title "MD View ${VERSION}" \
-              --notes-file ".github/release-notes/${TAG}.md" --prerelease
+              --notes-file ".github/release-notes/${TAG}.md" "${prerelease[@]}"
           fi
           gh release upload "$TAG" release-assets/* --clobber

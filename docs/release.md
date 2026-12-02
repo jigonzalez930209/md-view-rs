@@ -95,7 +95,9 @@ package.
 
 1. Fetch and parse `latest.json` with a 20-second timeout and 1 MB limit.
 2. Compare dotted versions; a newer version opens the update dialog with notes and the matching
-   platform asset.
+   platform asset. The manifest marks versions with a pre-release suffix as `beta`, and a stable
+   build refuses a beta offer even when its manifest URL points at the beta channel. A build
+   already on a pre-release receives newer pre-releases and the final stable release.
 3. Download with a 300-second timeout and 256 MB limit.
 4. Verify the SHA-256 before writing the file to the platform cache.
 5. Show the verified path with an **Install update** action:
