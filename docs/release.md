@@ -115,7 +115,11 @@ If no URL is configured, the dialog explains how to set one. The release workflo
 
 ## Hosted release and documentation workflows
 
-`.github/workflows/release.yml` runs on `v*` tags and can be dispatched manually. It builds:
+`.github/workflows/release.yml` runs on `v*` tags and can be dispatched manually. A preflight
+job rejects a tag without a matching `.github/release-notes/<tag>.md`, a tag that does not match
+the workspace version in `Cargo.toml`, or a commit that is not contained in `main`. Manual
+dispatches must run from `main` or a `v*` tag, so a release never starts from a feature branch.
+It builds:
 
 - Linux packages in `ubuntu-22.04` (tarball, deb, RPM, AppImage);
 - an unsigned macOS arm64 `.app` inside a DMG and zip in `macos-14`;
