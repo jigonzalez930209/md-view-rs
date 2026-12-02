@@ -117,36 +117,43 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.97.1
       - uses: Swatinem/rust-cache@v2
-      - name: Build application and icons
+      - name: Build application for both architectures
         run: |
-          cargo build --release --locked -p mdview-app
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --locked -p mdview-app --target aarch64-apple-darwin
+          cargo build --release --locked -p mdview-app --target x86_64-apple-darwin
           cargo xtask icons
-      - name: Package unsigned app
+      - name: Package unsigned universal app
         run: |
           APP="dist/MD View.app"
           rm -rf "$APP"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp target/release/mdview "$APP/Contents/MacOS/mdview"
+          lipo -create \
+            target/aarch64-apple-darwin/release/mdview \
+            target/x86_64-apple-darwin/release/mdview \
+            -output "$APP/Contents/MacOS/mdview"
+          lipo -info "$APP/Contents/MacOS/mdview"
           cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
           cp assets/icons/mdview.icns "$APP/Contents/Resources/mdview.icns"
           plutil -replace CFBundleShortVersionString -string "1.0.0" "$APP/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "1.0.0" "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP" || true
+          codesign --verify --deep --strict "$APP"
           # The macOS runner has little free space left after building a Rust GUI app,
           # and hdiutil needs room for its temporary image. Keep the packaged .app and
           # drop the build tree now that nothing else needs it.
           rm -rf target
           df -h /
           hdiutil create -volname "MD View" -srcfolder "$APP" -ov -format UDZO \
-            "dist/MD-View-${VERSION}-macOS-arm64.dmg"
+            "dist/MD-View-${VERSION}-macOS-universal.dmg"
           ditto -c -k --sequesterRsrc --keepParent "$APP" \
-            "dist/MD-View-${VERSION}-macOS-arm64.zip"
+            "dist/MD-View-${VERSION}-macOS-universal.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: |
-            dist/*macOS-arm64.dmg
-            dist/*macOS-arm64.zip
+            dist/*macOS-universal.dmg
+            dist/*macOS-universal.zip
 
   windows:
     needs: preflight

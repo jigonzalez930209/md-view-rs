@@ -122,7 +122,7 @@ dispatches must run from `main` or a `v*` tag, so a release never starts from a 
 It builds:
 
 - Linux packages in `ubuntu-22.04` (tarball, deb, RPM, AppImage);
-- an unsigned macOS arm64 `.app` inside a DMG and zip in `macos-14`;
+- an unsigned universal macOS `.app` (arm64 + x86_64) inside a DMG and zip in `macos-latest`;
 - an unsigned Windows x86_64 MSI and portable zip in `windows-latest`.
 
 The publish job downloads every artifact, writes a combined `SHA256SUMS` and `latest.json`, and
