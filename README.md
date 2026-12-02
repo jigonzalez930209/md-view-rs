@@ -29,8 +29,10 @@ HEVC, AV1, VP8, VP9, MPEG-1/2/4, H.263, or Motion JPEG video and AAC, MP3, Opus,
 AC-3, or PCM sound.
 
 The 1.0.0-rc.12 release candidate ships Linux packages (AppImage, deb, RPM, tarball), macOS DMG/zip,
-and Windows MSI/zip. macOS and Windows RC builds are unsigned; signing and notarization remain the
-final 1.0.0 release-operator steps. See [`docs/release.md`](docs/release.md).
+and Windows MSI/zip. Desktop builds are unsigned by design: the project has no Apple Developer ID
+or Windows Authenticode certificate. Releases publish SHA-256 checksums and an SBOM, and the
+install guide documents the Gatekeeper and SmartScreen warnings. See
+[`docs/release.md`](docs/release.md).
 
 The workbench chrome — title bar, tab strip, explorer, command palette, settings, and dialogs — is
 provided by [Crisol](https://crates.io/crates/crisol). The editor, Markdown renderer, table grid,

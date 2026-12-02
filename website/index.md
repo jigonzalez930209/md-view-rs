@@ -108,7 +108,7 @@ Files opened from anywhere appear in a fixed **External files** group at the end
 
 ## Ready to try it?
 
-The 1.0.0-rc.12 builds are published for Linux, macOS, and Windows. The RC is unsigned; the release page explains the current signing and notarization status.
+The 1.0.0-rc.12 builds are published for Linux, macOS, and Windows. Builds are unsigned by policy; the install guide explains the Gatekeeper and SmartScreen warnings and how to verify `SHA256SUMS`.
 
 <p class="home-actions">
   <a class="VPButton brand" href="/md-view-rs/guide/install">Download the RC</a>

@@ -32,7 +32,7 @@
 | H6 | DONE (Linux) | Bounded images/SVG/math/Mermaid media pipeline, remote cache, lightbox, worker isolation, and light/dark rich-content snapshots. |
 | H7 | DONE (Linux) | SMIL/CSS animation subset with 30 fps playback, reduced motion, offscreen pause, fuzz/hostile tests, and 50 MB scale coverage. |
 | H8 | DONE (Linux; screen-reader/platform checks deferred) | Nine theme variants, contrast tests, settings, command palette, quick open, scaling, pseudo-locale, centered reading layout, and UI snapshots. |
-| H9 | DONE (Linux local artifacts; Windows/macOS signing deferred) | AppImage, deb, RPM, tarball, icons, associations, SBOM, SHA-256SUMS, update manifest/check/download, WiX/macOS/Flatpak sources, and `release-check`. |
+| H9 | DONE (Linux local artifacts; Windows/macOS signing out of scope) | AppImage, deb, RPM, tarball, icons, associations, SBOM, SHA-256SUMS, update manifest/check/download, WiX/macOS/Flatpak sources, and `release-check`. |
 | Post-0.9 UI | DONE (Linux) | Icon header, Material Icon Theme tree, block-virtualized preview, header/sidebar/virtualization snapshots, 120-event scroll stress, and 120 Hz frame-budget gate. |
 | 0.14.0 pre-1.0 review | DONE (Linux) | All findings in the pre-1.0 review resolved: licenses/deny/CI, scroll ends, segmented modes, title-bar history/search, find overlay, editor parity, image zoom/pan, icon/reading polish, and the required E2E/golden-image coverage. Evidence: `docs/pre-1.0-review.md`. |
 | 1.0.0-rc.0 | DONE (Linux; unsigned macOS/Windows RC) | Published the first public release candidate: [release assets](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.0), [VitePress docs](https://jigonzalez930209.github.io/md-view-rs/), Oniguruma syntax compilation, active-tab explorer reveal, external-files group, taller search results, and tag-driven Linux/macOS/Windows builds with `SHA256SUMS` and `latest.json`. Evidence: Release run `43787553166`, Docs run `43787543486`, `cargo xtask ci`, and downloaded-asset checksum verification. |
@@ -58,7 +58,13 @@
 | 0.12.0 workbench | DONE (Linux) | Explorer under the menu with editor-only tabs, Cursor-style tab surfaces, standalone PNG/JPEG/GIF/WebP/BMP/TIFF/SVG image documents, compact reading margins, and larger Material icons. |
 | 0.11 workbench | DONE (Linux) | VS Code-like title/menu/tab/activity layout, settings modal tabs, compact context menus, centered fields, numeric steppers, workspace Quick Open, 1 MiB rotating logs, and `cargo xtask e2e`. |
 | Pre-1.0 review | DONE (Linux) | All release, scrolling, icon, and UX findings are resolved and verified in [`docs/pre-1.0-review.md`](docs/pre-1.0-review.md). |
-| H10–H11 | NOT STARTED | Blocked by signed Windows/macOS artifacts and the final platform manual matrix, not by the pre-1.0 code review. |
+| H10–H11 | IN PROGRESS | The pre-1.0 code review is complete; the remaining gate is the final platform manual matrix and the stable channel. Signing is out of scope by the decision below. |
+
+**Unsigned distribution decision.** The project does not own an Apple Developer ID or a Windows
+Authenticode certificate, and acquiring either is out of scope. Releases are ad-hoc signed on
+macOS and unsigned on Windows, with published SHA-256 checksums and an SBOM. Where this roadmap
+still lists signing or notarization as a release gate, this decision supersedes it; the gate is
+the published checksum, the SBOM, and the documented Gatekeeper/SmartScreen warnings.
 
 ---
 
@@ -80,7 +86,7 @@ That **does not remove the gaps**, but it changes the dependency map and require
 | `craft-window` | Native/integrated title bar policy and draggable strip. | Use for the main window. |
 | `craft-menu` + `craft-keymap` | Native/in-window menus, shortcuts, conflicts, key capture. | Use as the single command catalog and dispatch layer. |
 | `craft-dialogs` + `craft-platform` | Non-blocking native dialogs and lifecycle; Linux/BSD desktop appearance observation. | Use for open/save/folder dialogs and system theme following. |
-| `craft-update` | Release checking, download, and installation; supports MSI, DMG, AppImage, deb, rpm, and Flatpak. | Use for the 1.0 updater, with signature/checksum verification and no silent updates. |
+| `craft-update` | Release checking, download, and installation; supports MSI, DMG, AppImage, deb, rpm, and Flatpak. | Use for the 1.0 updater, with checksum verification and no silent updates. |
 | `craft-markdown` | Markdown ↔ `craft-flow` converter with GFM tables and strikethrough. It is not a renderer, does not expose source spans, and does not fully cover task lists/footnotes. | **Do not** use it on the render path. Re-evaluate for export/Post-1.0. |
 | `craft-math` | Parses LaTeX math into an Office Math-style tree; it does not compose or draw. | **Do not** use it as the layout engine. Re-evaluate for MathML/OMML export. |
 | `craft-latex` | Reads and writes LaTeX documents; it does not render math. | Outside the 1.0 render path. |
@@ -121,7 +127,7 @@ It is not an IDE, not a collaboration tool, not a web app, and it does not depen
 
 ### 1.4 1.0 success statement
 
-A user can install the app from a signed package on their system, open a folder, browse the tree, open several files in tabs, edit Markdown in View/Edit/Split modes, see tables, tasks, footnotes, highlighted code, math, Mermaid, local and remote images, and SVG — including animated SVG within the supported matrix — save without risk, receive external changes under a clear policy, and update the app, all with the interface in English or Spanish and without depending on a browser.
+A user can install the app from a native package on their system, open a folder, browse the tree, open several files in tabs, edit Markdown in View/Edit/Split modes, see tables, tasks, footnotes, highlighted code, math, Mermaid, local and remote images, and SVG — including animated SVG within the supported matrix — save without risk, receive external changes under a clear policy, and update the app, all with the interface in English or Spanish and without depending on a browser.
 
 ---
 
@@ -399,7 +405,7 @@ Notes:
 | ADR-007 | Threads + channels, no Tokio. | Less surface, smaller binary, sufficient for I/O and rendering. |
 | ADR-008 | One workspace per window and one main window in 1.0. | Keeps the session model simple; multi-window is Post-1.0. |
 | ADR-009 | Atomic saves and explicit conflicts. | Data loss is the most expensive failure; never overwrite silently. |
-| ADR-010 | Update through `craft-update`, never silently. | Reuses the suite service, respects the user, and verifies signatures. |
+| ADR-010 | Update through `craft-update`, never silently. | Reuses the suite service, respects the user, and verifies checksums. |
 
 ### 2.9 Editor scope: 1.0 vs. Post-1.0
 
@@ -648,7 +654,7 @@ Not included: Electron, Tauri, Wails, NW.js, webviews, QuickJS/Boa for rendering
 | Media pipeline and cache | Integrates download, validation, rasterization, DPR, theme, and memory budget. |
 | Animated SVG runtime | No mature SMIL/CSS runtime for Rust that uses `usvg`/`resvg` and meets our guarantees. |
 | App shell, command palette, settings, session | Product, not generic infrastructure. |
-| Packaging and `xtask` | Must produce native formats and verify signatures/artifacts. |
+| Packaging and `xtask` | Must produce native formats and verify checksums/artifacts. |
 
 ### 3.4 Size and performance budget
 
@@ -864,7 +870,7 @@ Tier A types are compared against `mermaid-cli` in the test suite (oracle only) 
 | **R-MERMAID** | Native Mermaid quality falls short of expectations. | Mermaid JS has years of polish; a native renderer can differ. | H6: Tier A corpus against the reference; fix/vendor or degrade the type. |
 | **R-LATEX** | RaTeX does not cover real formulas or has layout errors. | Math is highly visible and easy to break. | H6: 100 formulas against KaTeX; source fallback; otherwise `latex-rust` or a declared subset. |
 | **R-SVG-ANIM** | The SMIL/CSS runtime is incomplete or unstable. | It is a large language with no mature crate. | H7: 15 fixtures, frames, CPU, no panics; otherwise static-first + Post-1.0. |
-| **R-PACKAGING** | Signing/notarization/installers are not ready. | Without signed packages there is no 1.0. | H9: signed MSI, notarized DMG, AppImage/deb/rpm/Flatpak; clean install. |
+| **R-PACKAGING** | Installers are not ready. | Without installable packages there is no 1.0. | H9: MSI, universal DMG, AppImage/deb/rpm/Flatpak; clean install; signing is out of scope. |
 
 ### 5.2 Full matrix
 
@@ -877,7 +883,7 @@ Tier A types are compared against `mermaid-cli` in the test suite (oracle only) 
 | R-PREVIEW | Performance and scroll sync | High | Medium | Block virtualization, cache, anchors, property tests. | Block-level sync with throttle; preview off in large mode. |
 | R-WATCH | Cross-platform/network watching | Medium | High | `notify` + debounce + polling; file-manager tests. | Manual refresh + banner; not ideal, but avoids data loss. |
 | R-DATA | Data loss through conflict | Medium | High | `craft-atomic`, state machine, diff, conflict backup. | Always prompt on external change; never overwrite. |
-| R-PACKAGING | Signing/notarization | Medium | High | Early local packaging checks, certificates, VM install tests. | Delay 1.0 until signatures exist; never publish unsigned. |
+| R-PACKAGING | Packaging/installers | Medium | High | Early local packaging checks, clean-machine install tests. | Publish checksums and an SBOM; document unsigned-build warnings. |
 | R-DEPS | Young dependencies (merman/RaTeX) | High | Medium | Pin, vendor if needed, abstraction, corpus. | Switch to `mermaid-svg`/`latex-rust`. |
 | R-THEME | Contrast/fidelity of 9 themes | Medium | Medium | Tokens, WCAG tests, snapshots, visual review. | Adjust variants; reduce to 6 if quality fails. |
 | R-SIZE | Large binary/installer | Medium | Medium | Limited features, curated syntaxes, font subsets, LTO/strip. | Drop Source Serif, trim languages, compress assets. |
@@ -885,7 +891,7 @@ Tier A types are compared against `mermaid-cli` in the test suite (oracle only) 
 | R-SEC | Malicious remote/SVG/HTML content | Medium | High | No scripts, allowlists, limits, sanitization, fuzzing, LAN block. | Disable remote content by default in safe mode. |
 | R-MAC | macOS open-with/single-instance | Medium | Medium | `objc2`/open event, Finder tests. | Open a new instance per file; document it. |
 | R-FLATPAK | Sandbox/permissions/portals | Medium | Medium | Manifest, portals, Flatpak tests. | AppImage/deb as primary channel; Flatpak best-effort. |
-| R-UPDATE | Broken or insecure update | Medium | High | `craft-update`, signatures/checksums, rollback, tests. | Manual download from GitHub; no auto-update. |
+| R-UPDATE | Broken or insecure update | Medium | High | `craft-update`, checksums, rollback, tests. | Manual download from GitHub; no auto-update. |
 | R-ACC | Custom editor accessibility | Medium | High | AccessKit, keyboard, NVDA/VoiceOver/Orca tests. | Document limits and offer an alternative editor path. |
 
 ---
@@ -1369,17 +1375,17 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 
 ### H9 — Distribution, file associations, and updates (`0.9.0`)
 
-**Objective.** Produce signed, installable, updatable native artifacts with correct file associations.
+**Objective.** Produce installable, updatable native artifacts with correct file associations.
 
 **Deliverables**
 
-- Windows: per-user MSI with WiX v4; portable ZIP; `.ico`; Authenticode signing with timestamp; upgrade/uninstall. MSIX/Store is not part of 1.0: the MSI covers the requirement and avoids duplicate packaging; revisit if a Store channel appears.
-- macOS: universal `.app` (x86_64 + arm64), `.dmg`, `.icns`, hardened runtime, entitlements, Developer ID, notarization, and staple; UTI associations.
-- Linux: AppImage, `.deb`, `.rpm`, Flatpak; `.desktop`, MIME XML, AppStream, hicolor icons; GPG package/repository signing; Flatpak manifest and permissions.
+- Windows: per-user MSI with WiX v4; portable ZIP; `.ico`; upgrade/uninstall; SmartScreen warning documented. MSIX/Store is not part of 1.0: the MSI covers the requirement and avoids duplicate packaging; revisit if a Store channel appears.
+- macOS: universal `.app` (x86_64 + arm64), `.dmg`, `.icns`, ad-hoc signing, and a documented Gatekeeper warning; UTI associations. Developer ID and notarization are out of scope.
+- Linux: AppImage, `.deb`, `.rpm`, Flatpak; `.desktop`, MIME XML, AppStream, hicolor icons; Flatpak manifest and permissions. GPG repository signing is out of scope; releases publish checksums.
 - Associations: `.md`/`.markdown` primary; `.txt` as opt-in “Open with”; Windows ProgID/OpenWith; macOS CFBundleDocumentTypes; Linux MIME.
 - Multi-resolution app icon; “Open with…” and drag-and-drop.
-- `craft-update`: check, prompt, download, checksum/signature verification, install, and restart; deb/rpm/Flatpak routed to the package manager; AppImage/MSI/DMG self-update.
-- Local packaging scripts under `xtask`: matrix, signing, notarization, install test, draft release, checksums, SBOM, release notes, and rollback. Hosted CI/CD is added only as part of the 1.0.0 release gate, after the local feature set is operational.
+- `craft-update`: check, prompt, download, checksum verification, install, and restart; deb/rpm/Flatpak routed to the package manager; AppImage/MSI/DMG self-update.
+- Local packaging scripts under `xtask`: matrix, install test, draft release, checksums, SBOM, release notes, and rollback. Hosted CI/CD is added only as part of the 1.0.0 release gate, after the local feature set is operational.
 - Installation, uninstallation, update, and channel documentation.
 - Run the deferred platform and screen-reader checks in [`docs/release-checks.md`](docs/release-checks.md).
 
@@ -1388,9 +1394,9 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 **Verifiable acceptance criteria**
 
 - MSI, DMG, and AppImage/deb/rpm/Flatpak install on clean machines/containers and the app launches.
-- Signatures validate: Authenticode, Developer ID/notarization, and GPG/Flathub per channel.
+- Checksums validate; signing and notarization are out of scope while the project has no certificates.
 - Double-clicking `.md` opens the app; “Open with” works; uninstall removes associations and icons.
-- Updating from the previous version works for each format; an invalid signature/checksum is rejected.
+- Updating from the previous version works for each format; an invalid checksum is rejected.
 - The per-user MSI does not require admin; Flatpak respects portals and does not request `--filesystem=host`.
 - Size and startup remain within budget.
 - Release notes, checksums, SBOM, and artifacts are attached to the release.
@@ -1410,7 +1416,7 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 | Update check, prompt, download, checksum | DONE | updater tests; local manifest round trip |
 | Update install/restart per format | DONE (Linux AppImage/deb/rpm/Flatpak; MSI/DMG commands) | `install.rs` tests; `pkexec`/rpm/Flatpak/MSI/DMG plans; detached restart |
 | Dirty-document guard before install | DONE | update dialog blocks while tabs are dirty |
-| Signing: Authenticode/Developer ID/GPG | DEFERRED to release operator | no certificates in the repository |
+| Signing: Authenticode/Developer ID/GPG | OUT OF SCOPE | unsigned distribution decision; checksums and SBOM published |
 | Local packaging scripts, checksums, SBOM, manifest, release check | DONE | `cargo xtask package`, `release-check`; 4 assets |
 | Hosted CI/CD | DEFERRED to 1.0.0 | AGENT.md policy |
 | Manual 3 OS installers | DEFERRED to 1.0.0 | [`docs/release-checks.md`](docs/release-checks.md) |
@@ -1423,7 +1429,7 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 **Deliverables**
 
 - Feature freeze: no new functionality; fixes only.
-- Signed beta on all three OSes with an opt-in beta update channel.
+- Beta on all three OSes with an opt-in beta update channel and published checksums.
 - Published known issues and support matrix.
 - User documentation, shortcuts, limitations, privacy, and conflict recovery.
 - Accessibility, performance, and security audit.
@@ -1455,7 +1461,7 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 
 ### H11 — Release Candidate and `1.0.0`
 
-**Objective.** Ship 1.0 with signed artifacts, final documentation, and a reproducible release process.
+**Objective.** Ship 1.0 with unsigned artifacts, final documentation, and a reproducible release process.
 
 **Deliverables**
 
@@ -1464,10 +1470,10 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
   gallery and formula editor requested for rc.5, and the PDF, video, animated image, extra image
   format, and delimited-file grid viewers requested for rc.6.
 - Final version, release notes, settings/session migration guide.
-- Signed/notarized artifacts, checksums, SBOM, attributions.
+- Ad-hoc signed macOS and unsigned Windows artifacts, checksums, SBOM, attributions.
 - Stable update feed; separate beta channel.
 - Rollback and post-release support plan.
-- Completed and signed DoD checklist.
+- Completed and approved DoD checklist.
 
 **Dependencies.** H10.
 
@@ -1505,14 +1511,15 @@ The app uses SemVer. Intermediate versions are product milestones, not compatibi
 | `0.8.0` | Complete themes, UI, accessibility. | Theme IDs and public tokens freeze. |
 | `0.9.0` | Distribution, associations, updater. | Artifact names and settings/session schema freeze for beta. |
 | `1.0.0-beta.1` / `.2` | Feature freeze; public validation. | Settings/session migrations guaranteed from previous versions. |
-| `1.0.0-rc.1` / `.2` | Blockers only; signed artifacts. | No scope changes; compatible fixes. |
+| `1.0.0-rc.1` / `.2` | Blockers only; unsigned artifacts. | No scope changes; compatible fixes. |
 | `1.0.0` | Stable app contracts. | Settings/session/CLI/associations/theme IDs/update feed. |
 
 Rules:
 
 - **0.x:** settings/session may change incompatibly; every release includes migration and notes. The app never loses the user's file; the file format is Markdown/text, not a proprietary format.
 - **Beta:** features, settings/session schema, theme IDs, and artifact names freeze. Fixes only.
-- **RC:** release-blocking only; every RC is signed and notarized; no features.
+- **RC:** release-blocking only; every RC publishes checksums and an SBOM; desktop artifacts are
+  unsigned by policy; no features.
 - **1.0.0:** stable contracts. After that:
   - patch `1.0.x`: bugs/security, no settings/CLI breakage;
   - minor `1.x.0`: compatible features;
@@ -1596,18 +1603,18 @@ Rules:
 - [ ] Known limitations (Mermaid Tier B, animated SVG, LaTeX math, large files, RTL/IME, editor accessibility, Post-1.0 draft recovery).
 - [ ] Privacy (no telemetry; network only for updates/images).
 - [ ] Build from source and packaging.
-- [ ] Release, rollback, and signing guide.
+- [ ] Release, rollback, and checksum guide.
 - [ ] ADRs and architecture.
 - [ ] Attributions for themes, fonts, icons, and libraries.
 
 ### 8.7 Distribution and updates
 
-- [ ] Signed MSI (and portable ZIP) on Windows; upgrade/uninstall.
-- [ ] Signed and notarized universal DMG on macOS; Gatekeeper OK.
+- [ ] MSI (and portable ZIP) on Windows; upgrade/uninstall; SmartScreen warning documented.
+- [ ] Ad-hoc signed universal DMG on macOS; Gatekeeper warning documented.
 - [ ] AppImage, `.deb`, `.rpm`, and Flatpak on Linux; desktop/MIME/AppStream/icons.
 - [ ] `.md`/`.markdown` associations and opt-in `.txt` “Open with”.
 - [ ] Correct app icon in every format.
-- [ ] `craft-update` working; signature/checksum; rollback.
+- [ ] `craft-update` working; checksum; rollback.
 - [ ] Installation without admin where possible.
 - [ ] Clean-machine/container install tests.
 - [ ] Checksums, SBOM, and release notes attached.
@@ -1619,7 +1626,7 @@ Rules:
 - [ ] Fuzzing and limits in every parser/decoder.
 - [ ] No script execution in HTML/SVG; no external resources inside SVG.
 - [ ] Path traversal and private networks blocked by default for remote images.
-- [ ] Signed and verified updates.
+- [ ] Checksum-verified updates; signing is out of scope while the project has no certificate.
 - [ ] Privacy policy; no telemetry.
 - [ ] License review for GitHub/Dracula/One Dark Pro themes and fonts.
 
@@ -1732,7 +1739,7 @@ These decisions change scope or distribution; resolve them before H1/H6/H9.
 4. **Animated SVG.** Is the SMIL/CSS subset with a static fallback acceptable, or must 1.0 cover all SMIL/CSS? If the latter, 1.0 risk rises and the milestone likely needs re-scoping.
 5. **LaTeX.** Math only (KaTeX-compatible, optional `\ce`), or full LaTeX text, macros, and TikZ? Which formulas in the corpus are mandatory?
 6. **Themes.** Must these be the exact official GitHub, Dracula, and One Dark Pro palettes, or may we derive variants (for example, One Dark Pro Light) with attribution? Are there trademark restrictions?
-7. **Signing and channels.** Are Apple Developer ID, Windows Authenticode, and GPG/Flathub identities available? Do we publish only on GitHub Releases, or also Flathub/Microsoft Store/Homebrew?
+7. **Signing and channels.** Signing is out of scope: the project has no Apple Developer ID, Windows Authenticode certificate, or GPG/Flathub identity. Releases are unsigned with checksums and an SBOM. Distribution is GitHub Releases; Flathub, Microsoft Store, and Homebrew remain open questions.
 8. **Updates.** Opt-in or opt-out startup check? Auto-download or notice only? Is package-manager update for deb/rpm/Flatpak acceptable instead of app self-update?
 9. **Multi-cursor and multi-window.** Confirm both are Post-1.0. If multi-cursor is mandatory, add it to H2 scope and revalidate the editor.
 10. **Accessibility.** Is WCAG 2.2 AA contractual? What level of screen-reader support is required for the custom editor (basic vs. full editing)?
@@ -1820,7 +1827,7 @@ Detection: extension, exact filename (`Dockerfile`, `Makefile`), shebang; fallba
 
 | Area | Windows | macOS | Linux |
 |---|---|---|---|
-| Installation | MSI/ZIP, signature, upgrade | Universal DMG, Gatekeeper, notarization | AppImage/deb/rpm/Flatpak |
+| Installation | MSI/ZIP, checksum, upgrade | Universal DMG, Gatekeeper warning | AppImage/deb/rpm/Flatpak |
 | Window | Integrated/native title bar, DPI | Traffic lights, full screen, Spaces | GNOME/KDE, Wayland/X11 |
 | Files | Long paths, UNC, AV locks | Finder, tags, iCloud/portals | Nautilus/Dolphin, permissions, network |
 | Associations | Double-click, Open with | LaunchServices/UTI | MIME/desktop, xdg-open |

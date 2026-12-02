@@ -4,10 +4,10 @@ The release candidate is published on the
 [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.12).
 Every asset is listed with its SHA-256 in `SHA256SUMS`.
 
-::: warning Release candidate
-1.0.0-rc.12 builds are unsigned. macOS Gatekeeper and Windows SmartScreen may show an extra warning.
-The final 1.0.0 release will add signing and notarization once the release certificates are
-available. Linux packages are ready to install as-is.
+::: warning Unsigned builds
+1.0.0-rc.12 builds are unsigned. The project does not own an Apple Developer ID or a Windows
+Authenticode certificate, so macOS Gatekeeper and Windows SmartScreen show a warning. Verify
+`SHA256SUMS` before opening a download; Linux packages are ready to install as-is.
 :::
 
 ## Linux

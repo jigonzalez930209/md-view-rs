@@ -30,8 +30,9 @@ adds edge resizing, and ships more packages.
 - **Equation gallery and formula editor (rc.5),** **system clipboard (rc.4),** the Markdown
   formatting bar and list/table editing (rc.3), split view with exact synchronization, GitHub
   Markdown parity, Oniguruma highlighting, CJK text, and large files.
-- **Unsigned desktop builds.** Linux packages are ready to use. macOS and Windows RC builds are
-  unsigned; signing and notarization are the remaining 1.0.0 release-operator steps.
+- **Unsigned desktop builds.** Linux packages are ready to use. macOS and Windows builds are
+  unsigned by policy because the project has no platform certificates; releases publish checksums
+  and an SBOM, and the install guide documents the Gatekeeper and SmartScreen warnings.
 
 ## Downloads
 

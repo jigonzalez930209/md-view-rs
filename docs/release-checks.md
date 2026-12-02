@@ -9,8 +9,8 @@ Hosted CI runs the common gate (`cargo xtask ci`) on Linux only; the E2E suite r
 tag-driven workflow in
 `.github/workflows/release.yml` publishes the Linux, macOS, and Windows assets, and
 `.github/workflows/docs.yml` deploys the VitePress documentation. The manual macOS/Windows and
-screen-reader checks below remain deferred to the final 1.0.0 gate; the RC desktop builds are
-unsigned.
+screen-reader checks below remain deferred to the final 1.0.0 gate; desktop builds are unsigned
+by policy.
 
 ## Visual snapshots
 
@@ -113,6 +113,7 @@ Run these local checks before tagging a release:
       `TMPDIR=$PWD/target/tmp`; otherwise the runtime can extract an empty payload and exit 127.
 - [ ] A local HTTP server can serve `latest.json` and an asset; the update dialog finds the
       version, downloads it, and verifies SHA-256.
+- [ ] A stable build ignores a `latest.json` whose version carries a pre-release suffix.
 - [ ] From a writable copy of the AppImage, install the downloaded AppImage; the original file is
       replaced atomically, mode 0755 is kept, and **Restart now** launches the new version.
 - [ ] Install a downloaded deb/rpm through the dialog; `pkexec` prompts, the package is upgraded,
@@ -122,7 +123,9 @@ Run these local checks before tagging a release:
 - [ ] `desktop-file-validate packaging/linux/org.mdview.MDView.desktop` passes on a machine with the tool.
 - [ ] `appstreamcli validate packaging/linux/org.mdview.MDView.appdata.xml` passes.
 - [ ] On Windows, `build-msi.ps1` produces a per-user MSI and `.md` double-click opens the app.
-- [ ] On macOS, `build-dmg.sh` produces a signed/notarized universal app and `.md` opens it.
+- [ ] On macOS, `build-dmg.sh` produces an ad-hoc signed universal app and `.md` opens it;
+      confirm the Gatekeeper warning is documented in the install guide.
 - [ ] On Linux, install the deb/rpm/AppImage, double-click a `.md`, uninstall, and confirm the
       association and icons are removed.
-- [ ] Signing credentials are supplied by the release operator; never commit them.
+- [ ] The unsigned-build policy is documented in the install guide; if signing credentials ever
+      become available, the release operator supplies them and never commits them.
