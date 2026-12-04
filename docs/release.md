@@ -1,4 +1,4 @@
-# Distribution, associations, and updates (`1.0.0`)
+# Distribution, associations, and updates (`1.0.0-rc.13`)
 
 ## Local packaging pipeline
 
@@ -44,7 +44,7 @@ both `LICENSE-MIT` and `LICENSE-APACHE`.
 ### Linux install
 
 ```sh
-sudo dpkg -i dist/mdview_1.0.0_amd64.deb
+sudo dpkg -i dist/mdview_1.0.0-rc.13_amd64.deb
 # or
 sudo rpm -i dist/mdview-1.0.0-1.x86_64.rpm
 # or

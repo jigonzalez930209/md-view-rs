@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.0.0 — 2026-12-02
+## 1.0.0-rc.13 — 2026-12-04
 
-- First stable release. Settings, session, CLI, file associations, theme IDs, and the update feed
-  are stable contracts.
+- Release candidate for 1.0.0; it validates the new release workflow. Settings, session, CLI, file associations, theme IDs, and the update feed
+  will be stable contracts in 1.0.0.
 - macOS: the DMG and zip are universal (arm64 + x86_64).
 - Updates: a stable build never receives a beta or release-candidate manifest. Pre-release
   manifests are marked `beta`, and the release workflow only marks pre-release versions as
