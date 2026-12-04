@@ -1,4 +1,4 @@
-# Distribution, associations, and updates (`1.0.0-rc.12`)
+# Distribution, associations, and updates (`1.0.0`)
 
 ## Local packaging pipeline
 
@@ -44,12 +44,12 @@ both `LICENSE-MIT` and `LICENSE-APACHE`.
 ### Linux install
 
 ```sh
-sudo dpkg -i dist/mdview_1.0.0.rc.12_amd64.deb
+sudo dpkg -i dist/mdview_1.0.0_amd64.deb
 # or
-sudo rpm -i dist/mdview-1.0.0.rc.12-1.x86_64.rpm
+sudo rpm -i dist/mdview-1.0.0-1.x86_64.rpm
 # or
-chmod +x dist/MD-View-1.0.0-rc.12-x86_64.AppImage
-./dist/MD-View-1.0.0-rc.12-x86_64.AppImage
+chmod +x dist/MD-View-1.0.0-x86_64.AppImage
+./dist/MD-View-1.0.0-x86_64.AppImage
 ```
 
 The packages install:

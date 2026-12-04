@@ -3,9 +3,9 @@
 MD View is a native Markdown, text, and code editor for Windows, macOS, and Linux. It is built with
 Rust and egui, renders Markdown itself, and does not embed a browser or a webview.
 
-The 1.0.0-rc.12 release is the twelfth public release candidate. It ships the Crisol workbench shell, the GitHub-parity reading
-view, the virtualized editor, the workspace explorer, nine themes, media rendering, search, and
-the release packaging for the three desktop platforms.
+The 1.0.0 release is the first stable version. It ships the Crisol workbench shell, the
+GitHub-parity reading view, the virtualized editor, the workspace explorer, nine themes, media
+rendering, search, and the release packaging for the three desktop platforms.
 
 ![MD View reading view](/images/hero.png)
 
@@ -37,7 +37,7 @@ the release packaging for the three desktop platforms.
 
 ## Next steps
 
-- [Install the release candidate](/guide/install)
+- [Install 1.0.0](/guide/install)
 - [Learn the workspace and tabs](/guide/workspace)
 - [Read about Markdown support](/guide/markdown)
 - [See the full feature matrix](/guide/features)

@@ -1,22 +1,23 @@
-# Release 1.0.0-rc.12
+# Release 1.0.0
 
-**Release date:** 2026-12-01
+**Release date:** 2026-12-02
 
-MD View 1.0.0-rc.12 is the twelfth public release candidate. It is a native Rust desktop editor
-with a GitHub-parity Markdown reading view, a virtualized code editor, a workspace explorer, and
-a self-contained media renderer. This candidate fixes the Windows window frame,
-adds edge resizing, and ships more packages.
+MD View 1.0.0 is the first stable release: a native Rust desktop editor with a GitHub-parity
+Markdown reading view, a virtualized code editor, a workspace explorer, and a self-contained media
+renderer. Settings, session, CLI, file associations, theme IDs, and the update feed are now stable
+contracts.
 
 ## Highlights
 
-- **No black bands on Windows.** A restored window no longer shows black bands on the top and
-  left with the UI shifted right and down.
+- **Universal macOS build.** The DMG and zip contain arm64 and x86_64 binaries.
+- **No black bands on Windows.** A restored window keeps its frame aligned and the UI in place.
 - **Resize from every edge.** All four edges and corners resize the window on Windows, Linux,
   and macOS, with a wider grab band and the resize cursor on hover.
-- **More packages.** A Flatpak bundle, an NSIS installer (`-setup.exe`), and a best-effort
-  Windows 7 zip (video without sound there).
+- **More packages.** A Flatpak bundle, an NSIS installer (`-setup.exe`), the MSI and portable zip,
+  and a best-effort Windows 7 zip (video without sound there: the audio backend needs Windows 8).
+- **Channel-aware updates.** A stable build never receives a beta or release-candidate manifest.
 
-### Included from earlier candidates
+### Included from the release candidates
 
 - **Crisp text and icons at every zoom (rc.11)** and exact 10% zoom steps.
 - **Crisol workbench shell (rc.10)** with cached reading layout, 5 pt chrome margins, and
@@ -36,22 +37,23 @@ adds edge resizing, and ships more packages.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.12)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
 |---|---|
-| Linux | `.tar.gz`, `.deb`, `.rpm`, `.AppImage` |
-| macOS | `.dmg`, `.zip` |
-| Windows | `.msi`, `.zip` |
+| Linux | `.tar.gz`, `.deb`, `.rpm`, `.AppImage`, `.flatpak` |
+| macOS | `MD-View-1.0.0-macOS-universal.dmg`, `.zip` |
+| Windows | `.msi`, `-setup.exe`, `.zip` |
+| Windows 7 | `MD-View-1.0.0-windows7-x86_64.zip` |
 
 See [Install](/guide/install) for commands and the unsigned-build notes.
 
 ## Upgrade and data safety
 
 The app writes documents through an atomic save path, preserves mixed line endings, and blocks
-update installation while a tab has unsaved changes. The RC keeps the same settings, session, and
-media cache layout as the earlier candidates.
+update installation while a tab has unsaved changes. Settings, session, and media cache from the
+1.0.0 release candidates carry over without migration.
 
 ## Full changelog
 
