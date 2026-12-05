@@ -24,6 +24,7 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.0-rc.13" date="2026-12-04" type="development"/>
     <release version="1.0.0-rc.12" date="2026-12-01"/>
     <release version="1.0.0-rc.11" date="2026-12-01"/>
     <release version="1.0.0-rc.10" date="2026-11-30"/>

@@ -1,4 +1,4 @@
-# Markdown support (`1.0.0-rc.12`)
+# Markdown support (`1.0.0-rc.13`)
 
 MD View parses Markdown with `pulldown-cmark` (CommonMark 0.31 + GFM) into a spanned AST. The
 document buffer in the editor is always the source of truth; the reading view is derived and
@@ -65,7 +65,7 @@ UPDATE_SNAPSHOTS=1 cargo test -p mdview-render
 - Split mode reparses the document when its revision changes and repaints the visible frame;
   per-block incremental layout is not yet cached.
 - Media security and caching details are in [`media.md`](media.md).
-- Cross-platform manual checks are deferred to the `1.0.0` release gate.
+- Cross-platform manual checks are deferred to the `1.0.0-rc.13` release gate.
 
 The runnable acceptance document for every feature above is
 `examples/v1-workspace/level1/level2/level3/level4/level5/showcase.md`; see

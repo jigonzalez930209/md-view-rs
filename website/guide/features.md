@@ -1,6 +1,6 @@
 # Feature matrix
 
-The 1.0.0-rc.12 release candidate covers the following surface. The repository's
+The 1.0.0-rc.13 release covers the following surface. The repository's
 `docs/feature-matrix.md` records the test or snapshot evidence for each row.
 
 ## Application
@@ -8,7 +8,7 @@ The 1.0.0-rc.12 release candidate covers the following surface. The repository's
 | Feature | Status |
 |---|---|
 | Native desktop shell, no webview | Yes |
-| Windows, macOS, Linux builds | Yes (unsigned RC) |
+| Windows, macOS, Linux builds | Yes (unsigned by policy) |
 | Tabs, recent files, session restore | Yes |
 | Lazy workspace tree and watcher | Yes |
 | Active tab reveal and external-files group | Yes |
@@ -59,18 +59,18 @@ The 1.0.0-rc.12 release candidate covers the following surface. The repository's
 
 | Platform | Assets |
 |---|---|
-| Linux | tarball, deb, RPM, AppImage, AppDir |
-| macOS | `.app` in a DMG and zip; unsigned RC |
-| Windows | per-user MSI and portable zip; unsigned RC |
+| Linux | tarball, deb, RPM, AppImage, Flatpak |
+| macOS | `.app` in a DMG and zip; unsigned by policy |
+| Windows | per-user MSI and portable zip; unsigned by policy |
 | Release metadata | SHA-256 checksums, CycloneDX SBOM, update manifest |
 | Update verification | SHA-256 before install; AppImage/deb/RPM/MSI/DMG routing |
 
-## Known RC limitations
+## Known 1.0.0-rc.13 limitations
 
-- macOS and Windows builds are not signed or notarized yet. The final 1.0.0 release adds the
-  platform certificates.
+- macOS and Windows builds are unsigned by policy: the project has no Apple Developer ID or
+  Windows Authenticode certificate. Releases publish checksums and an SBOM; the install guide
+  documents the Gatekeeper and SmartScreen warnings.
 - The Windows MSI is per-user and registers Markdown associations under `HKCU`; no machine-wide
   installer is published.
-- The Flatpak manifest is present in the repository but is not part of the RC asset set.
-- The manual screen-reader and real-hardware checks in `docs/release-checks.md` remain 1.0.0
-  release-gate work.
+- The manual screen-reader and real-hardware checks in `docs/release-checks.md` are documented as
+  follow-up validation; report any platform issue on GitHub.

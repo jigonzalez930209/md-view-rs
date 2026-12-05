@@ -32,7 +32,7 @@ pub struct UpdateManifest {
     /// Release notes summary.
     #[serde(default)]
     pub notes: String,
-    /// Channel label.
+    /// Channel label (`stable` or `beta`).
     #[serde(default)]
     pub channel: String,
     /// Assets.
@@ -93,7 +93,7 @@ pub fn start_check(manifest_url: String, current_version: String) -> Receiver<Up
     thread::spawn(move || {
         let event = match fetch_manifest(&manifest_url) {
             Ok(manifest) => {
-                if version_is_newer(&manifest.version, &current_version) {
+                if update_is_offered(&manifest.version, &current_version) {
                     UpdateEvent::Available(manifest)
                 } else {
                     UpdateEvent::UpToDate
@@ -205,6 +205,15 @@ pub fn parse_manifest(text: &str) -> Result<UpdateManifest, String> {
         return Err("The update manifest has no version.".to_owned());
     }
     Ok(manifest)
+}
+
+/// Whether a manifest version should be offered to this build.
+///
+/// A stable build never receives a pre-release, even when its manifest URL points at a beta
+/// channel. A build already on a pre-release keeps receiving newer pre-releases and the final
+/// stable release.
+pub fn update_is_offered(offered: &str, current: &str) -> bool {
+    version_is_newer(offered, current) && (!parse_version(current).1.is_empty() || parse_version(offered).1.is_empty())
 }
 
 /// Compare dotted versions. Pre-release suffixes sort before their release.
@@ -338,6 +347,16 @@ mod tests {
         assert!(!version_is_newer("1.0.0-rc.0", "1.0.0-rc.0"));
         assert!(version_is_newer("1.0.0-rc.10", "1.0.0-rc.2"));
         assert!(version_is_newer("1.0.0-beta", "1.0.0-alpha"));
+    }
+
+    #[test]
+    fn a_stable_build_is_never_offered_a_prerelease() {
+        assert!(!update_is_offered("1.0.0-rc.13", "1.0.0"));
+        assert!(!update_is_offered("1.0.0-beta.1", "0.9.0"));
+        assert!(update_is_offered("1.0.0", "1.0.0-rc.12"));
+        assert!(update_is_offered("1.0.0-rc.13", "1.0.0-rc.12"));
+        assert!(update_is_offered("1.1.0", "1.0.0"));
+        assert!(!update_is_offered("1.0.0", "1.0.0"));
     }
 
     #[test]

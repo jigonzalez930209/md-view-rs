@@ -1,22 +1,23 @@
-# Release 1.0.0-rc.12
+# Release 1.0.0-rc.13
 
-**Release date:** 2026-12-01
+**Release date:** 2026-12-02
 
-MD View 1.0.0-rc.12 is the twelfth public release candidate. It is a native Rust desktop editor
-with a GitHub-parity Markdown reading view, a virtualized code editor, a workspace explorer, and
-a self-contained media renderer. This candidate fixes the Windows window frame,
-adds edge resizing, and ships more packages.
+MD View 1.0.0-rc.13 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
+Markdown reading view, a virtualized code editor, a workspace explorer, and a self-contained media
+renderer. Settings, session, CLI, file associations, theme IDs, and the update feed become stable
+contracts in 1.0.0.
 
 ## Highlights
 
-- **No black bands on Windows.** A restored window no longer shows black bands on the top and
-  left with the UI shifted right and down.
+- **Universal macOS build.** The DMG and zip contain arm64 and x86_64 binaries.
+- **No black bands on Windows.** A restored window keeps its frame aligned and the UI in place.
 - **Resize from every edge.** All four edges and corners resize the window on Windows, Linux,
   and macOS, with a wider grab band and the resize cursor on hover.
-- **More packages.** A Flatpak bundle, an NSIS installer (`-setup.exe`), and a best-effort
-  Windows 7 zip (video without sound there).
+- **More packages.** A Flatpak bundle, an NSIS installer (`-setup.exe`), the MSI and portable zip,
+  and a best-effort Windows 7 zip (video without sound there: the audio backend needs Windows 8).
+- **Channel-aware updates.** A stable build never receives a beta or release-candidate manifest.
 
-### Included from earlier candidates
+### Included from the release candidates
 
 - **Crisp text and icons at every zoom (rc.11)** and exact 10% zoom steps.
 - **Crisol workbench shell (rc.10)** with cached reading layout, 5 pt chrome margins, and
@@ -30,27 +31,29 @@ adds edge resizing, and ships more packages.
 - **Equation gallery and formula editor (rc.5),** **system clipboard (rc.4),** the Markdown
   formatting bar and list/table editing (rc.3), split view with exact synchronization, GitHub
   Markdown parity, Oniguruma highlighting, CJK text, and large files.
-- **Unsigned desktop builds.** Linux packages are ready to use. macOS and Windows RC builds are
-  unsigned; signing and notarization are the remaining 1.0.0 release-operator steps.
+- **Unsigned desktop builds.** Linux packages are ready to use. macOS and Windows builds are
+  unsigned by policy because the project has no platform certificates; releases publish checksums
+  and an SBOM, and the install guide documents the Gatekeeper and SmartScreen warnings.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.12)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.13)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
 |---|---|
-| Linux | `.tar.gz`, `.deb`, `.rpm`, `.AppImage` |
-| macOS | `.dmg`, `.zip` |
-| Windows | `.msi`, `.zip` |
+| Linux | `.tar.gz`, `.deb`, `.rpm`, `.AppImage`, `.flatpak` |
+| macOS | `MD-View-1.0.0-macOS-universal.dmg`, `.zip` |
+| Windows | `.msi`, `-setup.exe`, `.zip` |
+| Windows 7 | `MD-View-1.0.0-windows7-x86_64.zip` |
 
 See [Install](/guide/install) for commands and the unsigned-build notes.
 
 ## Upgrade and data safety
 
 The app writes documents through an atomic save path, preserves mixed line endings, and blocks
-update installation while a tab has unsaved changes. The RC keeps the same settings, session, and
-media cache layout as the earlier candidates.
+update installation while a tab has unsaved changes. Settings, session, and media cache from the
+1.0.0-rc.13 release candidates carry over without migration.
 
 ## Full changelog
 

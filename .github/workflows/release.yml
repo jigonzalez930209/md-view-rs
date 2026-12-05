@@ -7,20 +7,62 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag
+        description: Release tag (must be on main and have a release note)
         required: true
-        default: v1.0.0-rc.12
 
 permissions:
   contents: write
 
 env:
-  VERSION: 1.0.0-rc.12
   TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Validate the release request
+        id: release
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            v*) ;;
+            *) echo "release tag must start with v: $TAG" >&2; exit 1 ;;
+          esac
+          notes=".github/release-notes/${TAG}.md"
+          if [ ! -f "$notes" ]; then
+            echo "missing release notes: $notes" >&2
+            exit 1
+          fi
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])")
+          if [ "v$version" != "$TAG" ]; then
+            echo "tag $TAG does not match workspace version $version" >&2
+            exit 1
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$REF" != "refs/heads/main" ] && [[ "$REF" != refs/tags/v* ]]; then
+            echo "manual releases must run from main or a v* tag, not $REF" >&2
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "release commit $GITHUB_SHA is not on main" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "releasing $TAG from $GITHUB_SHA (version $version)"
+
   linux:
+    needs: preflight
     runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.97.1
@@ -66,46 +108,57 @@ jobs:
             dist/sbom.cdx.json
 
   macos:
+    needs: preflight
     runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.97.1
       - uses: Swatinem/rust-cache@v2
-      - name: Build application and icons
+      - name: Build application for both architectures
         run: |
-          cargo build --release --locked -p mdview-app
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --locked -p mdview-app --target aarch64-apple-darwin
+          cargo build --release --locked -p mdview-app --target x86_64-apple-darwin
           cargo xtask icons
-      - name: Package unsigned app
-        env:
-          VERSION: ${{ env.VERSION }}
+      - name: Package unsigned universal app
         run: |
           APP="dist/MD View.app"
           rm -rf "$APP"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp target/release/mdview "$APP/Contents/MacOS/mdview"
+          lipo -create \
+            target/aarch64-apple-darwin/release/mdview \
+            target/x86_64-apple-darwin/release/mdview \
+            -output "$APP/Contents/MacOS/mdview"
+          lipo -info "$APP/Contents/MacOS/mdview"
           cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
           cp assets/icons/mdview.icns "$APP/Contents/Resources/mdview.icns"
           plutil -replace CFBundleShortVersionString -string "1.0.0" "$APP/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "1.0.0" "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP" || true
+          codesign --verify --deep --strict "$APP"
           # The macOS runner has little free space left after building a Rust GUI app,
           # and hdiutil needs room for its temporary image. Keep the packaged .app and
           # drop the build tree now that nothing else needs it.
           rm -rf target
           df -h /
           hdiutil create -volname "MD View" -srcfolder "$APP" -ov -format UDZO \
-            "dist/MD-View-${VERSION}-macOS-arm64.dmg"
+            "dist/MD-View-${VERSION}-macOS-universal.dmg"
           ditto -c -k --sequesterRsrc --keepParent "$APP" \
-            "dist/MD-View-${VERSION}-macOS-arm64.zip"
+            "dist/MD-View-${VERSION}-macOS-universal.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: |
-            dist/*macOS-arm64.dmg
-            dist/*macOS-arm64.zip
+            dist/*macOS-universal.dmg
+            dist/*macOS-universal.zip
 
   windows:
+    needs: preflight
     runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.97.1
@@ -148,7 +201,10 @@ jobs:
 
   windows-legacy:
     name: Windows 7 (.zip)
+    needs: preflight
     runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     # Windows 7 is best effort: a dependency that needs Windows 8+ must not block the
     # release. The import check rejects a build that would not load on Windows 7.
     # It builds without the `audio` feature: cpal needs combase.dll (Windows 8+).
@@ -196,7 +252,10 @@ jobs:
 
   flatpak:
     name: Linux (.flatpak)
+    needs: preflight
     runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Flatpak
@@ -225,10 +284,12 @@ jobs:
           path: dist/*.flatpak
 
   publish:
-    needs: [linux, macos, windows, windows-legacy, flatpak]
+    needs: [preflight, linux, macos, windows, windows-legacy, flatpak]
     # windows-legacy is best effort; publish whatever it produced.
     if: ${{ !cancelled() && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.windows.result == 'success' && needs.flatpak.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -236,9 +297,6 @@ jobs:
           path: release-assets
           merge-multiple: true
       - name: Assemble checksums and update manifest
-        env:
-          VERSION: ${{ env.VERSION }}
-          TAG: ${{ env.TAG }}
         run: |
           cd release-assets
           rm -f SHA256SUMS latest.json
@@ -255,6 +313,7 @@ jobs:
           root = Path('.')
           version = os.environ['VERSION']
           tag = os.environ['TAG']
+          channel = 'beta' if '-' in version else 'stable'
           base = f'https://github.com/jigonzalez930209/md-view-rs/releases/download/{tag}'
           assets = []
           for path in sorted(root.iterdir()):
@@ -268,7 +327,7 @@ jobs:
                   })
           document = {
               'version': version,
-              'channel': 'stable',
+              'channel': channel,
               'notes': 'See CHANGELOG.md',
               'assets': assets,
           }
@@ -277,14 +336,16 @@ jobs:
       - name: Create or update the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ env.VERSION }}
-          TAG: ${{ env.TAG }}
         run: |
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then
+            prerelease+=(--prerelease)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "MD View ${VERSION}" \
-              --notes-file ".github/release-notes/${TAG}.md" --prerelease
+              --notes-file ".github/release-notes/${TAG}.md" "${prerelease[@]}"
           else
             gh release create "$TAG" --title "MD View ${VERSION}" \
-              --notes-file ".github/release-notes/${TAG}.md" --prerelease
+              --notes-file ".github/release-notes/${TAG}.md" "${prerelease[@]}"
           fi
           gh release upload "$TAG" release-assets/* --clobber

@@ -14,6 +14,11 @@ use crate::icons;
 /// Package version from the workspace.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Stable releases have no pre-release suffix; everything else is beta.
+fn channel(version: &str) -> &'static str {
+    if version.contains('-') { "beta" } else { "stable" }
+}
+
 /// Debian sorts `~` before the empty string, so `1.0.0~rc.0` upgrades cleanly to `1.0.0`.
 fn debian_version() -> String {
     VERSION.replace('-', "~")
@@ -251,7 +256,7 @@ fn manifest(artifacts: &[(String, PathBuf)], destination: &Path) -> Result<(), S
         .collect::<Result<Vec<_>, String>>()?;
     let document = json!({
         "version": VERSION,
-        "channel": "stable",
+        "channel": channel(VERSION),
         "notes": "See CHANGELOG.md",
         "assets": assets,
     });
@@ -381,5 +386,17 @@ fn run_command(command: &str, args: &[&str]) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("{command} failed"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::channel;
+
+    #[test]
+    fn prereleases_use_the_beta_channel() {
+        assert_eq!(channel("1.0.0-rc.12"), "beta");
+        assert_eq!(channel("1.0.0-beta.1"), "beta");
+        assert_eq!(channel("1.0.0"), "stable");
     }
 }

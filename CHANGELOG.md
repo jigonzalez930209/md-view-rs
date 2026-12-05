@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0-rc.13 — 2026-12-04
+
+- Release candidate for 1.0.0; it validates the new release workflow. Settings, session, CLI, file associations, theme IDs, and the update feed
+  will be stable contracts in 1.0.0.
+- macOS: the DMG and zip are universal (arm64 + x86_64).
+- Updates: a stable build never receives a beta or release-candidate manifest. Pre-release
+  manifests are marked `beta`, and the release workflow only marks pre-release versions as
+  GitHub prereleases.
+- Distribution: releases are unsigned by policy because the project has no Apple Developer ID or
+  Windows Authenticode certificate. `SHA256SUMS`, `sbom.cdx.json`, and the install guide's
+  Gatekeeper/SmartScreen notes are the integrity and warning path.
+- Release workflow: a preflight job rejects a tag without release notes, a tag that does not
+  match the workspace version, or a commit that is not on `main`.
+- Includes everything from 1.0.0-rc.8 through 1.0.0-rc.12: pure-Rust video and sound, Mermaid with
+  `merman`, the Crisol workbench shell, crisp text and icons, the Windows frame fix, edge
+  resizing, Flatpak, the NSIS installer, and the Windows 7 zip.
+
 ## 1.0.0-rc.12 — 2026-12-01
 
 - Windows: a restored window no longer shows black bands on the top and left with the whole UI

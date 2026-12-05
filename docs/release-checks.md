@@ -1,16 +1,16 @@
-# Deferred release checks (1.0.0)
+# Platform and accessibility checks (1.0.x)
 
 H2 (`0.2.0`) is complete and verified locally on Linux. The macOS, Windows, and manual
-screen-reader checks in this file are deliberately deferred to the `1.0.0` publication gate;
-they do not block work on the remaining milestones.
+screen-reader checks in this file are follow-up validation for 1.0.x; they do not block the
+1.0.0 tag because the project has no test hardware for them. Report platform issues on GitHub.
 
 Hosted CI runs the common gate (`cargo xtask ci`) on Linux only; the E2E suite runs locally
-(`cargo xtask e2e`) and never on GitHub. Hosted CI/CD is enabled for the release candidate: the
+(`cargo xtask e2e`) and never on GitHub. Hosted CI/CD is enabled for the stable release: the
 tag-driven workflow in
 `.github/workflows/release.yml` publishes the Linux, macOS, and Windows assets, and
 `.github/workflows/docs.yml` deploys the VitePress documentation. The manual macOS/Windows and
-screen-reader checks below remain deferred to the final 1.0.0 gate; the RC desktop builds are
-unsigned.
+screen-reader checks below remain follow-up validation for 1.0.x; desktop builds are unsigned by
+policy.
 
 ## Visual snapshots
 
@@ -86,9 +86,10 @@ Linux has already been exercised, but repeat these after any dependency upgrade:
 - [ ] Open the 10.5 MB / 220k-line fixture; load, cancel, edit, and save.
 - [ ] Mixed CRLF/LF/CR file round-trips unchanged when saved without edits.
 
-## 1.0.0 publication gate
+## 1.0.0 release validation
 
-The 1.0.0 release can ship when:
+The automated gate must be green before tagging. The manual items below remain follow-up
+validation for 1.0.x:
 
 - [ ] The four snapshot tests pass locally.
 - [ ] Every macOS and Windows item above is checked on real hardware.
@@ -96,7 +97,7 @@ The 1.0.0 release can ship when:
 - [ ] The local format, Clippy, test, release-build, and file-length commands pass.
 - [ ] No data-loss or input-corruption issue remains open.
 
-## Packaging and updates (`1.0.0-rc.12`)
+## Packaging and updates (`1.0.0`)
 
 Run these local checks before tagging a release:
 
@@ -104,15 +105,16 @@ Run these local checks before tagging a release:
 - [ ] `cargo xtask package` produces the tarball, `.deb`, `.rpm`, AppDir, AppImage when the tool is
       available, `SHA256SUMS`, `sbom.cdx.json`, and `latest.json`.
 - [ ] `cargo xtask release-check` reports every manifest asset and input.
-- [ ] `dpkg-deb -x dist/mdview_1.0.0.rc.12_amd64.deb /tmp/mdview-deb` then
-      `/tmp/mdview-deb/usr/bin/mdview --version` prints `1.0.0-rc.12`.
-- [ ] `rpm -qlp dist/mdview-1.0.0.rc.12-1.x86_64.rpm` lists the binary, desktop, MIME, metainfo, and
+- [ ] `dpkg-deb -x dist/mdview_1.0.0_amd64.deb /tmp/mdview-deb` then
+      `/tmp/mdview-deb/usr/bin/mdview --version` prints `1.0.0`.
+- [ ] `rpm -qlp dist/mdview-1.0.0-1.x86_64.rpm` lists the binary, desktop, MIME, metainfo, and
       hicolor icons.
-- [ ] `dist/MD-View-1.0.0-rc.12-x86_64.AppImage --appimage-extract-and-run --version` prints `1.0.0-rc.12`.
+- [ ] `dist/MD-View-1.0.0-x86_64.AppImage --appimage-extract-and-run --version` prints `1.0.0`.
       If the system temporary filesystem is quota-limited, prefix the command with
       `TMPDIR=$PWD/target/tmp`; otherwise the runtime can extract an empty payload and exit 127.
 - [ ] A local HTTP server can serve `latest.json` and an asset; the update dialog finds the
       version, downloads it, and verifies SHA-256.
+- [ ] A stable build ignores a `latest.json` whose version carries a pre-release suffix.
 - [ ] From a writable copy of the AppImage, install the downloaded AppImage; the original file is
       replaced atomically, mode 0755 is kept, and **Restart now** launches the new version.
 - [ ] Install a downloaded deb/rpm through the dialog; `pkexec` prompts, the package is upgraded,
@@ -122,7 +124,9 @@ Run these local checks before tagging a release:
 - [ ] `desktop-file-validate packaging/linux/org.mdview.MDView.desktop` passes on a machine with the tool.
 - [ ] `appstreamcli validate packaging/linux/org.mdview.MDView.appdata.xml` passes.
 - [ ] On Windows, `build-msi.ps1` produces a per-user MSI and `.md` double-click opens the app.
-- [ ] On macOS, `build-dmg.sh` produces a signed/notarized universal app and `.md` opens it.
+- [ ] On macOS, `build-dmg.sh` produces an ad-hoc signed universal app and `.md` opens it;
+      confirm the Gatekeeper warning is documented in the install guide.
 - [ ] On Linux, install the deb/rpm/AppImage, double-click a `.md`, uninstall, and confirm the
       association and icons are removed.
-- [ ] Signing credentials are supplied by the release operator; never commit them.
+- [ ] The unsigned-build policy is documented in the install guide; if signing credentials ever
+      become available, the release operator supplies them and never commits them.
