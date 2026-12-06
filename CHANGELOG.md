@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Updates: the update check works out of the box. It reads the project's GitHub releases
+  (pre-releases included), so an empty `[updates] manifest_url` no longer reports "no update
+  channel".
+- Updates: **Settings → About → Update automatically** (on by default) checks once when the app
+  opens and downloads and verifies a newer release in the background; the update dialog then
+  offers **Install update**. Nothing installs without a click, and with the switch off nothing
+  runs on its own.
+- Explorer: right-clicking the **External** folder offers **Close all**, which closes its files'
+  tabs (tabs with unsaved changes stay open).
+- Explorer: the folder name in the header truncates with an ellipsis (full path on hover) instead
+  of running under the buttons when the panel is narrow.
+- Crisol 1.16.5 (settings tab labels aligned; wasmtime security fix).
+
 ## 1.0.0-rc.13 — 2026-12-04
 
 - Release candidate for 1.0.0; it validates the new release workflow. Settings, session, CLI, file associations, theme IDs, and the update feed

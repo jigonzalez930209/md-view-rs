@@ -383,6 +383,15 @@ fn about(ui: &mut egui::Ui, view: &mdview_ui::SettingsView, t: &dyn Fn(&str) -> 
             .weak(),
     );
     ui.add_space(14.0);
+    let mut auto = view.auto_updates;
+    if switch_row(
+        ui,
+        t("Update automatically"),
+        t("When MD View opens, check for a new version and download it. You choose when to install."),
+        &mut auto,
+    ) {
+        *command = Some(Command::ToggleAutoUpdates);
+    }
     if Button::new(&t("Check for Updates…"))
         .variant(ButtonVariant::Secondary)
         .show(ui)

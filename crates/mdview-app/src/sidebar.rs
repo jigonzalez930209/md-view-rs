@@ -26,6 +26,8 @@ pub enum SidebarEvent {
     Renamed { from: PathBuf, to: PathBuf },
     /// A path was deleted.
     Deleted(PathBuf),
+    /// Close the tabs of these files (the External folder's "Close all").
+    CloseAll(Vec<PathBuf>),
 }
 
 pub(super) enum CreateKind {
@@ -160,12 +162,8 @@ impl Sidebar {
         ui.add_space(3.0);
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(&root_name)
-                    .size(11.5)
-                    .strong()
-                    .color(ui.visuals().weak_text_color()),
-            );
+            // Buttons claim their space first; the folder name gets what is left and truncates
+            // with an ellipsis (full name on hover) instead of running under the buttons.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(4.0);
                 if IconButton::new("collapse", &t("Collapse folders"))
@@ -194,6 +192,19 @@ impl Sidebar {
                         name: "untitled.md".to_owned(),
                     });
                 }
+                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&root_name)
+                                .size(11.5)
+                                .strong()
+                                .color(ui.visuals().weak_text_color()),
+                        )
+                        .truncate(),
+                    )
+                    .on_hover_text(workspace.root().display().to_string());
+                });
             });
         });
         ui.add_space(4.0);
@@ -278,6 +289,7 @@ impl Sidebar {
                         self.error = Some(error.to_string());
                     }
                 }
+                Action::CloseAll(paths) => events.push(SidebarEvent::CloseAll(paths)),
                 Action::RefreshRoot => {
                     let root = workspace.root().to_path_buf();
                     workspace.refresh_dir(&root);
@@ -303,6 +315,7 @@ enum Action {
     Rename(PathBuf),
     Delete(PathBuf),
     Reveal(PathBuf),
+    CloseAll(Vec<PathBuf>),
     RefreshRoot,
     CollapseAll,
 }
@@ -403,7 +416,18 @@ fn context_menu(
         log::debug!("explorer context menu path={}", path.display());
     }
     match &node.key {
-        SidebarKey::ExternalRoot => {}
+        SidebarKey::ExternalRoot => {
+            if crate::crisol_menu::menu_item(ui, icons, "close", &t("Close all"), None, false) {
+                let paths = node
+                    .children
+                    .iter()
+                    .flatten()
+                    .filter_map(|child| child.key.path())
+                    .map(Path::to_path_buf);
+                actions.push(Action::CloseAll(paths.collect()));
+                ui.close();
+            }
+        }
         SidebarKey::External(path) => {
             if crate::crisol_menu::menu_item(ui, icons, "eye", &t("Open"), Some("Enter"), false) {
                 actions.push(Action::Open(path.clone()));

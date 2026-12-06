@@ -57,6 +57,8 @@ pub struct SettingsView {
     pub respect_gitignore: bool,
     /// Bytes used by the rotating diagnostic log.
     pub log_bytes: u64,
+    /// Check for and download updates when the app opens.
+    pub auto_updates: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

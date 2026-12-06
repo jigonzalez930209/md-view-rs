@@ -2,7 +2,7 @@
 
 use crisol::egui::{RichText, Ui};
 
-use super::section;
+use super::{row_switch, section};
 use crate::{Command, SettingsView, secondary_button};
 
 pub(super) fn about(ui: &mut Ui, view: &SettingsView, t: &dyn Fn(&str) -> String, command: &mut Option<Command>) {
@@ -15,6 +15,15 @@ pub(super) fn about(ui: &mut Ui, view: &SettingsView, t: &dyn Fn(&str) -> String
             .weak(),
     );
     ui.add_space(14.0);
+    let mut auto = view.auto_updates;
+    if row_switch(
+        ui,
+        t("Update automatically"),
+        t("When MD View opens, check for a new version and download it. You choose when to install."),
+        &mut auto,
+    ) {
+        *command = Some(Command::ToggleAutoUpdates);
+    }
     if secondary_button(ui, &t("Check for Updates…")).clicked() {
         *command = Some(Command::CheckUpdates);
     }

@@ -44,6 +44,8 @@ pub struct MdViewApp {
     pub(crate) palette: crisol::PaletteState,
     pub(crate) palette_files: bool,
     pub(crate) update: Option<crate::updater::UpdateState>,
+    /// The launch-time background check and download, while it runs.
+    pub(crate) auto_update: Option<crate::updater::AutoUpdate>,
     pub(crate) language: LanguagePreference,
     pub(crate) tabs: TabSet,
     pub(crate) dialogs: Dialogs<DialogThen>,
@@ -138,6 +140,7 @@ impl MdViewApp {
             palette: crisol::PaletteState::default(),
             palette_files: false,
             update: None,
+            auto_update: None,
             language,
             tabs,
             dialogs,
@@ -198,6 +201,7 @@ impl MdViewApp {
         }
 
         app.update_title(&cc.egui_ctx);
+        app.start_auto_update();
         app
     }
 

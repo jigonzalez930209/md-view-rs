@@ -162,6 +162,8 @@ pub enum Command {
     QuickOpen,
     /// Check the configured update manifest.
     CheckUpdates,
+    /// Toggle the launch-time update check and download.
+    ToggleAutoUpdates,
     /// Open the diagnostics log folder.
     OpenLogs,
     /// Minimize the window.

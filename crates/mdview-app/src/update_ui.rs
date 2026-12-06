@@ -2,7 +2,7 @@
 
 use crate::app::MdViewApp;
 use crate::install::{InstallKind, current_plan, spawn_restart};
-use crate::updater::{UpdateEvent, UpdateState, select_asset, start_check, start_download, start_install};
+use crate::updater::{AutoUpdate, UpdateEvent, UpdateState, select_asset, start_check, start_download, start_install};
 use crisol::egui;
 
 impl MdViewApp {
@@ -12,16 +12,7 @@ impl MdViewApp {
             self.update = Some(UpdateState::Info("Update checking is disabled in settings.".to_owned()));
             return;
         }
-        let url = std::env::var("MDVIEW_UPDATE_MANIFEST")
-            .ok()
-            .filter(|url| !url.trim().is_empty())
-            .unwrap_or_else(|| self.prefs.get().updates.manifest_url.clone());
-        if url.trim().is_empty() {
-            self.update = Some(UpdateState::Info(
-                "No update channel is configured. Set [updates] manifest_url in config.toml or the MDVIEW_UPDATE_MANIFEST environment variable.".to_owned(),
-            ));
-            return;
-        }
+        let url = self.manifest_url();
         self.update = Some(UpdateState::Checking(start_check(
             url,
             env!("CARGO_PKG_VERSION").to_owned(),
@@ -30,6 +21,7 @@ impl MdViewApp {
 
     /// Poll update workers and repaint when the state changes.
     pub(crate) fn poll_updates(&mut self, ctx: &egui::Context) {
+        self.poll_auto_update(ctx);
         let mut next = None;
         match &self.update {
             Some(UpdateState::Checking(receiver)) => {
@@ -111,11 +103,76 @@ impl MdViewApp {
         }
     }
 
+    /// The update channel: `MDVIEW_UPDATE_MANIFEST`, then `[updates] manifest_url`, then the
+    /// GitHub releases of the project (also when an older config saved an empty URL).
     fn manifest_url(&self) -> String {
         std::env::var("MDVIEW_UPDATE_MANIFEST")
             .ok()
             .filter(|url| !url.trim().is_empty())
-            .unwrap_or_else(|| self.prefs.get().updates.manifest_url.clone())
+            .or_else(|| Some(self.prefs.get().updates.manifest_url.clone()).filter(|url| !url.trim().is_empty()))
+            .unwrap_or_else(|| crate::updater::DEFAULT_MANIFEST_URL.to_owned())
+    }
+
+    /// On launch, when both update switches are on: check once and, if a newer release fits
+    /// this platform, download and verify it without interrupting. Nothing runs after that,
+    /// and nothing runs at all when the user turned the switch off.
+    pub(crate) fn start_auto_update(&mut self) {
+        let updates = &self.prefs.get().updates;
+        if !updates.enabled || !updates.auto {
+            log::info!("automatic update check skipped: disabled in settings");
+            return;
+        }
+        self.auto_update = Some(AutoUpdate::Checking(start_check(
+            self.manifest_url(),
+            env!("CARGO_PKG_VERSION").to_owned(),
+        )));
+    }
+
+    /// Advance the background check/download; once verified, offer the install dialog.
+    fn poll_auto_update(&mut self, ctx: &egui::Context) {
+        let next = match &self.auto_update {
+            Some(AutoUpdate::Checking(receiver)) => match receiver.try_recv() {
+                Ok(UpdateEvent::Available(manifest)) => match select_asset(&manifest) {
+                    Some(asset) => {
+                        log::info!("automatic update: downloading {} {}", manifest.version, asset.name);
+                        Some(Some(AutoUpdate::Downloading(start_download(
+                            self.manifest_url(),
+                            asset.clone(),
+                        ))))
+                    }
+                    None => Some(None),
+                },
+                Ok(UpdateEvent::Failed(error)) => {
+                    log::warn!("automatic update check failed: {error}");
+                    Some(None)
+                }
+                Ok(_) => Some(None),
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(None),
+            },
+            Some(AutoUpdate::Downloading(receiver)) => match receiver.try_recv() {
+                Ok(UpdateEvent::Downloaded(path)) => {
+                    // Show it only when no other update dialog is open; the user installs it.
+                    if self.update.is_none() {
+                        self.update = Some(UpdateState::Downloaded { path, installing: None });
+                        ctx.request_repaint();
+                    }
+                    Some(None)
+                }
+                Ok(UpdateEvent::Failed(error)) => {
+                    log::warn!("automatic update download failed: {error}");
+                    Some(None)
+                }
+                Ok(_) => Some(None),
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(None),
+            },
+            None => return,
+        };
+        match next {
+            Some(state) => self.auto_update = state,
+            None => ctx.request_repaint_after(std::time::Duration::from_millis(500)),
+        }
     }
 
     /// Show the update dialog and handle its actions.
