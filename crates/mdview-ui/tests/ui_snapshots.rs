@@ -47,6 +47,7 @@ fn settings_snapshot() {
                     private_networks: false,
                     animate_svg: true,
                     reduce_motion: false,
+                    auto_updates: true,
                     show_hidden: false,
                     respect_gitignore: true,
                     log_bytes: 0,

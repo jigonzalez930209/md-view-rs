@@ -38,17 +38,21 @@ impl Settings for Prefs {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct UpdateSettings {
-    /// Manifest URL. Empty disables the manual check with a clear message.
+    /// Manifest URL, or a GitHub releases API URL. Empty disables checking with a clear message.
     pub manifest_url: String,
     /// Allow checking for updates.
     pub enabled: bool,
+    /// On launch, check once and download a newer release in the background. Installing
+    /// always waits for the user. Off means nothing update-related runs on its own.
+    pub auto: bool,
 }
 
 impl Default for UpdateSettings {
     fn default() -> Self {
         Self {
-            manifest_url: String::new(),
+            manifest_url: crate::updater::DEFAULT_MANIFEST_URL.to_owned(),
             enabled: true,
+            auto: true,
         }
     }
 }

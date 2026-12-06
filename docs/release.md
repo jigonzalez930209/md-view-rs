@@ -90,8 +90,18 @@ package.
 
 ## Update flow
 
-**Help → Check for Updates…** reads `[updates] manifest_url` from `config.toml` or the
-`MDVIEW_UPDATE_MANIFEST` environment variable.
+**Help → Check for Updates…** reads the channel from the `MDVIEW_UPDATE_MANIFEST` environment
+variable, then `[updates] manifest_url` in `config.toml`. When both are empty it uses the project's
+GitHub releases API (`api.github.com/repos/jigonzalez930209/md-view-rs/releases`), pre-releases
+included, and takes the `latest.json` of the newest release this build may receive. A plain
+manifest URL is still read directly.
+
+**Automatic updates.** The **Settings → About → Update automatically** switch (`[updates] auto`,
+on by default) runs the same check once when MD View opens and, if a newer release fits the
+platform, downloads and verifies it in the background. Then the update dialog offers
+**Install update**; nothing installs without that click. No timer or background service checks
+later; with the switch off (or `[updates] enabled = false`) nothing update-related runs on its
+own.
 
 1. Fetch and parse `latest.json` with a 20-second timeout and 1 MB limit.
 2. Compare dotted versions; a newer version opens the update dialog with notes and the matching

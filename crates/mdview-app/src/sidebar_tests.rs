@@ -68,8 +68,12 @@ fn active_workspace_file_expands_its_ancestors() {
 }
 
 fn sidebar_snapshot_with(name: &str, pixels_per_point: f32, with_external: bool) {
+    sidebar_snapshot_sized(name, pixels_per_point, with_external, "project", 260.0);
+}
+
+fn sidebar_snapshot_sized(name: &str, pixels_per_point: f32, with_external: bool, folder: &str, width: f32) {
     let temp = tempfile::tempdir().expect("temp dir");
-    let dir = temp.path().join("project");
+    let dir = temp.path().join(folder);
     std::fs::create_dir(&dir).expect("project");
     std::fs::create_dir(dir.join("src")).expect("src");
     std::fs::create_dir(dir.join("docs")).expect("docs");
@@ -88,13 +92,13 @@ fn sidebar_snapshot_with(name: &str, pixels_per_point: f32, with_external: bool)
         external = vec![folder.join("notes.md"), folder.join("photo.png")];
     }
     let active: Option<PathBuf> = with_external.then(|| external[0].clone());
-    let mut sidebar = Sidebar::new(260.0, false, true);
+    let mut sidebar = Sidebar::new(width, false, true);
     let mut icons = crisol::Icons::new();
     sidebar.open = true;
     let translations = Translations::new();
     let lang = translations.lang(LanguagePreference::English);
     let mut harness = Harness::builder()
-        .with_size(egui::vec2(260.0, 380.0))
+        .with_size(egui::vec2(width, 380.0))
         .with_pixels_per_point(pixels_per_point)
         .build_ui(move |ui| {
             sidebar.show(
@@ -122,6 +126,12 @@ fn sidebar_snapshot() {
 #[test]
 fn sidebar_2x_snapshot() {
     sidebar_snapshot_with("sidebar-2x", 2.0, false);
+}
+
+/// A long folder name in a narrow panel truncates instead of running under the buttons.
+#[test]
+fn sidebar_narrow_snapshot() {
+    sidebar_snapshot_sized("sidebar-narrow", 1.0, false, "a-very-long-project-folder-name", 210.0);
 }
 
 #[test]

@@ -280,6 +280,14 @@ impl MdViewApp {
                 self.palette_files = false;
             }
             Command::CheckUpdates => self.check_for_updates(),
+            Command::ToggleAutoUpdates => {
+                let auto = !self.prefs.get().updates.auto;
+                self.prefs.update(|prefs| prefs.updates.auto = auto);
+                if !auto {
+                    // Turning it off stops a launch check or download that is still running.
+                    self.auto_update = None;
+                }
+            }
             Command::OpenLogs => {
                 let directory = crate::logging::log_directory();
                 if let Err(error) = open::that(&directory) {

@@ -10,6 +10,11 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+#[path = "updater_github.rs"]
+mod github;
+use github::fetch_text;
+pub use github::{DEFAULT_MANIFEST_URL, fetch_manifest_for};
+
 /// One downloadable release asset.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct UpdateAsset {
@@ -72,6 +77,14 @@ pub enum UpdateState {
     Failed(String),
 }
 
+/// The launch-time background update: one check, then at most one download.
+pub enum AutoUpdate {
+    /// Reading the manifest.
+    Checking(Receiver<UpdateEvent>),
+    /// Downloading and verifying the asset.
+    Downloading(Receiver<UpdateEvent>),
+}
+
 /// Messages from the update worker.
 #[derive(Debug)]
 pub enum UpdateEvent {
@@ -91,7 +104,7 @@ pub enum UpdateEvent {
 pub fn start_check(manifest_url: String, current_version: String) -> Receiver<UpdateEvent> {
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
-        let event = match fetch_manifest(&manifest_url) {
+        let event = match fetch_manifest_for(&manifest_url, &current_version) {
             Ok(manifest) => {
                 if update_is_offered(&manifest.version, &current_version) {
                     UpdateEvent::Available(manifest)
@@ -174,27 +187,7 @@ pub fn download_asset(manifest_url: &str, asset: &UpdateAsset) -> Result<PathBuf
 
 /// Fetch and parse a manifest.
 pub fn fetch_manifest(url: &str) -> Result<UpdateManifest, String> {
-    let agent = ureq::config::Config::builder()
-        .timeout_global(Some(Duration::from_secs(20)))
-        .http_status_as_error(false)
-        .build()
-        .new_agent();
-    let response = agent
-        .get(url)
-        .header("User-Agent", "MD-View/0.9")
-        .call()
-        .map_err(|error| error.to_string())?;
-    if !(200..300).contains(&response.status().as_u16()) {
-        return Err(format!("HTTP {}", response.status().as_u16()));
-    }
-    let mut body = response;
-    let text = body
-        .body_mut()
-        .with_config()
-        .limit(1024 * 1024)
-        .read_to_string()
-        .map_err(|error| error.to_string())?;
-    parse_manifest(&text)
+    parse_manifest(&fetch_text(url, 1024 * 1024)?)
 }
 
 /// Parse a manifest document.

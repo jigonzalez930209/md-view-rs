@@ -161,6 +161,7 @@ impl MdViewApp {
                 show_hidden: self.sidebar.show_hidden,
                 respect_gitignore: self.sidebar.respect_gitignore,
                 log_bytes: crate::logging::log_bytes(),
+                auto_updates: self.prefs.get().updates.auto,
             };
             self.show_settings_flow(ctx, view);
         }

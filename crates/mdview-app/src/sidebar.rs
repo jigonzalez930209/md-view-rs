@@ -16,6 +16,9 @@ use crate::workspace_ops;
 
 #[path = "sidebar_dialogs.rs"]
 mod sidebar_dialogs;
+#[path = "sidebar_menu.rs"]
+mod sidebar_menu;
+use sidebar_menu::context_menu;
 
 /// Something the application must react to.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,6 +29,8 @@ pub enum SidebarEvent {
     Renamed { from: PathBuf, to: PathBuf },
     /// A path was deleted.
     Deleted(PathBuf),
+    /// Close the tabs of these files (the External folder's "Close all").
+    CloseAll(Vec<PathBuf>),
 }
 
 pub(super) enum CreateKind {
@@ -160,12 +165,8 @@ impl Sidebar {
         ui.add_space(3.0);
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(&root_name)
-                    .size(11.5)
-                    .strong()
-                    .color(ui.visuals().weak_text_color()),
-            );
+            // Buttons claim their space first; the folder name gets what is left and truncates
+            // with an ellipsis (full name on hover) instead of running under the buttons.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(4.0);
                 if IconButton::new("collapse", &t("Collapse folders"))
@@ -194,6 +195,19 @@ impl Sidebar {
                         name: "untitled.md".to_owned(),
                     });
                 }
+                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&root_name)
+                                .size(11.5)
+                                .strong()
+                                .color(ui.visuals().weak_text_color()),
+                        )
+                        .truncate(),
+                    )
+                    .on_hover_text(workspace.root().display().to_string());
+                });
             });
         });
         ui.add_space(4.0);
@@ -278,6 +292,7 @@ impl Sidebar {
                         self.error = Some(error.to_string());
                     }
                 }
+                Action::CloseAll(paths) => events.push(SidebarEvent::CloseAll(paths)),
                 Action::RefreshRoot => {
                     let root = workspace.root().to_path_buf();
                     workspace.refresh_dir(&root);
@@ -296,13 +311,14 @@ impl Sidebar {
     }
 }
 
-enum Action {
+pub(super) enum Action {
     Open(PathBuf),
     NewFile(PathBuf),
     NewFolder(PathBuf),
     Rename(PathBuf),
     Delete(PathBuf),
     Reveal(PathBuf),
+    CloseAll(Vec<PathBuf>),
     RefreshRoot,
     CollapseAll,
 }
@@ -390,73 +406,6 @@ fn entry_node(entry: &mdview_workspace::Entry) -> crisol::TreeNode<SidebarKey> {
     };
     node.tooltip = Some(entry.path.display().to_string());
     node
-}
-
-fn context_menu(
-    ui: &mut egui::Ui,
-    icons: &mut crisol::Icons,
-    node: &crisol::TreeNode<SidebarKey>,
-    actions: &mut Vec<Action>,
-    t: &dyn Fn(&str) -> String,
-) {
-    if let Some(path) = node.key.path() {
-        log::debug!("explorer context menu path={}", path.display());
-    }
-    match &node.key {
-        SidebarKey::ExternalRoot => {}
-        SidebarKey::External(path) => {
-            if crate::crisol_menu::menu_item(ui, icons, "eye", &t("Open"), Some("Enter"), false) {
-                actions.push(Action::Open(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
-                actions.push(Action::Rename(path.clone()));
-                ui.close();
-            }
-        }
-        SidebarKey::Workspace(path) if node.is_folder() => {
-            if crate::crisol_menu::menu_item(ui, icons, "file-plus", &t("New file"), None, false) {
-                actions.push(Action::NewFile(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "folder-plus", &t("New folder"), None, false) {
-                actions.push(Action::NewFolder(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "folder-open", &t("Reveal"), None, false) {
-                actions.push(Action::Reveal(path.clone()));
-                ui.close();
-            }
-            ui.separator();
-            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
-                actions.push(Action::Rename(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "close", &t("Delete…"), None, true) {
-                actions.push(Action::Delete(path.clone()));
-                ui.close();
-            }
-        }
-        SidebarKey::Workspace(path) => {
-            if crate::crisol_menu::menu_item(ui, icons, "eye", &t("Open"), Some("Enter"), false) {
-                actions.push(Action::Open(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "folder-open", &t("Reveal"), None, false) {
-                actions.push(Action::Reveal(path.clone()));
-                ui.close();
-            }
-            ui.separator();
-            if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
-                actions.push(Action::Rename(path.clone()));
-                ui.close();
-            }
-            if crate::crisol_menu::menu_item(ui, icons, "close", &t("Delete…"), None, true) {
-                actions.push(Action::Delete(path.clone()));
-                ui.close();
-            }
-        }
-    }
 }
 
 /// Expand every workspace ancestor of `path` so the active row can be revealed.
