@@ -113,6 +113,13 @@ impl MdViewApp {
             Command::Save => self.request_save(false),
             Command::SaveAs => self.ask_save_as(false),
             Command::CloseTab => self.close_tab(self.tabs.active_index(), ctx),
+            Command::RevealActive => {
+                if let Some(path) = self.active_document_path()
+                    && let Err(error) = crate::workspace_ops::reveal(&path)
+                {
+                    self.show_error(format!("{} {error}", self.t("Could not open the folder.")));
+                }
+            }
             Command::CloseOtherTabs => {
                 let active = self.tabs.active_index();
                 let close = self

@@ -64,16 +64,53 @@ pub fn delete(path: &Path) -> io::Result<()> {
     }
 }
 
+/// A path as a `file://` URI path: unreserved bytes kept, everything else escaped.
+#[cfg(target_os = "linux")]
+fn percent_encode_path(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let mut out = String::new();
+    for &byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-_.~".contains(&byte) {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 /// Reveal a path in the platform file manager.
 pub fn reveal(path: &Path) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     {
-        let target = if path.is_dir() {
-            path
-        } else {
-            path.parent().unwrap_or(path)
-        };
-        Command::new("xdg-open").arg(target).spawn()?;
+        // The FileManager1 D-Bus interface (Nautilus, Dolphin, Nemo, Thunar, Caja...)
+        // opens the folder with the file selected; plain xdg-open only opens the folder.
+        let uri = format!("file://{}", percent_encode_path(path));
+        let shown = Command::new("gdbus")
+            .args([
+                "call",
+                "--session",
+                "--dest",
+                "org.freedesktop.FileManager1",
+                "--object-path",
+                "/org/freedesktop/FileManager1",
+                "--method",
+                "org.freedesktop.FileManager1.ShowItems",
+                &format!("['{uri}']"),
+                "",
+            ])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+        if !shown {
+            let target = if path.is_dir() {
+                path
+            } else {
+                path.parent().unwrap_or(path)
+            };
+            Command::new("xdg-open").arg(target).spawn()?;
+        }
     }
     #[cfg(target_os = "macos")]
     {
