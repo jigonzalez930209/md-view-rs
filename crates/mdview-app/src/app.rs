@@ -191,13 +191,13 @@ impl MdViewApp {
         cc.egui_ctx
             .send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, height)));
 
-        match startup {
-            CliAction::Run { paths } if !paths.is_empty() => {
-                for path in &paths {
-                    app.handle_external_path(path, &cc.egui_ctx);
-                }
+        // The previous session always comes back; paths from the command line (a file
+        // manager's "Open With") open on top of it instead of replacing it.
+        app.restore_session(cc);
+        if let CliAction::Run { paths } = startup {
+            for path in &paths {
+                app.handle_external_path(path, &cc.egui_ctx);
             }
-            _ => app.restore_session(cc),
         }
 
         app.update_title(&cc.egui_ctx);

@@ -33,28 +33,33 @@ impl Editor {
             '}' => ('{', '}', false),
             _ => return None,
         };
+        // Scan a bounded window in one pass: a per-character rope lookup over a
+        // multi-megabyte line (minified JSON opened with the cursor on `{`) froze the UI.
         let mut depth = 0usize;
         if forward {
-            for index in position..len {
-                let character = self.document.char_at(index)?;
+            let end = len.min(position.saturating_add(MAX_SCAN));
+            let text = self.document.slice(position, end);
+            for (offset, character) in text.chars().enumerate() {
                 if character == open {
                     depth += 1;
                 } else if character == close {
                     depth = depth.saturating_sub(1);
                     if depth == 0 {
-                        return Some((position, index));
+                        return Some((position, position + offset));
                     }
                 }
             }
         } else {
-            for index in (0..=position).rev() {
-                let character = self.document.char_at(index)?;
+            let start = position.saturating_sub(MAX_SCAN);
+            let text = self.document.slice(start, position + 1);
+            let count = position + 1 - start;
+            for (offset, character) in text.chars().rev().enumerate() {
                 if character == close {
                     depth += 1;
                 } else if character == open {
                     depth = depth.saturating_sub(1);
                     if depth == 0 {
-                        return Some((index, position));
+                        return Some((start + count - 1 - offset, position));
                     }
                 }
             }
@@ -62,6 +67,9 @@ impl Editor {
         None
     }
 }
+
+/// Characters a bracket search looks at before giving up.
+const MAX_SCAN: usize = 200_000;
 
 fn is_bracket(character: char) -> bool {
     matches!(character, '(' | ')' | '[' | ']' | '{' | '}')

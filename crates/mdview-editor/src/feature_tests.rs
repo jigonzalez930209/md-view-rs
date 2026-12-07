@@ -242,3 +242,25 @@ fn bracket_matching_follows_the_cursor_and_edits() {
     harness.run();
     assert_eq!(editor.borrow().bracket_match, Some((1, 10)));
 }
+
+#[test]
+fn a_multi_megabyte_line_paints_only_its_visible_window() {
+    let line: String = "[\"9\",\"99999.8\",\"55.32\"],".repeat(200_000);
+    let (mut harness, editor) = setup("data.json", &line, false);
+    harness.run();
+    let started = std::time::Instant::now();
+    for _ in 0..10 {
+        harness.run();
+    }
+    let per_frame = started.elapsed() / 10;
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::End);
+    harness.run();
+    harness.event(Event::Text("x".to_owned()));
+    harness.run();
+    assert!(editor.borrow().document.snapshot().ends_with('x'));
+    assert!(
+        per_frame < std::time::Duration::from_millis(400),
+        "a frame of a {} MB line took {per_frame:?}",
+        line.len() / 1_000_000
+    );
+}

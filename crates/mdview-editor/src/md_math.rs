@@ -166,16 +166,15 @@ impl Editor {
         let Some(marked) = self.marked else {
             return;
         };
-        let text = self.document.line(row.line);
-        let length = text.chars().count();
+        let length = row.text.len;
         let line_end = row.line_start + length;
         if marked.end <= row.line_start || marked.start >= line_end {
             return;
         }
         let start_col = marked.start.saturating_sub(row.line_start).min(length);
         let end_col = marked.end.saturating_sub(row.line_start).min(length);
-        let start = display_col(&text, start_col).max(row.segment_start);
-        let end = display_col(&text, end_col).min(row.segment_end);
+        let start = row.text.display(start_col).max(row.segment_start);
+        let end = row.text.display(end_col).min(row.segment_end);
         if start >= end {
             return;
         }

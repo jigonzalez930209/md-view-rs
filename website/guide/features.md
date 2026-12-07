@@ -1,6 +1,6 @@
 # Feature matrix
 
-The 1.0.0-rc.14 release covers the following surface. The repository's
+The 1.0.0-rc.15 release covers the following surface. The repository's
 `docs/feature-matrix.md` records the test or snapshot evidence for each row.
 
 ## Application
@@ -65,7 +65,7 @@ The 1.0.0-rc.14 release covers the following surface. The repository's
 | Release metadata | SHA-256 checksums, CycloneDX SBOM, update manifest |
 | Update verification | SHA-256 before install; AppImage/deb/RPM/MSI/DMG routing |
 
-## Known 1.0.0-rc.14 limitations
+## Known 1.0.0-rc.15 limitations
 
 - macOS and Windows builds are unsigned by policy: the project has no Apple Developer ID or
   Windows Authenticode certificate. Releases publish checksums and an SBOM; the install guide

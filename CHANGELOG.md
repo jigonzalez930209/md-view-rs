@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0-rc.15 — 2026-12-07
+
+- Images: a new zoomable image view, shared by the image tab and the lightbox. SVGs render in
+  tiles at the exact screen scale, so they stay sharp at any zoom (up to 6400%) and open in under
+  0.1 s even for dense charts. Raster images show their exact pixels at 100%, filtered reductions
+  below it, and crisp pixels past 300%.
+- Images: zoom follows GNOME Loupe: the wheel steps by 1.3x with a 200 ms animation around the
+  pointer, touchpad scrolling and pinches zoom continuously, and the image is sharp as soon as the
+  gesture ends.
+- Images: the lightbox no longer stays loading at some zoom levels, and scrolling over it no
+  longer zooms the image tab behind it. Inline Markdown SVGs render at the display density.
+- Editor: files with multi-megabyte lines (for example minified JSON) open and scroll without
+  freezing; bracket matching scans a bounded window.
+- Explorer and tabs: **Open Containing Folder** for any file, from the explorer, the tab menu,
+  and the command palette.
+- Session: files and folders opened from outside are added to the restored session instead of
+  replacing it.
+- Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- Updates: when the GitHub API refuses the request (rate limit, 403), the update check falls back
+  to the public releases feed.
+
 ## 1.0.0-rc.14 — 2026-12-06
 
 - Updates: the update check works out of the box. It reads the project's GitHub releases

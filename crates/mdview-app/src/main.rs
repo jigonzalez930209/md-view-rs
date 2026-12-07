@@ -20,6 +20,7 @@ mod editor_pane;
 mod file_ops;
 mod grid_view;
 mod history;
+mod image_view;
 mod install;
 mod lightbox;
 mod links;
@@ -47,6 +48,7 @@ mod updater;
 mod viewers;
 mod workspace_flow;
 mod workspace_ops;
+mod zoom_raster;
 
 use std::sync::{Arc, Mutex};
 

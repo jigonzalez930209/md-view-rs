@@ -1,11 +1,11 @@
-# Install MD View 1.0.0-rc.14
+# Install MD View 1.0.0-rc.15
 
 The release candidate is published on the
-[GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.14).
+[GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.15).
 Every asset is listed with its SHA-256 in `SHA256SUMS`.
 
 ::: warning Unsigned builds
-1.0.0-rc.14 builds are unsigned. The project does not own an Apple Developer ID or a Windows
+1.0.0-rc.15 builds are unsigned. The project does not own an Apple Developer ID or a Windows
 Authenticode certificate, so macOS Gatekeeper and Windows SmartScreen show a warning. Verify
 `SHA256SUMS` before opening a download; Linux packages are ready to install as-is.
 :::
@@ -17,17 +17,17 @@ Choose one of the published assets:
 | Asset | Use |
 |---|---|
 | `mdview-1.0.0-linux-x86_64.tar.gz` | Portable tree; extract and run `usr/bin/mdview`. |
-| `mdview_1.0.0.rc.14_amd64.deb` | Debian and Ubuntu package. |
-| `mdview-1.0.0.rc.14-1.x86_64.rpm` | Fedora, openSUSE, and other RPM distributions. |
+| `mdview_1.0.0.rc.15_amd64.deb` | Debian and Ubuntu package. |
+| `mdview-1.0.0.rc.15-1.x86_64.rpm` | Fedora, openSUSE, and other RPM distributions. |
 | `MD-View-1.0.0-x86_64.AppImage` | Single-file image for most desktop distributions. |
 | `MD-View-1.0.0-linux-x86_64.flatpak` | Flatpak bundle for sandboxed desktops. |
 
 ```sh
 # Debian / Ubuntu
-sudo dpkg -i mdview_1.0.0.rc.14_amd64.deb
+sudo dpkg -i mdview_1.0.0.rc.15_amd64.deb
 
 # Fedora / RPM
-sudo rpm -i mdview-1.0.0.rc.14-1.x86_64.rpm
+sudo rpm -i mdview-1.0.0.rc.15-1.x86_64.rpm
 
 # AppImage
 chmod +x MD-View-1.0.0-x86_64.AppImage

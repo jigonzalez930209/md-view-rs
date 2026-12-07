@@ -174,6 +174,8 @@ impl MdViewApp {
         let move_left_label = self.t("Move Tab Left");
         let move_right_label = self.t("Move Tab Right");
         let save_label = self.t("Save");
+        let reveal_label = self.t("Open Containing Folder");
+        let has_path = tab.editor.document().path().is_some();
 
         let mut controls_command = None;
         let panel_rect = ui.clip_rect();
@@ -226,6 +228,10 @@ impl MdViewApp {
                                 ui.close();
                             }
                             ui.separator();
+                            if ui.add_enabled(has_path, egui::Button::new(&reveal_label)).clicked() {
+                                controls_command = Some(Command::RevealActive);
+                                ui.close();
+                            }
                             if ui.button(&save_label).clicked() {
                                 controls_command = Some(Command::Save);
                                 ui.close();

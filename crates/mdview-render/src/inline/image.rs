@@ -46,13 +46,19 @@ pub(super) fn show_image(
     };
     // A stable raster width lets the same texture survive a split resize; the displayed
     // size is still derived from the pane width.
-    let request = media_context.request(
+    let mut request = media_context.request(
         ui.ctx(),
         MediaKind::Image,
         &target.destination,
         1_600.0,
         theme.is_dark(),
     );
+    // A vector image rasterizes at the screen's density, so zoom and HiDPI stay sharp;
+    // its texture is then larger than its natural size by that factor.
+    let vector = mdview_media::image_kind_for_path(std::path::Path::new(&target.destination)) == MediaKind::Svg;
+    if vector {
+        request.set_density(ui.ctx().pixels_per_point().max(1.0));
+    }
     let key = request.cache_key();
     let status = media_context.provider.animation_status(&key);
     let known = media_sizes
@@ -83,7 +89,13 @@ pub(super) fn show_image(
             );
         }
         MediaState::Ready(texture) => {
-            let natural = known.unwrap_or_else(|| texture.size_vec2());
+            let natural = known.unwrap_or_else(|| {
+                if vector {
+                    texture.size_vec2() / request.density()
+                } else {
+                    texture.size_vec2()
+                }
+            });
             let size = display_size(natural, segment.image_size, max_width);
             // The image sits on the text baseline; the text's descent stays below it.
             let descent = super::line_height(typography) - super::math::text_baseline(ui, typography);

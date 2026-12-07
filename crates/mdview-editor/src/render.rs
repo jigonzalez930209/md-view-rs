@@ -190,6 +190,16 @@ impl Editor {
                     // at the content edge repeated the end of each wrapped row on the next.
                     let segment_start = self.segment_start(line, segment, columns);
                     let segment_end = self.segment_end(line, segment, columns);
+                    // Display columns of this row inside the viewport, with a margin.
+                    let visible_start =
+                        segment_start + ((viewport.min.x - gutter - 8.0) / char_width).floor().max(0.0) as usize;
+                    let visible_end =
+                        segment_start + ((viewport.max.x - gutter - 8.0) / char_width).ceil().max(0.0) as usize;
+                    let row_text = self.row_text(
+                        line,
+                        visible_start.saturating_sub(8).max(segment_start),
+                        visible_end.saturating_add(8).min(segment_end),
+                    );
                     let paint_row = crate::paint::RowPaint {
                         painter: &painter,
                         row_rect,
@@ -202,6 +212,7 @@ impl Editor {
                         origin,
                         y,
                         row_height,
+                        text: &row_text,
                     };
                     if self.style.indent_guides {
                         self.paint_indent_guides(&paint_row);
@@ -234,21 +245,21 @@ impl Editor {
                         );
                     }
 
-                    let text = self.document.line(line);
+                    let text = &row_text.text;
                     let clip = Rect::from_min_max(
                         Pos2::new(origin.x + gutter, y),
                         Pos2::new(origin.x + content_width, y + row_height),
                     );
                     let row_painter = painter.with_clip_rect(clip);
                     if self.style.whitespace != crate::WhitespaceMode::None {
-                        self.paint_whitespace(&paint_row, &text, selection_start, selection_end, ui.visuals());
+                        self.paint_whitespace(&paint_row, text, selection_start, selection_end, ui.visuals());
                     }
                     let segment_shift = segment_start as f32 * char_width;
                     let text_x = origin.x + gutter + 8.0 - segment_shift;
-                    let mut display = 0usize;
-                    let spans = self
-                        .highlight_cache
-                        .line(line)
+                    let mut display = row_text.base;
+                    let spans = (!row_text.long)
+                        .then(|| self.highlight_cache.line(line))
+                        .flatten()
                         .map(ToOwned::to_owned)
                         .filter(|spans| !spans.is_empty())
                         .unwrap_or_else(|| {
@@ -264,7 +275,11 @@ impl Editor {
                         let span_text = span.text.trim_end_matches(['\r', '\n']);
                         let mut run = TextRun::default();
                         for character in span_text.chars() {
-                            let width = crate::cell_width(character, display);
+                            let width = if row_text.long {
+                                1
+                            } else {
+                                crate::cell_width(character, display)
+                            };
                             if display >= segment_start && display < segment_end {
                                 if character == '\t' {
                                     run.push(display, &" ".repeat(width));
@@ -289,7 +304,7 @@ impl Editor {
                         }
                     }
 
-                    let cursor_display = display_col(&text, cursor_column);
+                    let cursor_display = row_text.display(cursor_column);
                     if line == cursor_line && segment == self.segment_at(line, cursor_display, columns) {
                         let cursor_x = text_x + cursor_display as f32 * char_width;
                         if cursor_x >= origin.x + gutter {

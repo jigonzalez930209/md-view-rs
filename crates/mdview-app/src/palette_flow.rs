@@ -99,6 +99,7 @@ impl MdViewApp {
                 ("Search in Workspace…", Command::SearchWorkspace),
                 ("Close Other Tabs", Command::CloseOtherTabs),
                 ("Close Saved Tabs", Command::CloseSavedTabs),
+                ("Open Containing Folder", Command::RevealActive),
                 ("Next Tab", Command::NextTab),
                 ("Previous Tab", Command::PreviousTab),
                 ("Check for Updates…", Command::CheckUpdates),

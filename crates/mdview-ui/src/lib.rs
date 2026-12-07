@@ -82,6 +82,8 @@ pub enum Command {
     CloseOtherTabs,
     /// Close every clean tab.
     CloseSavedTabs,
+    /// Show the active document's folder in the file manager, with the file selected.
+    RevealActive,
     /// Move the active tab one position left.
     MoveTabLeft,
     /// Move the active tab one position right.

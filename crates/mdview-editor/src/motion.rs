@@ -188,6 +188,9 @@ impl Editor {
 
 /// The character index whose start is closest to a display column.
 pub(crate) fn char_at_display_col(text: &str, target: usize) -> usize {
+    if crate::layout::is_long(text) {
+        return target.min(text.chars().count());
+    }
     let mut width = 0;
     for (index, character) in text.chars().enumerate() {
         let next = width + crate::cell_width(character, width);

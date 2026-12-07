@@ -33,6 +33,10 @@ pub(super) fn context_menu(
                 actions.push(Action::Open(path.clone()));
                 ui.close();
             }
+            if crate::crisol_menu::menu_item(ui, icons, "folder-open", &t("Reveal"), None, false) {
+                actions.push(Action::Reveal(path.clone()));
+                ui.close();
+            }
             if crate::crisol_menu::menu_item(ui, icons, "edit", &t("Rename…"), Some("F2"), false) {
                 actions.push(Action::Rename(path.clone()));
                 ui.close();
