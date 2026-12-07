@@ -28,7 +28,7 @@ is pure Rust with nothing to install: MP4, MOV, MKV, WebM, AVI, MPEG-TS/PS, and 
 HEVC, AV1, VP8, VP9, MPEG-1/2/4, H.263, or Motion JPEG video and AAC, MP3, Opus, Vorbis, FLAC,
 AC-3, or PCM sound.
 
-The 1.0.0-rc.13 release ships Linux packages (AppImage, deb, RPM, tarball, Flatpak), macOS DMG/zip,
+The 1.0.0-rc.14 release ships Linux packages (AppImage, deb, RPM, tarball, Flatpak), macOS DMG/zip,
 and Windows MSI/zip. Desktop builds are unsigned by design: the project has no Apple Developer ID
 or Windows Authenticode certificate. Releases publish SHA-256 checksums and an SBOM, and the
 install guide documents the Gatekeeper and SmartScreen warnings. See
@@ -81,7 +81,7 @@ format, 500-line file limit, crate boundaries, and progress-tracking rule.
 
 ## Status
 
-The project is at the `1.0.0-rc.13` release candidate. Implementation status, evidence, and the
+The project is at the `1.0.0-rc.14` release candidate. Implementation status, evidence, and the
 remaining post-1.0 work are maintained in [`ROADMAP.md`](ROADMAP.md). Hosted CI is in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and the local gate is `cargo xtask ci`.
 

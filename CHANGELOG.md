@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.14 — 2026-12-06
 
 - Updates: the update check works out of the box. It reads the project's GitHub releases
   (pre-releases included), so an empty `[updates] manifest_url` no longer reports "no update
