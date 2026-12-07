@@ -10,9 +10,14 @@ impl Editor {
         }
         // Large files skip measuring; elsewhere tabs and wide characters set the width.
         let measure = !self.large_mode;
+        // A very long line counts one cell per character, so painting can take a window of
+        // it by character index without measuring the text before the window.
         let measure_line = |chars: &mut dyn Iterator<Item = char>| {
             if measure {
-                chars.fold(0, |width, character| width + cell_width(character, width))
+                let (count, width) = chars.fold((0, 0), |(count, width), character| {
+                    (count + 1, width + cell_width(character, width))
+                });
+                if count > crate::paint::LONG_LINE { count } else { width }
             } else {
                 chars.count()
             }
@@ -64,7 +69,15 @@ pub(crate) fn display_width(text: &str) -> usize {
 }
 
 pub(crate) fn display_col(text: &str, char_col: usize) -> usize {
+    if is_long(text) {
+        return char_col.min(text.chars().count());
+    }
     text.chars()
         .take(char_col)
         .fold(0, |width, character| width + cell_width(character, width))
+}
+
+/// Whether a line is long enough to be laid out as one cell per character.
+pub(crate) fn is_long(text: &str) -> bool {
+    text.len() > crate::paint::LONG_LINE && text.chars().count() > crate::paint::LONG_LINE
 }

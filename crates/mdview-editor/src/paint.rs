@@ -4,6 +4,61 @@ use crisol::egui::{Color32, Painter, Pos2, Rect, Stroke, Visuals};
 
 use crate::{Editor, WhitespaceMode, display_col};
 
+/// Lines longer than this many characters are laid out one cell per character and
+/// painted through a window around the visible columns, so a multi-megabyte line (a
+/// minified JSON file, say) does not copy or walk the whole line every frame.
+pub(crate) const LONG_LINE: usize = 4096;
+
+/// The text of one painted row: the whole line, or for a long line only a window of it.
+pub(crate) struct RowText {
+    /// The window's text.
+    pub text: String,
+    /// The character column of the line where `text` starts.
+    pub base: usize,
+    /// The line's length in characters.
+    pub len: usize,
+    /// Whether the line is long (one cell per character, windowed).
+    pub long: bool,
+}
+
+impl RowText {
+    /// The display column of a character column of the line.
+    pub(crate) fn display(&self, column: usize) -> usize {
+        if self.long {
+            column.min(self.len)
+        } else {
+            display_col(&self.text, column)
+        }
+    }
+}
+
+impl Editor {
+    /// The text a row needs: the whole line, or for a long line the characters between
+    /// `visible_start` and `visible_end` (display columns, which equal character columns
+    /// on a long line).
+    pub(crate) fn row_text(&self, line: usize, visible_start: usize, visible_end: usize) -> RowText {
+        let len = self.document.line_len(line);
+        if len <= LONG_LINE {
+            return RowText {
+                text: self.document.line(line),
+                base: 0,
+                len,
+                long: false,
+            };
+        }
+        let base = visible_start.min(len);
+        RowText {
+            text: {
+                let start = self.document.line_start_char(line);
+                self.document.slice(start + base, start + visible_end.clamp(base, len))
+            },
+            base,
+            len,
+            long: true,
+        }
+    }
+}
+
 /// Everything one painted text row needs.
 pub(crate) struct RowPaint<'a> {
     pub painter: &'a Painter,
@@ -19,6 +74,7 @@ pub(crate) struct RowPaint<'a> {
     pub origin: Pos2,
     pub y: f32,
     pub row_height: f32,
+    pub text: &'a RowText,
 }
 
 impl RowPaint<'_> {
@@ -39,9 +95,11 @@ impl RowPaint<'_> {
 
 impl Editor {
     pub(crate) fn paint_indent_guides(&self, row: &RowPaint<'_>) {
-        let text = self.document.line(row.line);
-        let indent_width = display_col(
-            &text,
+        if row.text.base > 0 {
+            return;
+        }
+        let text = &row.text.text;
+        let indent_width = row.text.display(
             text.chars()
                 .take_while(|character| *character == ' ' || *character == '\t')
                 .count(),
@@ -80,9 +138,15 @@ impl Editor {
         visuals: &Visuals,
     ) {
         let color = visuals.weak_text_color().gamma_multiply(0.7);
-        let mut display = 0usize;
-        for (column, character) in text.chars().enumerate() {
-            let width = crate::cell_width(character, display);
+        let base = row.text.base;
+        let mut display = base;
+        for (offset, character) in text.chars().enumerate() {
+            let column = base + offset;
+            let width = if row.text.long {
+                1
+            } else {
+                crate::cell_width(character, display)
+            };
             if character == ' ' || character == '\t' {
                 let show = self.style.whitespace == WhitespaceMode::All
                     || (row.line_start + column >= selection_start && row.line_start + column < selection_end);
@@ -111,13 +175,12 @@ impl Editor {
         let Some((first, second)) = self.bracket_match else {
             return;
         };
-        let text = self.document.line(row.line);
-        let line_end = row.line_start + text.chars().count();
+        let line_end = row.line_start + row.text.len;
         for index in [first, second] {
             if index < row.line_start || index >= line_end {
                 continue;
             }
-            let display = display_col(&text, index - row.line_start);
+            let display = row.text.display(index - row.line_start);
             let (start, end) = row.segment_bounds();
             if display < start || display >= end {
                 continue;
@@ -145,8 +208,7 @@ impl Editor {
         if selection_start == selection_end || row.line < selection_start_line || row.line > selection_end_line {
             return;
         }
-        let text = self.document.line(row.line);
-        let length = text.chars().count();
+        let length = row.text.len;
         let start_col = selection_start.saturating_sub(row.line_start).min(length);
         let end_col = selection_end.saturating_sub(row.line_start).min(length);
         // A selection that continues past this line covers its newline: show it as half a
@@ -157,8 +219,8 @@ impl Editor {
             return;
         }
         let (segment_start, segment_end) = row.segment_bounds();
-        let start = display_col(&text, start_col).max(segment_start);
-        let end = display_col(&text, end_col).min(segment_end) + newline_cells;
+        let start = row.text.display(start_col).max(segment_start);
+        let end = row.text.display(end_col).min(segment_end) + newline_cells;
         if start >= end {
             return;
         }
@@ -176,17 +238,17 @@ impl Editor {
     }
 
     pub(crate) fn paint_matches(&self, row: &RowPaint<'_>) {
-        let text = self.document.line(row.line);
-        let line_end = row.line_start + text.chars().count();
+        let length = row.text.len;
+        let line_end = row.line_start + length;
         for (start, end) in &self.find.matches {
             if *end <= row.line_start || *start >= line_end {
                 continue;
             }
-            let start_col = start.saturating_sub(row.line_start).min(text.chars().count());
-            let end_col = end.saturating_sub(row.line_start).min(text.chars().count());
+            let start_col = start.saturating_sub(row.line_start).min(length);
+            let end_col = end.saturating_sub(row.line_start).min(length);
             let (segment_start, segment_end) = row.segment_bounds();
-            let start = display_col(&text, start_col).max(segment_start);
-            let end = display_col(&text, end_col).min(segment_end);
+            let start = row.text.display(start_col).max(segment_start);
+            let end = row.text.display(end_col).min(segment_end);
             if start >= end {
                 continue;
             }
