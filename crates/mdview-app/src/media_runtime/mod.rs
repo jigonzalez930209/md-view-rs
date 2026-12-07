@@ -122,6 +122,16 @@ impl MediaRuntime {
         }
     }
 
+    /// A request with this runtime's network policy and cache folder, for loaders that
+    /// read sources outside the runtime (the zoomable image view).
+    pub fn with_policy(&self, request: &MediaRequest) -> MediaRequest {
+        let mut request = request.clone();
+        request.allow_remote = self.policy.remote_images;
+        request.allow_private_networks = self.policy.private_networks;
+        request.cache_dir.clone_from(&self.cache_dir);
+        request
+    }
+
     /// Update the current policy and retry anything that was blocked by the old one.
     pub fn set_policy(&mut self, policy: MediaPolicy) {
         if self.policy == policy {
@@ -363,5 +373,19 @@ mod tests {
         }
         assert!(runtime.cached_bytes() <= 16);
         assert!(runtime.cached("test-0").is_none());
+    }
+
+    #[test]
+    fn a_texture_larger_than_the_budget_stays_cached() {
+        let ctx = egui::Context::default();
+        let mut runtime = MediaRuntime::new(&ctx);
+        runtime.budget = 16;
+        let image = egui::ColorImage::from_rgba_unmultiplied([1, 1], &[0, 0, 0, 255]);
+        let small = ctx.load_texture("small", image.clone(), Default::default());
+        runtime.insert_texture("small".to_owned(), small, 8);
+        let big = ctx.load_texture("big", image, Default::default());
+        runtime.insert_texture("big".to_owned(), big, 64);
+        assert!(runtime.cached("big").is_some(), "evicting it would reload it forever");
+        assert!(runtime.cached("small").is_none());
     }
 }

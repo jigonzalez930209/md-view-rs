@@ -18,6 +18,7 @@ mod raster_anim;
 mod svg;
 pub mod svg_anim;
 mod video;
+mod zoomable;
 
 use std::path::{Path, PathBuf};
 
@@ -35,6 +36,7 @@ pub use svg_anim::{Animation, frame_svg, parse as parse_animation};
 pub use video::{
     AudioReader, VIDEO_EXTENSIONS, VideoFrame, VideoInfo, VideoReader, decode_size, is_video_path, probe as probe_video,
 };
+pub use zoomable::{SvgDocument, ZoomSource, open_zoomable};
 
 /// Image extensions that the application can open as an image document.
 ///
@@ -179,9 +181,24 @@ pub struct MediaRequest {
     pub allow_private_networks: bool,
     /// Optional disk cache folder for remote responses.
     pub cache_dir: Option<PathBuf>,
+    /// Device pixels per SVG user unit the caller will show, in hundredths. Vector
+    /// sources rasterize up to this many times their natural size (within
+    /// `max_width`/`max_height`), so a zoomed or HiDPI view stays sharp; raster images
+    /// ignore it. 100 is the natural size.
+    pub density_percent: u32,
 }
 
 impl MediaRequest {
+    /// The rasterization density as a factor (1.0 is the natural size).
+    pub fn density(&self) -> f32 {
+        self.density_percent.max(1) as f32 / 100.0
+    }
+
+    /// Set the rasterization density from a factor, rounded to hundredths.
+    pub fn set_density(&mut self, density: f32) {
+        self.density_percent = (density * 100.0).round().clamp(1.0, 1_600.0) as u32;
+    }
+
     /// Build a request with conservative limits.
     pub fn new(kind: MediaKind, source: impl Into<String>) -> Self {
         Self {
@@ -194,6 +211,7 @@ impl MediaRequest {
             allow_remote: true,
             allow_private_networks: false,
             cache_dir: None,
+            density_percent: 100,
         }
     }
 
@@ -211,6 +229,9 @@ impl MediaRequest {
         hasher.update(&self.max_width.to_le_bytes());
         hasher.update(&self.max_height.to_le_bytes());
         hasher.update(&[u8::from(self.dark)]);
+        if self.density_percent != 100 {
+            hasher.update(&self.density_percent.to_le_bytes());
+        }
         hasher.finalize().to_hex().to_string()
     }
 

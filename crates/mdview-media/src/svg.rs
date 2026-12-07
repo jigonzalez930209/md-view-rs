@@ -36,7 +36,7 @@ pub fn rasterize_svg(bytes: &[u8], request: &MediaRequest) -> Result<Raster, Med
     let max_height = request.max_height.clamp(1, MAX_IMAGE_SIDE) as f32;
     let scale = (max_width / natural_width)
         .min(max_height / natural_height)
-        .clamp(0.01, 1.0);
+        .clamp(0.01, request.density().clamp(1.0, 16.0));
     let width = (natural_width * scale).round().max(1.0) as u32;
     let height = (natural_height * scale).round().max(1.0) as u32;
     if width == 0 || height == 0 || width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE {
@@ -84,7 +84,7 @@ pub(crate) fn system_fonts() -> Arc<fontdb::Database> {
         .clone()
 }
 
-fn unpremultiply(data: &[u8]) -> Vec<u8> {
+pub(crate) fn unpremultiply(data: &[u8]) -> Vec<u8> {
     let mut rgba = Vec::with_capacity(data.len());
     for pixel in data.chunks_exact(4) {
         let alpha = pixel[3];
@@ -103,7 +103,7 @@ fn unpremultiply(data: &[u8]) -> Vec<u8> {
     rgba
 }
 
-fn reject_unsafe_svg(bytes: &[u8]) -> Result<(), MediaError> {
+pub(crate) fn reject_unsafe_svg(bytes: &[u8]) -> Result<(), MediaError> {
     let text = String::from_utf8_lossy(bytes).to_ascii_lowercase();
     for (needle, reason) in [
         ("<script", "script elements are not allowed"),
@@ -150,6 +150,22 @@ mod tests {
         let raster = rasterize_svg(svg, &request()).expect("render");
         assert_eq!((raster.width, raster.height), (100, 50));
         assert!(raster.is_consistent());
+    }
+
+    #[test]
+    fn density_rasterizes_above_the_natural_size_within_the_limits() {
+        let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12" fill="#09a"/></svg>"##;
+        let mut request = request();
+        request.set_density(3.0);
+        let raster = rasterize_svg(svg, &request).expect("render");
+        assert_eq!((raster.width, raster.height), (72, 36));
+        request.set_density(16.0);
+        let raster = rasterize_svg(svg, &request).expect("render");
+        assert_eq!((raster.width, raster.height), (200, 100), "max_width still bounds it");
+        assert_ne!(
+            request.cache_key(),
+            super::super::MediaRequest::new(MediaKind::Svg, "test.svg").cache_key()
+        );
     }
 
     #[test]

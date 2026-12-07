@@ -19,7 +19,10 @@ impl MediaRuntime {
         self.bytes += bytes;
         self.textures.insert(key.clone(), TextureEntry { texture, bytes });
         self.order.push_back(key);
-        while self.bytes > self.budget {
+        // Never evict the entry just inserted: a texture larger than the whole budget
+        // (a zoomed SVG) would otherwise be dropped at once and requested again on
+        // every frame, leaving its viewer loading forever.
+        while self.bytes > self.budget && self.order.len() > 1 {
             let Some(oldest) = self.order.pop_front() else {
                 break;
             };
