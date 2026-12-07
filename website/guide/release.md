@@ -1,8 +1,8 @@
-# Release 1.0.0-rc.13
+# Release 1.0.0-rc.14
 
 **Release date:** 2026-12-02
 
-MD View 1.0.0-rc.13 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
+MD View 1.0.0-rc.14 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
 Markdown reading view, a virtualized code editor, a workspace explorer, and a self-contained media
 renderer. Settings, session, CLI, file associations, theme IDs, and the update feed become stable
 contracts in 1.0.0.
@@ -37,7 +37,7 @@ contracts in 1.0.0.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.13)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.14)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
@@ -53,7 +53,7 @@ See [Install](/guide/install) for commands and the unsigned-build notes.
 
 The app writes documents through an atomic save path, preserves mixed line endings, and blocks
 update installation while a tab has unsaved changes. Settings, session, and media cache from the
-1.0.0-rc.13 release candidates carry over without migration.
+earlier release candidates carry over without migration.
 
 ## Full changelog
 
