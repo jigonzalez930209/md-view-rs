@@ -17,6 +17,8 @@
   and the command palette.
 - Session: files and folders opened from outside are added to the restored session instead of
   replacing it.
+- macOS: Apple Silicon only. The DMG and zip are `macOS-arm64`; Intel Macs are no longer
+  supported, and an Intel Mac on an earlier universal build is not offered the update.
 - Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
 - Updates: when the GitHub API refuses the request (rate limit, 403), the update check falls back
   to the public releases feed.

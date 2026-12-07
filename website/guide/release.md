@@ -9,7 +9,7 @@ contracts in 1.0.0.
 
 ## Highlights
 
-- **Universal macOS build.** The DMG and zip contain arm64 and x86_64 binaries.
+- **Apple Silicon macOS build.** The DMG and zip are arm64; Intel Macs are not supported.
 - **No black bands on Windows.** A restored window keeps its frame aligned and the UI in place.
 - **Resize from every edge.** All four edges and corners resize the window on Windows, Linux,
   and macOS, with a wider grab band and the resize cursor on hover.
@@ -43,7 +43,7 @@ and verify every file against `SHA256SUMS`.
 | Platform | Assets |
 |---|---|
 | Linux | `.tar.gz`, `.deb`, `.rpm`, `.AppImage`, `.flatpak` |
-| macOS | `MD-View-1.0.0-macOS-universal.dmg`, `.zip` |
+| macOS | `MD-View-1.0.0-macOS-arm64.dmg`, `.zip` |
 | Windows | `.msi`, `-setup.exe`, `.zip` |
 | Windows 7 | `MD-View-1.0.0-windows7-x86_64.zip` |
 

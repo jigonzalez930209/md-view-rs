@@ -43,8 +43,7 @@ anti-aliasing difference, record it in the snapshot options rather than changing
 
 ## macOS
 
-Run on both Apple Silicon and Intel (or a universal build on one machine and an Intel build in a
-VM):
+Run on Apple Silicon (Intel Macs are not supported):
 
 - [ ] Open a Rust file and a Markdown file with spaces and accents in the path.
 - [ ] Cmd+O, Cmd+S, Cmd+Shift+S, Cmd+N, Cmd+Q and Cmd+F behave correctly.
@@ -124,7 +123,7 @@ Run these local checks before tagging a release:
 - [ ] `desktop-file-validate packaging/linux/org.mdview.MDView.desktop` passes on a machine with the tool.
 - [ ] `appstreamcli validate packaging/linux/org.mdview.MDView.appdata.xml` passes.
 - [ ] On Windows, `build-msi.ps1` produces a per-user MSI and `.md` double-click opens the app.
-- [ ] On macOS, `build-dmg.sh` produces an ad-hoc signed universal app and `.md` opens it;
+- [ ] On macOS, `build-dmg.sh` produces an ad-hoc signed Apple Silicon app and `.md` opens it;
       confirm the Gatekeeper warning is documented in the install guide.
 - [ ] On Linux, install the deb/rpm/AppImage, double-click a `.md`, uninstall, and confirm the
       association and icons are removed.

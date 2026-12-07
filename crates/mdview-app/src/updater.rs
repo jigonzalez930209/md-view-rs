@@ -279,6 +279,9 @@ fn absolute_url(manifest_url: &str, asset_url: &str) -> String {
 /// `windows7` zip; the regular Windows packages need Windows 10.
 const WINDOWS7_BUILD: bool = cfg!(target_vendor = "win7");
 
+/// Whether this build runs on an Intel Mac, which the Apple Silicon packages do not support.
+const INTEL_MAC: bool = cfg!(all(target_os = "macos", target_arch = "x86_64"));
+
 /// Choose the best asset for this platform.
 pub fn select_asset(manifest: &UpdateManifest) -> Option<&UpdateAsset> {
     select_asset_for(manifest, WINDOWS7_BUILD)
@@ -295,7 +298,11 @@ fn select_asset_for(manifest: &UpdateManifest, windows7: bool) -> Option<&Update
         &[".msi", "windows-x86_64.zip"]
     };
     // A Windows 7 build only takes the Windows 7 package, and the others never take it.
-    let fits = |asset: &&UpdateAsset| asset.name.contains("windows7") == windows7 || !cfg!(windows);
+    // macOS packages are Apple Silicon only: an Intel Mac (an older universal build)
+    // takes no update rather than one it cannot run.
+    let fits = |asset: &&UpdateAsset| {
+        (asset.name.contains("windows7") == windows7 || !cfg!(windows)) && !(INTEL_MAC && asset.name.contains("arm64"))
+    };
     preferred
         .iter()
         .find_map(|suffix| {
