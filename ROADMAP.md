@@ -45,7 +45,7 @@
 | Delimited-file grid (dev) | DONE (Linux) | CSV, TSV, and similar files open in a spreadsheet grid that edits the document text with minimal changes (`mdview-table`), with selection, in-place editing, spreadsheet clipboard, row and column insertion and deletion, and resizable columns. Evidence: `mdview-table` unit and round-trip tests, `grid::selection` tests, `grid_view` tests, manual Xvfb edit-and-save run. |
 | 1.0.0-rc.10 | DONE (Linux; unsigned macOS/Windows RC) | Published the tenth public release candidate: [release assets](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.10). Adopts the Crisol workbench shell with exact 5 pt chrome margins and 200 pt menus, caches table/list/code layout, filters SVG-parser diagnostics, and ships AppStream metadata with reverse-DNS desktop ids in the Linux packages. Evidence: release run `46547830951`, `cargo xtask ci`, `cargo xtask package`, `cargo xtask release-check`, manual Xvfb scroll and menu runs. |
 | 1.0.0-rc.11 | PUBLISHED | Crisp text and icons at every zoom: no sub-pixel glyph binning, exact-size icon rasters, pixel-snapped textured quads, 10% zoom steps, Crisol 1.16.1. Evidence: `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo fmt --check`, regenerated render and UI snapshots. |
-| 1.0.0 | RELEASE PREP | First stable release: universal macOS build, unsigned distribution policy, channel-aware updates, and release preflight. Evidence: `cargo xtask ci`, `cargo test`, release workflow validation. |
+| 1.0.0 | RELEASE PREP | First stable release: Apple Silicon macOS build, unsigned distribution policy, channel-aware updates, and release preflight. Evidence: `cargo xtask ci`, `cargo test`, release workflow validation. |
 | 1.0.0-rc.12 | PUBLISHED | Published the twelfth public release candidate: [release assets](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.12). Windows frame without black bands, resize from every edge, Flatpak, NSIS installer, and best-effort Windows 7 zip. Evidence: release run `46760657445`, docs run `46760652854`, 14 release assets, `latest.json` version `1.0.0-rc.12`, `cargo xtask ci`. |
 | 1.0.0-rc.9 | DONE (Linux; unsigned macOS/Windows RC) | Published the ninth public release candidate: [release assets](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.9). Mermaid renders with `merman` (Mermaid's own layout and themes, as on GitHub; no overlapping fragments or states), the editor scrollbars stay visible at rest, and an idle window no longer repaints (see "No repaint while idle" in 9.7). Evidence: `mermaid_tests.rs`, `the_scrollbars_stay_visible_without_resizing_the_viewport`, `the_watcher_wakes_the_application`, `disk_poll` tests, release run `44845545377`, `cargo xtask ci`, manual Xvfb runs. |
 | 1.0.0-rc.8 | DONE (Linux; unsigned macOS/Windows RC) | Published the eighth public release candidate: [release assets](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.8). The video viewer decodes in-process with pure-Rust codecs and nothing to install (see "Pure-Rust video"): MP4/MOV/3GP, MKV/WebM, AVI, MPEG-TS/PS, and FLV with H.264, HEVC, AV1, VP8, VP9, MPEG-1/2/4, H.263, and MJPEG video and AAC, MP3, Opus, Vorbis, FLAC, AC-3, and PCM sound; the bundled FFmpeg is gone. The trailer gains a Watch chapter. Evidence: release run `44438333930`, `video` media tests, `cargo xtask ci`, manual Xvfb runs. |
@@ -871,7 +871,7 @@ Tier A types are compared against `mermaid-cli` in the test suite (oracle only) 
 | **R-MERMAID** | Native Mermaid quality falls short of expectations. | Mermaid JS has years of polish; a native renderer can differ. | H6: Tier A corpus against the reference; fix/vendor or degrade the type. |
 | **R-LATEX** | RaTeX does not cover real formulas or has layout errors. | Math is highly visible and easy to break. | H6: 100 formulas against KaTeX; source fallback; otherwise `latex-rust` or a declared subset. |
 | **R-SVG-ANIM** | The SMIL/CSS runtime is incomplete or unstable. | It is a large language with no mature crate. | H7: 15 fixtures, frames, CPU, no panics; otherwise static-first + Post-1.0. |
-| **R-PACKAGING** | Installers are not ready. | Without installable packages there is no 1.0. | H9: MSI, universal DMG, AppImage/deb/rpm/Flatpak; clean install; signing is out of scope. |
+| **R-PACKAGING** | Installers are not ready. | Without installable packages there is no 1.0. | H9: MSI, Apple Silicon DMG, AppImage/deb/rpm/Flatpak; clean install; signing is out of scope. |
 
 ### 5.2 Full matrix
 
@@ -1381,7 +1381,7 @@ The critical path is `H0 → H1 → H2 → H3 → H4 → H5 → H6 → H7 → H8
 **Deliverables**
 
 - Windows: per-user MSI with WiX v4; portable ZIP; `.ico`; upgrade/uninstall; SmartScreen warning documented. MSIX/Store is not part of 1.0: the MSI covers the requirement and avoids duplicate packaging; revisit if a Store channel appears.
-- macOS: universal `.app` (x86_64 + arm64), `.dmg`, `.icns`, ad-hoc signing, and a documented Gatekeeper warning; UTI associations. Developer ID and notarization are out of scope.
+- macOS: Apple Silicon `.app` (arm64; Intel Macs are not supported), `.dmg`, `.icns`, ad-hoc signing, and a documented Gatekeeper warning; UTI associations. Developer ID and notarization are out of scope.
 - Linux: AppImage, `.deb`, `.rpm`, Flatpak; `.desktop`, MIME XML, AppStream, hicolor icons; Flatpak manifest and permissions. GPG repository signing is out of scope; releases publish checksums.
 - Associations: `.md`/`.markdown` primary; `.txt` as opt-in “Open with”; Windows ProgID/OpenWith; macOS CFBundleDocumentTypes; Linux MIME.
 - Multi-resolution app icon; “Open with…” and drag-and-drop.
@@ -1611,7 +1611,7 @@ Rules:
 ### 8.7 Distribution and updates
 
 - [ ] MSI (and portable ZIP) on Windows; upgrade/uninstall; SmartScreen warning documented.
-- [ ] Ad-hoc signed universal DMG on macOS; Gatekeeper warning documented.
+- [ ] Ad-hoc signed Apple Silicon DMG on macOS; Gatekeeper warning documented.
 - [ ] AppImage, `.deb`, `.rpm`, and Flatpak on Linux; desktop/MIME/AppStream/icons.
 - [ ] `.md`/`.markdown` associations and opt-in `.txt` “Open with”.
 - [ ] Correct app icon in every format.
@@ -1828,7 +1828,7 @@ Detection: extension, exact filename (`Dockerfile`, `Makefile`), shebang; fallba
 
 | Area | Windows | macOS | Linux |
 |---|---|---|---|
-| Installation | MSI/ZIP, checksum, upgrade | Universal DMG, Gatekeeper warning | AppImage/deb/rpm/Flatpak |
+| Installation | MSI/ZIP, checksum, upgrade | Apple Silicon DMG, Gatekeeper warning | AppImage/deb/rpm/Flatpak |
 | Window | Integrated/native title bar, DPI | Traffic lights, full screen, Spaces | GNOME/KDE, Wayland/X11 |
 | Files | Long paths, UNC, AV locks | Finder, tags, iCloud/portals | Nautilus/Dolphin, permissions, network |
 | Associations | Double-click, Open with | LaunchServices/UTI | MIME/desktop, xdg-open |

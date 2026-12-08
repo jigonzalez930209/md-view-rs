@@ -43,7 +43,7 @@ available.
 
 ## macOS
 
-Download `MD-View-1.0.0-macOS-universal.dmg`, open it, and drag **MD View** to Applications. The first launch
+Download `MD-View-1.0.0-macOS-arm64.dmg`, open it, and drag **MD View** to Applications. The first launch
 of an unsigned build may require **Control-click → Open** or **System Settings → Privacy & Security →
 Open Anyway**.
 
