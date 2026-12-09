@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-rc.17 — 2026-12-09
+
+- Video: zero-copy 10-bit plane storage (`PlaneData::Words`) for HEVC and AV1, a fast 1:1
+  unscaled unrotated YUV-to-RGBA path, and VCL-slice-only PTS tracking for H.264/HEVC so
+  non-picture NALs (AUD/SEI) never consume presentation timestamps.
+- Audio: 5.1 surround and HE-AAC (SBR) video soundtracks now play with stereo downmixing
+  via the patched `symphonia-codec-aac` instead of playing silently.
+- Updater: on Linux, detect how MD View was installed (Flatpak, AppImage, `.deb`, `.rpm`, or
+  portable tarball) and select the matching update asset instead of always downloading
+  `.AppImage` (which failed with `"This build is not running as an AppImage."` on `.deb`,
+  `.rpm`, Flatpak, and tarball installs).
+
 ## 1.0.0-rc.16 — 2026-12-08
 
 - Video: seeking works in long Matroska/WebM files whose cue points carry relative

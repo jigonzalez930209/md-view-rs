@@ -54,8 +54,17 @@ impl AudioPlayer {
     /// Start the soundtrack of `path` at `from` seconds on the default output device.
     /// Returns `None` when there is no device or no playable soundtrack; the video still plays.
     pub(super) fn start(path: &Path, from: f64) -> Option<Self> {
-        let device = cpal::default_host().default_output_device()?;
-        let supported = device.default_output_config().ok()?;
+        let Some(device) = cpal::default_host().default_output_device() else {
+            log::warn!("video audio: no default output device");
+            return None;
+        };
+        let supported = match device.default_output_config() {
+            Ok(config) => config,
+            Err(error) => {
+                log::warn!("video audio: default output config: {error}");
+                return None;
+            }
+        };
         let format = supported.sample_format();
         let config: StreamConfig = supported.config();
         let reader = match AudioReader::open(path, from, config.sample_rate, config.channels) {
@@ -78,7 +87,14 @@ impl AudioPlayer {
             SampleFormat::U8 => build::<u8>(&device, config, &queue),
             _ => None,
         };
-        let stream = stream.filter(|stream| stream.play().is_ok())?;
+        let Some(stream) = stream else {
+            log::warn!("video audio: could not build output stream for {format:?}");
+            return None;
+        };
+        if let Err(error) = stream.play() {
+            log::warn!("video audio: could not start output stream: {error}");
+            return None;
+        }
         let decoder = {
             let (queue, stop) = (Arc::clone(&queue), Arc::clone(&stop));
             let mut reader = reader;

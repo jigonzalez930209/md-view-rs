@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "1.0.0-rc.16"
+version = "1.0.0-rc.17"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -118,6 +118,9 @@ dirs-sys = { path = "vendor/dirs-sys" }
 # Upstream 0.8.1 resolves CueRelativePosition from the first cluster in the file instead of
 # the cue's cluster, which breaks every seek in files whose cues carry relative positions.
 matroska-demuxer = { path = "vendor/matroska-demuxer" }
+# Upstream 0.6.1 rejects multi-channel (>2ch) and HE-AAC (SBR) in AacDecoder::try_new
+# even though decode_ga already decodes SCE/CPE/LFE and skips SBR ID_FIL payloads.
+symphonia-codec-aac = { path = "vendor/symphonia-codec-aac" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }

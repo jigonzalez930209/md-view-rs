@@ -28,7 +28,10 @@ pub(super) struct AudioDecoder {
 
 enum Kind {
     /// A Symphonia decoder for whole packets (AAC, Vorbis, FLAC).
-    Symphonia(Box<dyn Symphonia>),
+    Symphonia {
+        decoder: Box<dyn Symphonia>,
+        is_aac: bool,
+    },
     /// MPEG audio, re-framed; the decoder is made for the layer of the first frame.
     Mpa(Option<(u8, Box<dyn Symphonia>)>),
     /// AAC in ADTS frames: the decoder is made from the first frame header.
@@ -68,10 +71,19 @@ impl AudioDecoder {
     pub(super) fn new(info: &TrackInfo) -> Result<Option<Self>, MediaError> {
         let kind = match &info.codec {
             Codec::Aac(config) if config.is_empty() => Kind::Adts(None),
-            Codec::Aac(config) => Kind::Symphonia(symphonia(CODEC_ID_AAC, config)?),
+            Codec::Aac(config) => Kind::Symphonia {
+                decoder: symphonia(CODEC_ID_AAC, config)?,
+                is_aac: true,
+            },
             Codec::MpegAudio => Kind::Mpa(None),
-            Codec::Vorbis(headers) => Kind::Symphonia(symphonia(CODEC_ID_VORBIS, headers)?),
-            Codec::Flac(info) => Kind::Symphonia(symphonia(CODEC_ID_FLAC, info)?),
+            Codec::Vorbis(headers) => Kind::Symphonia {
+                decoder: symphonia(CODEC_ID_VORBIS, headers)?,
+                is_aac: false,
+            },
+            Codec::Flac(info) => Kind::Symphonia {
+                decoder: symphonia(CODEC_ID_FLAC, info)?,
+                is_aac: false,
+            },
             Codec::Opus { .. } => {
                 let channels = info.channels.clamp(1, 2);
                 let decoder = opus_decoder::OpusDecoder::new(48_000, channels)
@@ -106,7 +118,16 @@ impl AudioDecoder {
             (_, None) => {}
         };
         match &mut self.kind {
-            Kind::Symphonia(decoder) => add(run(decoder.as_mut(), data, at)),
+            Kind::Symphonia { decoder, is_aac } => {
+                let mut decoded = run(decoder.as_mut(), data, at);
+                if *is_aac
+                    && let Some(ref mut out) = decoded
+                    && out.channels == 6
+                {
+                    reorder_aac_51(&mut out.samples);
+                }
+                add(decoded);
+            }
             Kind::Mpa(decoder) => {
                 for frame in frames(&mut self.pending, &data, mpa_frame_length) {
                     let layer = 4 - ((frame[1] >> 1) & 3);
@@ -177,6 +198,19 @@ fn run(decoder: &mut dyn Symphonia, data: Vec<u8>, at: f64) -> Option<Decoded> {
             log::debug!("Audio packet at {at:.3}: {error}");
             None
         }
+    }
+}
+
+/// Reorder 6-channel AAC (`[C, FL, FR, Ls, Rs, LFE]`) to SMPTE (`[FL, FR, C, LFE, Ls, Rs]`).
+fn reorder_aac_51(samples: &mut [f32]) {
+    for frame in samples.chunks_exact_mut(6) {
+        let [c, fl, fr, ls, rs, lfe] = [frame[0], frame[1], frame[2], frame[3], frame[4], frame[5]];
+        frame[0] = fl;
+        frame[1] = fr;
+        frame[2] = c;
+        frame[3] = lfe;
+        frame[4] = ls;
+        frame[5] = rs;
     }
 }
 

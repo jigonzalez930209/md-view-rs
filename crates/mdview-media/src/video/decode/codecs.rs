@@ -3,7 +3,7 @@
 
 use oximedia_codec::traits::{DecoderConfig, VideoDecoder as _};
 
-use super::{Picture, Plane, threads};
+use super::{Picture, Plane, PlaneData, threads};
 use crate::MediaError;
 use crate::video::track::Codec;
 
@@ -113,6 +113,39 @@ impl Inner {
     /// [`Timing::Sequential`](super::Timing::Sequential)).
     pub(super) fn holds_one_anchor(&self) -> bool {
         matches!(self, Self::Mpeg12(_) | Self::Mpeg4(_))
+    }
+
+    /// Whether `data` carries at least one VCL slice NAL (so it can yield a picture).
+    pub(super) fn has_picture_nal(&self, data: &[u8]) -> bool {
+        match self {
+            Self::H264 { length_size, .. } => {
+                use rust_h264::nal::NalUnitType;
+                let nals = if *length_size == 0 {
+                    rust_h264::nal::parse_annex_b(data)
+                } else {
+                    rust_h264::nal::parse_avcc(data, *length_size)
+                };
+                nals.iter().any(|nal| {
+                    matches!(
+                        nal.nal_unit_type,
+                        NalUnitType::Slice
+                            | NalUnitType::SliceDataA
+                            | NalUnitType::SliceDataB
+                            | NalUnitType::SliceDataC
+                            | NalUnitType::SliceIdr
+                    )
+                })
+            }
+            Self::Hevc { length_size, .. } => {
+                let nals = if *length_size == 0 {
+                    rust_h265::parse_annex_b(data)
+                } else {
+                    rust_h265::parse_hvcc(data, *length_size)
+                };
+                nals.iter().any(|nal| nal.nal_unit_type.is_vcl())
+            }
+            _ => true,
+        }
     }
 
     /// Decode one packet; `None` stands for a picture that cannot be shown (a hidden frame,
@@ -236,15 +269,15 @@ fn tight(width: u32, height: u32, chroma_shift: (u32, u32), planes: [Vec<u8>; 3]
         height,
         planes: [
             Plane {
-                data: y,
+                data: PlaneData::Bytes(y),
                 stride: width as usize,
             },
             Plane {
-                data: u,
+                data: PlaneData::Bytes(u),
                 stride: chroma_width,
             },
             Plane {
-                data: v,
+                data: PlaneData::Bytes(v),
                 stride: chroma_width,
             },
         ],
@@ -263,14 +296,6 @@ fn seconds(micros: i64) -> f64 {
 fn timed(mut picture: Picture, micros: i64) -> Picture {
     picture.pts = seconds(micros);
     picture
-}
-
-fn wide_bytes(samples: &[u16]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(samples.len() * 2);
-    for &sample in samples {
-        out.extend_from_slice(&sample.to_le_bytes());
-    }
-    out
 }
 
 fn from_h264(frame: rust_h264::decoder::Frame) -> Option<Picture> {
@@ -296,23 +321,28 @@ fn from_h265(frame: rust_h265::Frame) -> Option<Picture> {
         3 => (0, 0),
         _ => return None,
     };
-    let bytes = |data: rust_h265::PixelData| match data {
-        rust_h265::PixelData::U8(samples) => samples,
-        rust_h265::PixelData::U16(samples) => wide_bytes(&samples),
-    };
-    let wide = if frame.bit_depth > 8 { 2 } else { 1 };
     let (width, height, bit_depth) = (frame.width, frame.height, frame.bit_depth);
-    let mut picture = tight(
+    let chroma_width = width.div_ceil(1 << chroma_shift.0) as usize;
+    let to_plane = |data: rust_h265::PixelData, stride: usize| Plane {
+        data: match data {
+            rust_h265::PixelData::U8(samples) => PlaneData::Bytes(samples),
+            rust_h265::PixelData::U16(samples) => PlaneData::Words(samples),
+        },
+        stride,
+    };
+    Some(Picture {
         width,
         height,
+        planes: [
+            to_plane(frame.y, width as usize),
+            to_plane(frame.u, chroma_width),
+            to_plane(frame.v, chroma_width),
+        ],
         chroma_shift,
-        [bytes(frame.y), bytes(frame.u), bytes(frame.v)],
-    );
-    for plane in &mut picture.planes {
-        plane.stride *= wide;
-    }
-    picture.bit_depth = bit_depth;
-    Some(picture)
+        bit_depth,
+        full_range: false,
+        pts: 0.0,
+    })
 }
 
 fn from_av1(picture: filmcraft_av1::Picture) -> Option<Picture> {
@@ -325,23 +355,22 @@ fn from_av1(picture: filmcraft_av1::Picture) -> Option<Picture> {
             // No chroma: mid-grey at the subsampled size.
             let height = picture.plane_height(index) as usize;
             let middle = 1u16 << (picture.bit_depth - 1);
-            let grey = vec![middle; width * height];
             return Plane {
                 data: if wide {
-                    wide_bytes(&grey)
+                    PlaneData::Words(vec![middle; width * height])
                 } else {
-                    grey.iter().map(|&v| v as u8).collect()
+                    PlaneData::Bytes(vec![middle as u8; width * height])
                 },
-                stride: width * if wide { 2 } else { 1 },
+                stride: width,
             };
         }
         Plane {
             data: if wide {
-                wide_bytes(samples)
+                PlaneData::Words(samples.to_vec())
             } else {
-                samples.iter().map(|&v| v as u8).collect()
+                PlaneData::Bytes(samples.iter().map(|&v| v as u8).collect())
             },
-            stride: width * if wide { 2 } else { 1 },
+            stride: width,
         }
     };
     Some(Picture {
@@ -452,7 +481,7 @@ fn drain_vp9(decoder: &mut oximedia_codec::vp9::Vp9Decoder) -> Vec<Option<Pictur
             }
         };
         let mut planes = frame.planes.into_iter().map(|plane| Plane {
-            data: plane.data,
+            data: PlaneData::Bytes(plane.data),
             stride: plane.stride,
         });
         let (Some(y), Some(u), Some(v)) = (planes.next(), planes.next(), planes.next()) else {
@@ -486,5 +515,16 @@ mod tests {
         assert_eq!(length_size, 4);
         assert_eq!(nals, vec![&[0x40, 0x01][..], &[0x42][..]]);
         assert!(hvcc_nals(&record[..25]).is_none(), "truncated");
+    }
+
+    #[test]
+    fn non_vcl_packets_report_no_picture_nal() {
+        let (h264, _) = Inner::new(&Codec::H264(Vec::new())).expect("h264");
+        assert!(!h264.has_picture_nal(&[0, 0, 0, 1, 0x09, 0xF0])); // AUD
+        assert!(h264.has_picture_nal(&[0, 0, 0, 1, 0x65, 0x88])); // IDR slice
+
+        let (hevc, _) = Inner::new(&Codec::Hevc(Vec::new())).expect("hevc");
+        assert!(!hevc.has_picture_nal(&[0, 0, 0, 1, 0x4E, 0x01, 0x00])); // PREFIX_SEI (39 << 1)
+        assert!(hevc.has_picture_nal(&[0, 0, 0, 1, 0x26, 0x01, 0x00])); // IDR_W_RADL (19 << 1)
     }
 }

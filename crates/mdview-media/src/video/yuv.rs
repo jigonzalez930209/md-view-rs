@@ -9,7 +9,7 @@
 
 use rayon::prelude::*;
 
-use super::decode::Picture;
+use super::decode::{Picture, Plane, PlaneData};
 
 /// Two neighbouring source samples and the weight of the second, out of 256.
 #[derive(Clone, Copy)]
@@ -105,17 +105,21 @@ pub(crate) fn to_rgba(picture: &Picture, size: (u32, u32), rotation: u32) -> Vec
     let mut rgba = vec![0u8; width * height * 4];
     let threads = rayon::current_num_threads().clamp(1, 8);
     let rows_per_chunk = height.div_ceil(threads).max(1);
-    let fast_unrotated = rotation == 0;
+    let unrotated = rotation == 0;
+    let one_to_one = unrotated && width == picture.width as usize && height == picture.height as usize;
     rgba.par_chunks_mut(rows_per_chunk * width * 4)
         .enumerate()
         .for_each(|(chunk, rows)| {
             for (index, row) in rows.chunks_exact_mut(width * 4).enumerate() {
                 let y = chunk * rows_per_chunk + index;
-                match (fast_unrotated, job.depth_shift == 0) {
-                    (true, true) => job.row_unrotated::<false>(y, row),
-                    (true, false) => job.row_unrotated::<true>(y, row),
-                    (false, true) => job.row::<false>(y, row),
-                    (false, false) => job.row::<true>(y, row),
+                if one_to_one {
+                    job.row_unrotated_1to1(y, row);
+                } else if unrotated {
+                    job.row_unrotated(y, row);
+                } else if job.depth_shift == 0 {
+                    job.row::<false>(y, row);
+                } else {
+                    job.row::<true>(y, row);
                 }
             }
         });
@@ -134,9 +138,39 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
-    /// Fast path for unrotated frames: pre-slices the two luma and chroma source rows once per
-    /// output row so the inner pixel loop uses direct slice indexing without `.get()` checks.
-    fn row_unrotated<const WIDE: bool>(&self, y: usize, row: &mut [u8]) {
+    /// Fast path for 1:1 unscaled, unrotated frames: direct sample lookup with no taps.
+    fn row_unrotated_1to1(&self, y: usize, row: &mut [u8]) {
+        let width = self.across.luma.len();
+        let (shift_x, shift_y) = self.picture.chroma_shift;
+        let chroma_y = y >> shift_y;
+        let chroma_need = ((width.saturating_sub(1)) >> shift_x) + 1;
+        let wide_bytes = self.depth_shift > 0;
+        let (Some(y_row), Some(u_row), Some(v_row)) = (
+            plane_row(&self.picture.planes[0], y, width, wide_bytes),
+            plane_row(&self.picture.planes[1], chroma_y, chroma_need, wide_bytes),
+            plane_row(&self.picture.planes[2], chroma_y, chroma_need, wide_bytes),
+        ) else {
+            self.row_unrotated(y, row);
+            return;
+        };
+        let [r_v, g_u, g_v, b_u] = self.matrix;
+        let (luma_offset, luma_gain) = self.luma;
+        let shift = self.depth_shift;
+        for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
+            let cx = x >> shift_x;
+            let c = luma_gain * (y_row.at(x, shift, wide_bytes) - luma_offset);
+            let d = u_row.at(cx, shift, wide_bytes) - 128;
+            let e = v_row.at(cx, shift, wide_bytes) - 128;
+            pixel[0] = clamp((c + r_v * e + 128) >> 8);
+            pixel[1] = clamp((c + g_u * d + g_v * e + 128) >> 8);
+            pixel[2] = clamp((c + b_u * d + 128) >> 8);
+            pixel[3] = 255;
+        }
+    }
+
+    /// Fast path for unrotated scaled frames: pre-slices the two luma and chroma source rows
+    /// once per output row so the inner pixel loop uses direct slice indexing.
+    fn row_unrotated(&self, y: usize, row: &mut [u8]) {
         let fixed_luma = self.down.luma[y];
         let fixed_chroma = self.down.chroma[y];
         let (Some(max_luma_x), Some(max_chroma_x)) = (
@@ -145,27 +179,25 @@ impl Job<'_> {
         ) else {
             return;
         };
-        let bytes_per_sample = if WIDE { 2 } else { 1 };
-        let luma_need = (max_luma_x + 1) * bytes_per_sample;
-        let chroma_need = (max_chroma_x + 1) * bytes_per_sample;
+        let luma_need = max_luma_x + 1;
+        let chroma_need = max_chroma_x + 1;
+        let wide_bytes = self.depth_shift > 0;
         let plane_y = &self.picture.planes[0];
         let plane_u = &self.picture.planes[1];
         let plane_v = &self.picture.planes[2];
-        let y0_off = fixed_luma.first as usize * plane_y.stride;
-        let y1_off = fixed_luma.second as usize * plane_y.stride;
-        let u0_off = fixed_chroma.first as usize * plane_u.stride;
-        let u1_off = fixed_chroma.second as usize * plane_u.stride;
-        let v0_off = fixed_chroma.first as usize * plane_v.stride;
-        let v1_off = fixed_chroma.second as usize * plane_v.stride;
         let (Some(y0_row), Some(y1_row), Some(u0_row), Some(u1_row), Some(v0_row), Some(v1_row)) = (
-            plane_y.data.get(y0_off..y0_off + luma_need),
-            plane_y.data.get(y1_off..y1_off + luma_need),
-            plane_u.data.get(u0_off..u0_off + chroma_need),
-            plane_u.data.get(u1_off..u1_off + chroma_need),
-            plane_v.data.get(v0_off..v0_off + chroma_need),
-            plane_v.data.get(v1_off..v1_off + chroma_need),
+            plane_row(plane_y, fixed_luma.first as usize, luma_need, wide_bytes),
+            plane_row(plane_y, fixed_luma.second as usize, luma_need, wide_bytes),
+            plane_row(plane_u, fixed_chroma.first as usize, chroma_need, wide_bytes),
+            plane_row(plane_u, fixed_chroma.second as usize, chroma_need, wide_bytes),
+            plane_row(plane_v, fixed_chroma.first as usize, chroma_need, wide_bytes),
+            plane_row(plane_v, fixed_chroma.second as usize, chroma_need, wide_bytes),
         ) else {
-            self.row::<WIDE>(y, row);
+            if wide_bytes {
+                self.row::<true>(y, row);
+            } else {
+                self.row::<false>(y, row);
+            }
             return;
         };
         let [r_v, g_u, g_v, b_u] = self.matrix;
@@ -176,9 +208,9 @@ impl Job<'_> {
         for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
             let lx = self.across.luma[x];
             let cx = self.across.chroma[x];
-            let y_val = bilinear::<WIDE>(y0_row, y1_row, lx, ly_w, shift);
-            let u_val = bilinear::<WIDE>(u0_row, u1_row, cx, cy_w, shift);
-            let v_val = bilinear::<WIDE>(v0_row, v1_row, cx, cy_w, shift);
+            let y_val = bilinear_rows(&y0_row, &y1_row, lx, ly_w, shift, wide_bytes);
+            let u_val = bilinear_rows(&u0_row, &u1_row, cx, cy_w, shift, wide_bytes);
+            let v_val = bilinear_rows(&v0_row, &v1_row, cx, cy_w, shift, wide_bytes);
             let c = luma_gain * (y_val - luma_offset);
             let d = u_val - 128;
             let e = v_val - 128;
@@ -215,13 +247,17 @@ impl Job<'_> {
         let plane = &self.picture.planes[index];
         let at = |x: u32, y: u32| -> u32 {
             let offset = y as usize * plane.stride;
-            if WIDE {
-                let offset = offset + x as usize * 2;
-                plane.data.get(offset..offset + 2).map_or(0, |bytes| {
-                    u32::from(u16::from_le_bytes([bytes[0], bytes[1]])) >> self.depth_shift
-                })
-            } else {
-                plane.data.get(offset + x as usize).copied().map_or(0, u32::from)
+            match &plane.data {
+                PlaneData::Words(words) => {
+                    words.get(offset + x as usize).copied().map_or(0, u32::from) >> self.depth_shift
+                }
+                PlaneData::Bytes(bytes) if WIDE => {
+                    let offset = offset + x as usize * 2;
+                    bytes.get(offset..offset + 2).map_or(0, |pair| {
+                        u32::from(u16::from_le_bytes([pair[0], pair[1]])) >> self.depth_shift
+                    })
+                }
+                PlaneData::Bytes(bytes) => bytes.get(offset + x as usize).copied().map_or(0, u32::from),
             }
         };
         let blend = |a: u32, b: u32, weight: u32| a * (256 - weight) + b * weight;
@@ -239,20 +275,58 @@ impl Job<'_> {
     }
 }
 
-#[inline]
-fn bilinear<const WIDE: bool>(row0: &[u8], row1: &[u8], col: Tap, line_weight: u32, shift: u32) -> i32 {
-    let read = |row: &[u8], x: u32| -> u32 {
-        if WIDE {
-            let i = x as usize * 2;
-            u32::from(u16::from_le_bytes([row[i], row[i + 1]])) >> shift
-        } else {
-            u32::from(row[x as usize])
+enum RowSlice<'a> {
+    Bytes(&'a [u8]),
+    Words(&'a [u16]),
+}
+
+impl RowSlice<'_> {
+    #[inline]
+    fn at(&self, x: usize, shift: u32, wide_bytes: bool) -> i32 {
+        match self {
+            Self::Words(words) => i32::from(words[x] >> shift),
+            Self::Bytes(bytes) if wide_bytes => {
+                let i = x * 2;
+                i32::from(u16::from_le_bytes([bytes[i], bytes[i + 1]]) >> shift)
+            }
+            Self::Bytes(bytes) => i32::from(bytes[x]),
         }
-    };
-    let blend = |a: u32, b: u32, weight: u32| a * (256 - weight) + b * weight;
-    let top = blend(read(row0, col.first), read(row0, col.second), col.weight);
-    let bottom = blend(read(row1, col.first), read(row1, col.second), col.weight);
-    ((blend(top, bottom, line_weight) + (1 << 15)) >> 16) as i32
+    }
+}
+
+fn plane_row(plane: &Plane, row_idx: usize, need_samples: usize, wide_bytes: bool) -> Option<RowSlice<'_>> {
+    let offset = row_idx * plane.stride;
+    match &plane.data {
+        PlaneData::Words(words) => words.get(offset..offset + need_samples).map(RowSlice::Words),
+        PlaneData::Bytes(bytes) => {
+            let need_bytes = need_samples * if wide_bytes { 2 } else { 1 };
+            bytes.get(offset..offset + need_bytes).map(RowSlice::Bytes)
+        }
+    }
+}
+
+#[inline]
+fn bilinear_rows(
+    row0: &RowSlice<'_>,
+    row1: &RowSlice<'_>,
+    col: Tap,
+    line_weight: u32,
+    shift: u32,
+    wide_bytes: bool,
+) -> i32 {
+    let blend = |a: i32, b: i32, weight: i32| a * (256 - weight) + b * weight;
+    let cw = col.weight as i32;
+    let top = blend(
+        row0.at(col.first as usize, shift, wide_bytes),
+        row0.at(col.second as usize, shift, wide_bytes),
+        cw,
+    );
+    let bottom = blend(
+        row1.at(col.first as usize, shift, wide_bytes),
+        row1.at(col.second as usize, shift, wide_bytes),
+        cw,
+    );
+    (blend(top, bottom, line_weight as i32) + (1 << 15)) >> 16
 }
 
 fn clamp(value: i32) -> u8 {
@@ -261,7 +335,7 @@ fn clamp(value: i32) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use super::super::decode::Plane;
+    use super::super::decode::{Plane, PlaneData};
     use super::*;
 
     /// A 4×2 4:2:0 picture whose left half is limited-range white and right half black.
@@ -271,13 +345,16 @@ mod tests {
             width: 4,
             height: 2,
             planes: [
-                Plane { data: luma, stride: 4 },
                 Plane {
-                    data: vec![128, 128],
+                    data: PlaneData::Bytes(luma),
+                    stride: 4,
+                },
+                Plane {
+                    data: PlaneData::Bytes(vec![128, 128]),
                     stride: 2,
                 },
                 Plane {
-                    data: vec![128, 128],
+                    data: PlaneData::Bytes(vec![128, 128]),
                     stride: 2,
                 },
             ],
@@ -310,9 +387,9 @@ mod tests {
     fn pure_red_survives_conversion() {
         let mut picture = split_picture();
         // BT.601 limited-range red: Y 81, U 90, V 240.
-        picture.planes[0].data = vec![81; 8];
-        picture.planes[1].data = vec![90; 2];
-        picture.planes[2].data = vec![240; 2];
+        picture.planes[0].data = PlaneData::Bytes(vec![81; 8]);
+        picture.planes[1].data = PlaneData::Bytes(vec![90; 2]);
+        picture.planes[2].data = PlaneData::Bytes(vec![240; 2]);
         let rgba = to_rgba(&picture, (4, 2), 0);
         assert!(rgba[0] > 250 && rgba[1] < 5 && rgba[2] < 5, "{:?}", &rgba[..4]);
     }
@@ -321,11 +398,11 @@ mod tests {
     fn full_range_samples_keep_their_levels() {
         let mut picture = split_picture();
         picture.full_range = true;
-        picture.planes[0].data = vec![255, 255, 0, 0, 255, 255, 0, 0];
+        picture.planes[0].data = PlaneData::Bytes(vec![255, 255, 0, 0, 255, 255, 0, 0]);
         let rgba = to_rgba(&picture, (4, 2), 0);
         assert_eq!(&rgba[..4], &[255, 255, 255, 255], "white");
         assert_eq!(&rgba[12..16], &[0, 0, 0, 255], "black");
-        picture.planes[0].data = vec![128; 8];
+        picture.planes[0].data = PlaneData::Bytes(vec![128; 8]);
         assert_eq!(to_rgba(&picture, (4, 2), 0)[0], 128, "mid grey stays mid grey");
     }
 
@@ -334,19 +411,41 @@ mod tests {
         let mut picture = split_picture();
         let wide = |values: &[u16]| values.iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<u8>>();
         picture.planes[0] = Plane {
-            data: wide(&[940; 8]),
+            data: PlaneData::Bytes(wide(&[940; 8])),
             stride: 8,
         };
         picture.planes[1] = Plane {
-            data: wide(&[512; 2]),
+            data: PlaneData::Bytes(wide(&[512; 2])),
             stride: 4,
         };
         picture.planes[2] = Plane {
-            data: wide(&[512; 2]),
+            data: PlaneData::Bytes(wide(&[512; 2])),
             stride: 4,
         };
         picture.bit_depth = 10;
         let rgba = to_rgba(&picture, (4, 2), 0);
         assert_eq!(&rgba[..4], &[255, 255, 255, 255], "10-bit white");
+    }
+
+    #[test]
+    fn native_ten_bit_words_scale_to_eight_bits() {
+        let mut picture = split_picture();
+        picture.planes[0] = Plane {
+            data: PlaneData::Words(vec![940; 8]),
+            stride: 4,
+        };
+        picture.planes[1] = Plane {
+            data: PlaneData::Words(vec![512; 2]),
+            stride: 2,
+        };
+        picture.planes[2] = Plane {
+            data: PlaneData::Words(vec![512; 2]),
+            stride: 2,
+        };
+        picture.bit_depth = 10;
+        let rgba = to_rgba(&picture, (4, 2), 0);
+        assert_eq!(&rgba[..4], &[255, 255, 255, 255], "native 10-bit white");
+        let downscaled = to_rgba(&picture, (2, 1), 0);
+        assert_eq!(&downscaled[..4], &[255, 255, 255, 255], "scaled native 10-bit white");
     }
 }

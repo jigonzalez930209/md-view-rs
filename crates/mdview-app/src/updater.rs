@@ -282,14 +282,24 @@ const WINDOWS7_BUILD: bool = cfg!(target_vendor = "win7");
 /// Whether this build runs on an Intel Mac, which the Apple Silicon packages do not support.
 const INTEL_MAC: bool = cfg!(all(target_os = "macos", target_arch = "x86_64"));
 
-/// Choose the best asset for this platform.
+/// Choose the best asset for this platform and installation method.
 pub fn select_asset(manifest: &UpdateManifest) -> Option<&UpdateAsset> {
-    select_asset_for(manifest, WINDOWS7_BUILD)
+    select_asset_for(manifest, WINDOWS7_BUILD, crate::install::detect_linux_install())
 }
 
-fn select_asset_for(manifest: &UpdateManifest, windows7: bool) -> Option<&UpdateAsset> {
+fn select_asset_for(
+    manifest: &UpdateManifest,
+    windows7: bool,
+    linux: crate::install::LinuxInstall,
+) -> Option<&UpdateAsset> {
     let preferred: &[&str] = if cfg!(target_os = "linux") {
-        &[".AppImage", ".deb", ".rpm", ".tar.gz"]
+        match linux {
+            crate::install::LinuxInstall::Flatpak => &[".flatpak", ".tar.gz"],
+            crate::install::LinuxInstall::AppImage => &[".AppImage", ".tar.gz"],
+            crate::install::LinuxInstall::Debian => &[".deb", ".tar.gz"],
+            crate::install::LinuxInstall::Rpm => &[".rpm", ".tar.gz"],
+            crate::install::LinuxInstall::Portable => &[".tar.gz"],
+        }
     } else if cfg!(target_os = "macos") {
         &[".dmg", ".tar.gz"]
     } else if windows7 {
@@ -427,6 +437,44 @@ mod tests {
         server.join().expect("server");
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_builds_pick_their_installed_package_format() {
+        let manifest = parse_manifest(
+            r#"{"version": "2.0.0", "assets": [
+                {"name": "MD-View-2.0.0-x86_64.AppImage", "url": "a", "sha256": "", "size": 1},
+                {"name": "mdview_2.0.0_amd64.deb", "url": "b", "sha256": "", "size": 1},
+                {"name": "mdview-2.0.0-1.x86_64.rpm", "url": "c", "sha256": "", "size": 1},
+                {"name": "MD-View-2.0.0-linux-x86_64.flatpak", "url": "d", "sha256": "", "size": 1},
+                {"name": "mdview-2.0.0-linux-x86_64.tar.gz", "url": "e", "sha256": "", "size": 1}
+            ]}"#,
+        );
+        assert!(manifest.is_ok(), "manifest should parse");
+        if let Ok(manifest) = manifest {
+            let pick = |linux| select_asset_for(&manifest, false, linux).map(|asset| asset.name.as_str());
+            assert_eq!(
+                pick(crate::install::LinuxInstall::Debian),
+                Some("mdview_2.0.0_amd64.deb")
+            );
+            assert_eq!(
+                pick(crate::install::LinuxInstall::Rpm),
+                Some("mdview-2.0.0-1.x86_64.rpm")
+            );
+            assert_eq!(
+                pick(crate::install::LinuxInstall::AppImage),
+                Some("MD-View-2.0.0-x86_64.AppImage")
+            );
+            assert_eq!(
+                pick(crate::install::LinuxInstall::Flatpak),
+                Some("MD-View-2.0.0-linux-x86_64.flatpak")
+            );
+            assert_eq!(
+                pick(crate::install::LinuxInstall::Portable),
+                Some("mdview-2.0.0-linux-x86_64.tar.gz")
+            );
+        }
+    }
+
     #[cfg(windows)]
     #[test]
     fn windows7_and_windows10_builds_pick_their_own_package() {
@@ -437,7 +485,10 @@ mod tests {
             ]}"#,
         )
         .expect("manifest");
-        let name = |windows7| select_asset_for(&manifest, windows7).map(|asset| asset.name.as_str());
+        let name = |windows7| {
+            select_asset_for(&manifest, windows7, crate::install::LinuxInstall::Portable)
+                .map(|asset| asset.name.as_str())
+        };
         assert_eq!(name(false), Some("MD-View-2.0.0-windows-x86_64.msi"));
         assert_eq!(name(true), Some("MD-View-2.0.0-windows7-x86_64.zip"));
     }

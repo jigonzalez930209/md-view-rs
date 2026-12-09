@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Run on an Apple Silicon Mac with the release binary built for aarch64-apple-darwin.
-VERSION="${VERSION:-1.0.0-rc.16}"
+VERSION="${VERSION:-1.0.0-rc.17}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/dist/MD View.app"
 rm -rf "$APP"

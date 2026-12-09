@@ -14,9 +14,17 @@ use std::collections::BinaryHeap;
 use super::track::{Codec, Packet};
 use crate::MediaError;
 
-/// One plane of samples, 8-bit, or 16-bit little-endian when the picture is deeper.
+/// Sample storage for one plane: 8-bit bytes (or LE 16-bit bytes), or native 16-bit words.
+pub(crate) enum PlaneData {
+    /// 8-bit samples, or 16-bit little-endian bytes when `bit_depth > 8`.
+    Bytes(Vec<u8>),
+    /// Native 16-bit samples (10/12-bit HEVC and AV1, zero-copy).
+    Words(Vec<u16>),
+}
+
+/// One plane of samples; `stride` is in bytes for `Bytes` and in `u16` elements for `Words`.
 pub(crate) struct Plane {
-    pub data: Vec<u8>,
+    pub data: PlaneData,
     pub stride: usize,
 }
 
@@ -125,7 +133,7 @@ impl VideoDecoder {
         if self.key.is_some() {
             self.fed += 1;
         }
-        if self.timing == Timing::Heap {
+        if self.timing == Timing::Heap && self.inner.has_picture_nal(&packet.data) {
             self.pending.push(Reverse(Time(packet.pts)));
         }
         let pictures = if self.prefix.is_empty() {
@@ -210,7 +218,7 @@ mod tests {
 
     fn picture() -> Option<Picture> {
         let plane = || Plane {
-            data: vec![0],
+            data: PlaneData::Bytes(vec![0]),
             stride: 1,
         };
         Some(Picture {

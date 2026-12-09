@@ -5,6 +5,70 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// How the running Linux build was installed, so updates pick the matching package.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinuxInstall {
+    /// Flatpak sandbox.
+    Flatpak,
+    /// Running from an AppImage (`APPIMAGE` is set).
+    AppImage,
+    /// Installed via a Debian package (`dpkg -S` owns the executable).
+    Debian,
+    /// Installed via an RPM package (`rpm -qf` owns the executable).
+    Rpm,
+    /// Standalone/portable binary or tarball.
+    Portable,
+}
+
+/// Detect how the running Linux executable was installed.
+pub fn detect_linux_install() -> LinuxInstall {
+    static DETECTED: std::sync::OnceLock<LinuxInstall> = std::sync::OnceLock::new();
+    *DETECTED.get_or_init(|| {
+        detect_linux_install_with(
+            flatpak_active(),
+            std::env::var_os("APPIMAGE").is_some(),
+            std::env::current_exe().ok().as_deref(),
+            |exe| owned_by_package("dpkg", "-S", exe),
+            |exe| owned_by_package("rpm", "-qf", exe),
+        )
+    })
+}
+
+fn detect_linux_install_with(
+    flatpak: bool,
+    appimage: bool,
+    exe: Option<&Path>,
+    is_deb: impl FnOnce(&Path) -> bool,
+    is_rpm: impl FnOnce(&Path) -> bool,
+) -> LinuxInstall {
+    if flatpak {
+        return LinuxInstall::Flatpak;
+    }
+    if appimage {
+        return LinuxInstall::AppImage;
+    }
+    if let Some(exe) = exe {
+        if is_deb(exe) {
+            return LinuxInstall::Debian;
+        }
+        if is_rpm(exe) {
+            return LinuxInstall::Rpm;
+        }
+    }
+    LinuxInstall::Portable
+}
+
+fn owned_by_package(tool: &str, flag: &str, exe: &Path) -> bool {
+    if which(tool).is_none() {
+        return false;
+    }
+    Command::new(tool)
+        .arg(flag)
+        .arg(exe)
+        .output()
+        .is_ok_and(|output| output.status.success())
+}
+
 /// What kind of installer a downloaded asset uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstallKind {
@@ -50,6 +114,44 @@ pub struct InstallOutcome {
 
 /// Inspect an asset and choose an installation path.
 pub fn plan_for(path: &Path, flatpak: bool) -> InstallPlan {
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let display = path.display().to_string();
+    if extension == "flatpak" {
+        if flatpak && which("flatpak-spawn").is_some() {
+            return InstallPlan {
+                kind: InstallKind::Flatpak,
+                program: Some("flatpak-spawn".to_owned()),
+                args: vec![
+                    "--host".to_owned(),
+                    "flatpak".to_owned(),
+                    "install".to_owned(),
+                    "--user".to_owned(),
+                    "--or-update".to_owned(),
+                    "-y".to_owned(),
+                    display,
+                ],
+                restart: true,
+                description: "Update the Flatpak installation".to_owned(),
+            };
+        }
+        return InstallPlan {
+            kind: InstallKind::Flatpak,
+            program: Some("flatpak".to_owned()),
+            args: vec![
+                "install".to_owned(),
+                "--user".to_owned(),
+                "--or-update".to_owned(),
+                "-y".to_owned(),
+                display,
+            ],
+            restart: true,
+            description: "Update the Flatpak installation".to_owned(),
+        };
+    }
     if flatpak {
         return InstallPlan {
             kind: InstallKind::Flatpak,
@@ -59,12 +161,6 @@ pub fn plan_for(path: &Path, flatpak: bool) -> InstallPlan {
             description: "Update the Flatpak installation".to_owned(),
         };
     }
-    let extension = path
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let display = path.display().to_string();
     match extension.as_str() {
         "appimage" => InstallPlan {
             kind: InstallKind::AppImage,
@@ -269,6 +365,38 @@ mod tests {
         let flatpak = plan_for(Path::new("unused"), true);
         assert_eq!(flatpak.kind, InstallKind::Flatpak);
         assert_eq!(flatpak.args, ["update", "-y"]);
+        let bundle = plan_for(Path::new("MD-View.flatpak"), false);
+        assert_eq!(bundle.kind, InstallKind::Flatpak);
+        assert_eq!(bundle.program.as_deref(), Some("flatpak"));
+        assert_eq!(
+            bundle.args,
+            ["install", "--user", "--or-update", "-y", "MD-View.flatpak"]
+        );
+    }
+
+    #[test]
+    fn linux_install_detection_precedence() {
+        let exe = Path::new("/usr/bin/mdview");
+        assert_eq!(
+            detect_linux_install_with(true, true, Some(exe), |_| true, |_| true),
+            LinuxInstall::Flatpak
+        );
+        assert_eq!(
+            detect_linux_install_with(false, true, Some(exe), |_| true, |_| true),
+            LinuxInstall::AppImage
+        );
+        assert_eq!(
+            detect_linux_install_with(false, false, Some(exe), |_| true, |_| true),
+            LinuxInstall::Debian
+        );
+        assert_eq!(
+            detect_linux_install_with(false, false, Some(exe), |_| false, |_| true),
+            LinuxInstall::Rpm
+        );
+        assert_eq!(
+            detect_linux_install_with(false, false, Some(exe), |_| false, |_| false),
+            LinuxInstall::Portable
+        );
     }
 
     #[test]

@@ -135,13 +135,21 @@ impl Resampler {
 }
 
 /// Map interleaved audio from `from` channels to `to`: copies when equal, averages down to
-/// mono, duplicates mono, and otherwise keeps the first channels (front left and right).
+/// mono, duplicates mono, downmixes 5.1 to stereo, and otherwise keeps the first channels.
 fn map_channels(input: &[f32], from: usize, to: usize) -> Vec<f32> {
     if from == to {
         return input.to_vec();
     }
     let mut output = Vec::with_capacity(input.len() / from.max(1) * to);
     for frame in input.chunks_exact(from.max(1)) {
+        if from == 6 && to == 2 {
+            // Standard SMPTE 5.1 [FL, FR, FC, LFE, RL, RR] -> stereo.
+            let left = (frame[0] + 0.707 * frame[2] + 0.5 * frame[4]).clamp(-1.0, 1.0);
+            let right = (frame[1] + 0.707 * frame[2] + 0.5 * frame[5]).clamp(-1.0, 1.0);
+            output.push(left);
+            output.push(right);
+            continue;
+        }
         for channel in 0..to {
             output.push(match (from, to) {
                 (_, 1) => frame.iter().take(2).sum::<f32>() / from.min(2) as f32,
@@ -161,7 +169,9 @@ mod tests {
     fn channels_are_mapped_to_the_device() {
         assert_eq!(map_channels(&[0.5, 0.1], 1, 2), vec![0.5, 0.5, 0.1, 0.1]);
         assert_eq!(map_channels(&[0.2, 0.4], 2, 1), vec![0.3_f32]);
-        assert_eq!(map_channels(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 6, 2), vec![1.0, 2.0]);
+        let downmix = map_channels(&[0.2, 0.3, 0.4, 0.1, 0.1, 0.2], 6, 2);
+        assert!((downmix[0] - (0.2 + 0.707 * 0.4 + 0.5 * 0.1)).abs() < 1e-6);
+        assert!((downmix[1] - (0.3 + 0.707 * 0.4 + 0.5 * 0.2)).abs() < 1e-6);
     }
 
     #[test]
