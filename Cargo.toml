@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "1.0.0-rc.15"
+version = "1.0.0-rc.16"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -40,11 +40,11 @@ crisol = { version = "=1.16.5", default-features = false, features = ["svg", "ma
 pulldown-cmark = "0.13"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "tga", "hdr", "exr", "pnm", "qoi", "ff"] }
 jxl-oxide = { version = "0.12", default-features = false, features = ["image"] }
-hayro = "0.9"
+hayro = "0.10"
 usvg = "=0.48.1"
 svgtypes = "0.16"
 resvg = "=0.48.1"
-ureq = { version = "3.5", default-features = false, features = ["rustls"] }
+ureq = { version = ">=3.5.2, <3.6", default-features = false, features = ["rustls"] }
 ratex-parser = "0.1.14"
 ratex-layout = "0.1.14"
 ratex-types = "0.1.14"
@@ -54,11 +54,11 @@ unicode-width = "0.2"
 roxmltree = "0.21"
 # Mermaid-compatible layout (dagre) and SVG without a browser or JS engine. ELK and
 # the analysis/ASCII front ends are left out.
-merman = { version = "0.10.0", default-features = false, features = ["all-diagrams", "complete-svg"] }
+merman = { version = "0.12.2", default-features = false, features = ["all-diagrams", "complete-svg"] }
 ttf-parser = "0.25"
 blake3 = "1.8"
 mime = "0.3"
-re_mp4 = "0.5.1"
+re_mp4 = "0.6.0"
 matroska-demuxer = "0.8.1"
 rust_h264 = "0.6.1"
 oximedia-codec = { version = "0.2.1", default-features = false, features = ["vp9"] }
@@ -92,17 +92,18 @@ craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc49
 env_logger = "0.11"
 log = "0.4"
 regex = "1.13"
-notify = "8.2"
-notify-debouncer-full = "0.7"
+notify = "9.0"
+notify-debouncer-full = "0.8"
 ignore = "0.4"
 open = "5"
-dirs = "6"
-similar = "2"
+dirs = "7"
+similar = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 syntect = { version = "5.3", default-features = false, features = ["default-onig", "parsing", "dump-load", "plist-load", "yaml-load", "regex-onig"] }
 thiserror = "2"
 time = { version = "0.3", features = ["formatting"] }
+rayon = "1"
 
 # craft-libs use the suite's egui fork, which adds IME context and global style
 # APIs. Keep the whole egui stack on the same fork revision.
@@ -114,6 +115,9 @@ time = { version = "0.3", features = ["formatting"] }
 arboard = { path = "vendor/arboard" }
 rfd = { path = "vendor/rfd" }
 dirs-sys = { path = "vendor/dirs-sys" }
+# Upstream 0.8.1 resolves CueRelativePosition from the first cluster in the file instead of
+# the cue's cluster, which breaks every seek in files whose cues carry relative positions.
+matroska-demuxer = { path = "vendor/matroska-demuxer" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
@@ -129,3 +133,54 @@ inherits = "release"
 lto = "thin"
 strip = "symbols"
 codegen-units = 1
+
+[profile.dev.package.rust_h264]
+opt-level = 3
+
+[profile.dev.package.rust_h265]
+opt-level = 3
+
+[profile.dev.package.filmcraft-av1]
+opt-level = 3
+
+[profile.dev.package.filmcraft-vp8]
+opt-level = 3
+
+[profile.dev.package.filmcraft-mpeg2v]
+opt-level = 3
+
+[profile.dev.package.oxideav-mpeg4video]
+opt-level = 3
+
+[profile.dev.package.oximedia-codec]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.symphonia-codec-aac]
+opt-level = 3
+
+[profile.dev.package.symphonia-bundle-mp3]
+opt-level = 3
+
+[profile.dev.package.symphonia-codec-vorbis]
+opt-level = 3
+
+[profile.dev.package.symphonia-bundle-flac]
+opt-level = 3
+
+[profile.dev.package.opus-decoder]
+opt-level = 3
+
+[profile.dev.package.filmcraft-ac3]
+opt-level = 3
+
+[profile.dev.package.matroska-demuxer]
+opt-level = 3
+
+[profile.dev.package.re_mp4]
+opt-level = 3
+
+[profile.dev.package.mdview-media]
+opt-level = 2

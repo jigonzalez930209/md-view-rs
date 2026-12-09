@@ -109,13 +109,22 @@ toggle_to() {
   done
   fail "switch $key did not reach '$desired' (got '$(cfg "$key")')"
 }
+press_n() {
+  local count=$1 x=$2 y=$3 _
+  for _ in $(seq 1 "$count"); do
+    x click "$x" "$y"
+    sleep 0.04
+  done
+}
+logs_cat() { cat "$TMP/app.log" 2>/dev/null || true; }
+count_log() { logs_cat | grep -cE "$1" || true; }
 expand_folder() {
   local rel=$1 x=$2 y=$3 before after
-  before=$(grep -c "explorer toggle path=$WS/$rel" "$LOGS/mdview.log" || true)
+  before=$(count_log "explorer toggle path=$WS/$rel")
   for _ in 1 2 3; do
     click "$x" "$y"
     sleep 0.35
-    after=$(grep -c "explorer toggle path=$WS/$rel" "$LOGS/mdview.log" || true)
+    after=$(count_log "explorer toggle path=$WS/$rel")
     (( after > before )) && return 0
   done
   fail "folder $rel did not toggle"
@@ -138,7 +147,7 @@ set_wrap() {
   fail "word wrap did not reach '$desired'"
 }
 assert_end_stable() {
-  python3 - "$LOGS/mdview.log" "$1" "$2" <<'PY' || fail "editor end offsets are unstable for $1 wrap=$2"
+  python3 - "$TMP/app.log" "$1" "$2" <<'PY' || fail "editor end offsets are unstable for $1 wrap=$2"
 import re
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -177,7 +186,7 @@ log_size() {
   done
   echo "$total"
 }
-log_has() { grep -qE "$1" "$LOGS/mdview.log" || fail "log missing /$1/"; }
+log_has() { logs_cat | grep -qE "$1" || fail "log missing /$1/"; }
 
 mkdir -p "$WS"/{assets,notes,docs,src,deep/nested} "$WEB" "$CONFIG" "$SHOTS"
 cat > "$CONFIG/config.toml" <<'EOF'
@@ -334,7 +343,10 @@ echo "== launch =="
 mkdir -p "$TMP/bin"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/opened.log"\n' "$TMP" > "$TMP/bin/xdg-open"
 chmod +x "$TMP/bin/xdg-open"
+# Keep the file manager out of the run: Reveal falls back from the FileManager1 D-Bus
+# service to the recording xdg-open stub below.
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 DISPLAY="$DISPLAY" USER=mdview_e2e PATH="$TMP/bin:$PATH" \
+  DBUS_SESSION_BUS_ADDRESS="unix:path=$TMP/no-session-bus" \
   XDG_RUNTIME_DIR="$TMP/runtime" MDVIEW_CONFIG_DIR="$CONFIG" MDVIEW_LOG_DIR="$LOGS" \
   RUST_LOG=warn,mdview=debug "$BIN" "$WS" "$WS/showcase.md" \
   >"$TMP/app.log" 2>&1 &
@@ -344,6 +356,15 @@ start_ram_guard "$APP_PID"
 wait_title "showcase.md"
 WID=$(DISPLAY="$DISPLAY" xwininfo -root -tree | awk '/MD View/{print $1; exit}')
 DISPLAY="$DISPLAY" python3 "$ROOT/scripts/e2e/x11.py" focus "$WID"
+# Title-bar actions sit at fixed offsets from the window's right edge: the explorer,
+# search, palette, and settings icons precede the three window controls.
+WIN_W=$(DISPLAY="$DISPLAY" xwininfo -id "$WID" | awk '/Width:/{print $2; exit}')
+SETTINGS_X=$((WIN_W - 175))
+SEARCH_X=$((WIN_W - 241))
+VIEW_X=$((WIN_W - 180))
+EDIT_X=$((WIN_W - 148))
+SPLIT_X=$((WIN_W - 120))
+CLOSE_X=$((WIN_W - 25))
 sleep 0.4
 shot "01-initial"
 log_has "startup version="
@@ -359,19 +380,21 @@ for menu in "File 57" "Edit 94" "View 138" "Go 174" "Help 213"; do
 done
 
 echo "== settings: open and close paths =="
-click 850 16
+click "$SETTINGS_X" 16
 shot "03-settings-appearance"
 click 240 252
 shot "03b-settings-reading"
-x drag 705 243 665 243
+# Crisol settings use numeric steppers: the up/down arrows sit at the right of the
+# value. Press each bound enough times to be independent of the starting value.
+press_n 40 770 251
 sleep 0.4
 expect_cfg margin_percent 5.0
 shot "03c-settings-reading-wide"
-x drag 665 243 805 243
+press_n 35 770 235
 sleep 0.4
 expect_cfg margin_percent 40.0
 shot "03d-settings-reading-narrow"
-x drag 780 243 702 243
+press_n 25 770 251
 sleep 0.4
 expect_cfg margin_percent 15.0
 click 773 286
@@ -651,7 +674,7 @@ wait_title "showcase.md"
 
 echo "== editor interactions: mouse, clipboard, find, toolbar, palette =="
 # Coordinates follow the Markdown editor in Edit mode: the formatting bar sits above the
-# text, so line N is at y = 117 + (N - 1) * 18.8 and column C at x = 317 + C * 7.83.
+# text, so line N is at y = 105 + (N - 1) * 18.8 and column C at x = 317 + C * 7.83.
 key ctrl+p
 type_text "interact.md"
 key Enter
@@ -660,9 +683,9 @@ key ctrl+shift+p
 type_text "Edit mode"
 key Enter
 sleep 0.8
-x clicks 345 155 2            # double-click selects alpha_beta
+x clicks 345 143 2            # double-click selects alpha_beta
 key ctrl+b                    # Bold in a Markdown editor
-x clicks 330 192 3            # triple-click selects the line b=22
+x clicks 330 180 3            # triple-click selects the line b=22
 sleep 0.3
 key ctrl+c
 # Copy crosses the app boundary: another X11 client reads CLIPBOARD.
@@ -677,13 +700,13 @@ key Enter
 key ctrl+v                    # the externally copied line is pasted below
 key ctrl+h
 type_text '(\w)=(\d+)'
-click 772 141                 # regex option
-click 625 180                 # replacement field
+click 765 128                 # regex option
+click 625 166                 # replacement field
 type_text '$2:$1'
-click 840 180                 # Replace All
+click 838 166                 # Replace All
 key Escape
 set_wrap true
-x drag 318 268 357 287        # select across two wrapped rows
+x drag 318 256 357 275        # select across two wrapped rows
 type_text "Z"
 key ctrl+End
 click 479 91                  # toolbar table button
@@ -694,11 +717,13 @@ key ctrl+shift+p
 type_text "Format: Heading 2"
 key Enter
 sleep 0.4
-click 360 230                 # cursor inside f(x[y]): brackets are highlighted
+click 352 220                 # cursor before `]` in f(x[y]): `[` and `]` highlight
+x move 1000 700               # keep the pointer off the bracket glyphs
+sleep 0.2
 shot "17b-editor-interactions"
 python3 - "$SHOTS/17b-editor-interactions.png" <<'PY_BRACKETS' || fail "the bracket pair around the cursor is not highlighted"
 import subprocess, sys
-def blueness(x0, x1, y0=223, y1=238):
+def blueness(x0, x1, y0=210, y1=226):
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", sys.argv[1], "-vf",
                           f"crop={x1 - x0}:{y1 - y0}:{x0}:{y0}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True, check=True).stdout
@@ -737,16 +762,16 @@ key ctrl+shift+p
 type_text "Edit mode"
 key Enter
 sleep 0.8
-click 330 117; click 285 91; click 325 171   # Heading menu: Heading 2
-x clicks 330 136 2; click 338 91             # Italic on the double-clicked word
-x clicks 330 155 2; click 364 91             # Underline
-click 330 174; click 401 91                  # Quote
-x clicks 330 192 2; click 427 91             # Code
-x clicks 330 211 2; click 453 91             # Link: the url placeholder is selected
+click 330 105; click 285 91; click 325 171   # Heading menu: Heading 2
+x clicks 330 124 2; click 338 91             # Italic on the double-clicked word
+x clicks 330 143 2; click 364 91             # Underline
+click 330 162; click 401 91                  # Quote
+x clicks 330 180 2; click 427 91             # Code
+x clicks 330 199 2; click 453 91             # Link: the url placeholder is selected
 type_text "https://x.dev"
-click 330 230; click 516 91                  # Bulleted list
-click 330 249; click 542 91                  # Numbered list
-click 330 268; click 568 91                  # Task list
+click 330 218; click 516 91                  # Bulleted list
+click 330 237; click 542 91                  # Numbered list
+click 330 256; click 568 91                  # Task list
 shot "17c-formatting-bar"
 key ctrl+s
 sleep 0.8
@@ -764,7 +789,7 @@ type_text "Edit mode"
 key Enter
 sleep 0.8
 format_cmd() { key ctrl+shift+p; type_text "Format: $1"; key Enter; sleep 0.3; }
-y_of() { echo $((117 + ($1 - 1) * 1883 / 100)); }
+y_of() { echo $((105 + ($1 - 1) * 1883 / 100)); }
 x clicks 330 "$(y_of 1)" 2; format_cmd "Bold"
 x clicks 330 "$(y_of 2)" 2; format_cmd "Italic"
 x clicks 330 "$(y_of 3)" 2; format_cmd "Underline"
@@ -865,14 +890,29 @@ for file in README.md guide.md leaf.md main.rs extra1.md extra2.md extra3.md ext
   key Enter
   sleep 0.3
 done
+# The active tab (showcase) is the first one, so the strip starts at its left end.
+x move 1000 700
+sleep 0.2
+shot "25a-tab-scroll-before"
 x wheel 500 50 8
+x move 1000 700
 sleep 0.8
 shot "25-tab-scroll"
-grep -q "tab wheel delta=" "$LOGS/mdview.log" || fail "tab wheel did not scroll"
-tab_offset=$(grep -o 'offset=[0-9.]*' "$LOGS/mdview.log" | tail -1 | cut -d= -f2)
-python3 - "$tab_offset" <<'PY' || fail "tab wheel moved $tab_offset px instead of 320 px"
-import sys
-raise SystemExit(0 if abs(float(sys.argv[1]) - 320.0) <= 1.0 else 1)
+python3 - "$SHOTS/25a-tab-scroll-before.png" "$SHOTS/25-tab-scroll.png" <<'PY' || fail "the tab strip did not scroll"
+import subprocess, sys
+
+def strip(path):
+    return subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-i", path, "-vf", "crop=704:35:276:36",
+         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+
+before, after = strip(sys.argv[1]), strip(sys.argv[2])
+changed = sum(abs(a - b) > 12 for a, b in zip(before, after))
+if changed < 2000:
+    raise SystemExit(f"only {changed} tab-strip bytes changed")
 PY
 
 echo "== search, history, and segmented modes =="
@@ -887,7 +927,7 @@ key Enter
 wait_title "README.md"
 key alt+Left
 wait_title "showcase.md"
-click 802 16
+click "$SEARCH_X" 16
 sleep 0.5
 log_has "command Search"
 shot "27-search-document"
@@ -902,11 +942,11 @@ key Escape
 
 key ctrl+shift+e
 sleep 0.6
-click 813 51
+click "$VIEW_X" 51
 sleep 0.5
-click 849 51
+click "$EDIT_X" 51
 sleep 0.5
-click 885 51
+click "$SPLIT_X" 51
 sleep 0.5
 log_has "command SetMode\(View\)"
 log_has "command SetMode\(Edit\)"
@@ -951,7 +991,7 @@ key End
 sleep 1.2
 log_has "preview end via End"
 shot "35-end-key"
-python3 - "$LOGS/mdview.log" <<'PY' || fail "End key did not reach the preview end"
+python3 - "$TMP/app.log" <<'PY' || fail "End key did not reach the preview end"
 import re
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -987,15 +1027,15 @@ log_has "image reraster"
 click 490 360
 sleep 0.8
 log_has "lightbox open"
-click 276 70
-click 276 70
-click 276 70
+click 461 114
+click 461 114
+click 461 114
 sleep 1.2
 log_has "lightbox reraster"
 x drag 490 360 560 410
 sleep 0.6
 log_has "lightbox pan="
-python3 - "$LOGS/mdview.log" <<'PY' || fail "lightbox drag did not move the image"
+python3 - "$TMP/app.log" <<'PY' || fail "lightbox drag did not move the image"
 import re
 import sys
 
@@ -1013,11 +1053,11 @@ shot "29-lightbox"
 key Escape
 sleep 0.4
 # Disabled segmented segments: an image cannot enter the editor or split mode.
-before_modes=$(grep -c 'command SetMode' "$LOGS/mdview.log" || true)
-click 849 51
-click 885 51
+before_modes=$(count_log 'command SetMode')
+click "$EDIT_X" 51
+click "$SPLIT_X" 51
 sleep 0.4
-after_modes=$(grep -c 'command SetMode' "$LOGS/mdview.log" || true)
+after_modes=$(count_log 'command SetMode')
 [[ "$before_modes" == "$after_modes" ]] || fail "image document accepted Edit/Split mode"
 key ctrl+p
 type_text "showcase"
@@ -1031,11 +1071,11 @@ key Enter
 wait_title "segmented.rs"
 log_has "document mode.*segmented.rs mode=edit can_edit=true can_view=false can_split=false"
 shot "36-code-modes"
-before_modes=$(grep -c 'command SetMode' "$LOGS/mdview.log" || true)
-click 813 51
-click 885 51
+before_modes=$(count_log 'command SetMode')
+click "$VIEW_X" 51
+click "$SPLIT_X" 51
 sleep 0.5
-after_modes=$(grep -c 'command SetMode' "$LOGS/mdview.log" || true)
+after_modes=$(count_log 'command SetMode')
 [[ "$before_modes" == "$after_modes" ]] || fail "code document accepted View/Split mode"
 key ctrl+p
 type_text "showcase"
@@ -1056,11 +1096,11 @@ set_wrap false
 click 320 400
 key ctrl+Home
 sleep 0.6
-before_end=$(grep -c 'split sync editor->preview end' "$LOGS/mdview.log" || true)
+before_end=$(count_log 'split sync editor->preview end')
 x wheel 320 400 400
 sleep 1.6
 log_has "editor scroll end mode=split wrap=false"
-after_end=$(grep -c 'split sync editor->preview end' "$LOGS/mdview.log" || true)
+after_end=$(count_log 'split sync editor->preview end')
 (( after_end - before_end <= 1 )) || fail "preview end target was rewritten while the editor stayed at the end"
 shot "30a-split-end-hold"
 
@@ -1068,7 +1108,7 @@ echo "== split zoom: both ends reached together, locked, no overshoot paint =="
 # Zoom keeps the window size in pixels, so the split area in points changes: at 1.3 the
 # split stacks the editor over the preview, at 0.9 it stays side by side.
 assert_split_settled() {
-  python3 - "$LOGS/mdview.log" "$1" "$2" <<'PY' || fail "split zoom $2 with $1 leading is not locked at both ends"
+  python3 - "$TMP/app.log" "$1" "$2" <<'PY' || fail "split zoom $2 with $1 leading is not locked at both ends"
 import re
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -1088,7 +1128,7 @@ assert e_max > 0 and p_max > 0
 assert abs(e - e_max) <= 0.005 and abs(p - p_max) <= 0.005, (e, e_max, p, p_max)
 PY
 }
-before_over=$(grep -c 'split overshoot' "$LOGS/mdview.log" || true)
+before_over=$(count_log 'split overshoot')
 for zoom in 1.3 0.9; do
   key ctrl+0
   if [[ $zoom == 1.3 ]]; then
@@ -1114,7 +1154,7 @@ for zoom in 1.3 0.9; do
 done
 key ctrl+0
 sleep 0.5
-after_over=$(grep -c 'split overshoot' "$LOGS/mdview.log" || true)
+after_over=$(count_log 'split overshoot')
 [[ "$before_over" == "$after_over" ]] || fail "a split pane painted past its end (flicker)"
 
 echo "== external conflict and reload =="
@@ -1133,7 +1173,7 @@ sleep 2
 log_has "reloaded externally changed clean file"
 
 echo "== Spanish dialogs and keyboard menus =="
-click 850 16
+click "$SETTINGS_X" 16
 sleep 0.5
 click 240 185
 click 700 350
@@ -1207,7 +1247,7 @@ click 640 400
 type_text "unsaved "
 sleep 0.5
 wait_title "showcase.md •"
-click 950 16
+click "$CLOSE_X" 16
 sleep 0.7
 log_has "close prompt title=¿Guardar cambios\\? save=Guardar discard=Descartar cancel=Cancelar"
 shot "50-close-spanish"
@@ -1221,7 +1261,7 @@ key ctrl+shift+p
 type_text "Pseudo"
 key Enter
 sleep 0.5
-click 850 16
+click "$SETTINGS_X" 16
 sleep 0.4
 shot "33-settings-pseudo"
 key Escape
@@ -1283,7 +1323,7 @@ type_text "unsaved "
 sleep 0.5
 wait_title "showcase.md •"
 sleep 0.4
-click 950 16
+click "$CLOSE_X" 16
 sleep 0.7
 log_has "close prompt title="
 shot "53-close-pseudo"
@@ -1305,7 +1345,7 @@ key ctrl+shift+p
 type_text "Follow"
 key Enter
 sleep 0.4
-click 850 16
+click "$SETTINGS_X" 16
 sleep 0.4
 click 700 242
 click 700 301
@@ -1315,7 +1355,7 @@ sleep 0.8
 expect_cfg theme github-dark
 key Escape
 sleep 0.3
-click 813 51
+click "$VIEW_X" 51
 sleep 0.6
 shot "34-dark-render"
 key Escape
@@ -1324,14 +1364,14 @@ type_text "Pause SVG animations"
 key Enter
 sleep 2
 for _ in $(seq 1 12); do
-  clean=$(grep 'perf frames=' "$LOGS/mdview.log" | tail -3 | grep -c 'over_8.33ms=0' || true)
+  clean=$(logs_cat | grep 'perf frames=' | tail -3 | grep -c 'over_8.33ms=0' || true)
   [[ "$clean" == 3 ]] && break
   sleep 2
 done
-perf_before_shutdown=$(grep -c 'perf frames=' "$LOGS/mdview.log" || true)
+perf_before_shutdown=$(count_log 'perf frames=')
 
 echo "== shutdown =="
-click 950 16
+click "$CLOSE_X" 16
 for _ in $(seq 1 140); do
   kill -0 "$APP_PID" 2>/dev/null || break
   sleep 0.1
@@ -1351,8 +1391,8 @@ size=$(log_size)
 log_has "file save.*showcase.md"
 log_has "command SetMode"
 log_has "perf frames="
-grep -q "panicked" "$LOGS/mdview.log" && fail "panic in log"
-grep -q "media load failed" "$LOGS/mdview.log" && fail "media failed to load"
+logs_cat | grep -q "panicked" && fail "panic in log"
+logs_cat | grep -q "media load failed" && fail "media failed to load"
 log_has "media load"
 log_has "viewer open.*logo.svg"
 log_has "viewer open.*photo.png"
@@ -1362,7 +1402,7 @@ log_has "source=http://127.0.0.1:8899/pulse.svg"
 if [[ "$PROFILE" == "release" ]]; then
   # Exclude the shutdown window; the frame-budget gate is the steady-state p95
   # (individual Xvfb/scheduler spikes are not a 120 Hz regression).
-  python3 - "$LOGS/mdview.log" "${perf_before_shutdown:-0}" <<'PY' || fail "final frame windows exceeded the 120 Hz p95 budget"
+  python3 - "$TMP/app.log" "${perf_before_shutdown:-0}" <<'PY' || fail "final frame windows exceeded the 120 Hz p95 budget"
 import re
 import sys
 

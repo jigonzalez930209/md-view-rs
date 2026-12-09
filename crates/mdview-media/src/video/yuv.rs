@@ -7,6 +7,8 @@
 //! below, the usual choice for streams that do not say, in limited range unless the picture
 //! uses the full range (JPEG). Rows are split across a few scoped threads.
 
+use rayon::prelude::*;
+
 use super::decode::Picture;
 
 /// Two neighbouring source samples and the weight of the second, out of 256.
@@ -101,23 +103,22 @@ pub(crate) fn to_rgba(picture: &Picture, size: (u32, u32), rotation: u32) -> Vec
         depth_shift: u32::from(picture.bit_depth.saturating_sub(8)),
     };
     let mut rgba = vec![0u8; width * height * 4];
-    let threads = std::thread::available_parallelism().map_or(1, |count| count.get().clamp(1, 8));
+    let threads = rayon::current_num_threads().clamp(1, 8);
     let rows_per_chunk = height.div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        for (chunk, rows) in rgba.chunks_mut(rows_per_chunk * width * 4).enumerate() {
-            let job = &job;
-            scope.spawn(move || {
-                for (index, row) in rows.chunks_exact_mut(width * 4).enumerate() {
-                    let y = chunk * rows_per_chunk + index;
-                    if job.depth_shift == 0 {
-                        job.row::<false>(y, row);
-                    } else {
-                        job.row::<true>(y, row);
-                    }
+    let fast_unrotated = rotation == 0;
+    rgba.par_chunks_mut(rows_per_chunk * width * 4)
+        .enumerate()
+        .for_each(|(chunk, rows)| {
+            for (index, row) in rows.chunks_exact_mut(width * 4).enumerate() {
+                let y = chunk * rows_per_chunk + index;
+                match (fast_unrotated, job.depth_shift == 0) {
+                    (true, true) => job.row_unrotated::<false>(y, row),
+                    (true, false) => job.row_unrotated::<true>(y, row),
+                    (false, true) => job.row::<false>(y, row),
+                    (false, false) => job.row::<true>(y, row),
                 }
-            });
-        }
-    });
+            }
+        });
     rgba
 }
 
@@ -133,6 +134,61 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
+    /// Fast path for unrotated frames: pre-slices the two luma and chroma source rows once per
+    /// output row so the inner pixel loop uses direct slice indexing without `.get()` checks.
+    fn row_unrotated<const WIDE: bool>(&self, y: usize, row: &mut [u8]) {
+        let fixed_luma = self.down.luma[y];
+        let fixed_chroma = self.down.chroma[y];
+        let (Some(max_luma_x), Some(max_chroma_x)) = (
+            self.across.luma.last().map(|t| t.second as usize),
+            self.across.chroma.last().map(|t| t.second as usize),
+        ) else {
+            return;
+        };
+        let bytes_per_sample = if WIDE { 2 } else { 1 };
+        let luma_need = (max_luma_x + 1) * bytes_per_sample;
+        let chroma_need = (max_chroma_x + 1) * bytes_per_sample;
+        let plane_y = &self.picture.planes[0];
+        let plane_u = &self.picture.planes[1];
+        let plane_v = &self.picture.planes[2];
+        let y0_off = fixed_luma.first as usize * plane_y.stride;
+        let y1_off = fixed_luma.second as usize * plane_y.stride;
+        let u0_off = fixed_chroma.first as usize * plane_u.stride;
+        let u1_off = fixed_chroma.second as usize * plane_u.stride;
+        let v0_off = fixed_chroma.first as usize * plane_v.stride;
+        let v1_off = fixed_chroma.second as usize * plane_v.stride;
+        let (Some(y0_row), Some(y1_row), Some(u0_row), Some(u1_row), Some(v0_row), Some(v1_row)) = (
+            plane_y.data.get(y0_off..y0_off + luma_need),
+            plane_y.data.get(y1_off..y1_off + luma_need),
+            plane_u.data.get(u0_off..u0_off + chroma_need),
+            plane_u.data.get(u1_off..u1_off + chroma_need),
+            plane_v.data.get(v0_off..v0_off + chroma_need),
+            plane_v.data.get(v1_off..v1_off + chroma_need),
+        ) else {
+            self.row::<WIDE>(y, row);
+            return;
+        };
+        let [r_v, g_u, g_v, b_u] = self.matrix;
+        let (luma_offset, luma_gain) = self.luma;
+        let ly_w = fixed_luma.weight;
+        let cy_w = fixed_chroma.weight;
+        let shift = self.depth_shift;
+        for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
+            let lx = self.across.luma[x];
+            let cx = self.across.chroma[x];
+            let y_val = bilinear::<WIDE>(y0_row, y1_row, lx, ly_w, shift);
+            let u_val = bilinear::<WIDE>(u0_row, u1_row, cx, cy_w, shift);
+            let v_val = bilinear::<WIDE>(v0_row, v1_row, cx, cy_w, shift);
+            let c = luma_gain * (y_val - luma_offset);
+            let d = u_val - 128;
+            let e = v_val - 128;
+            pixel[0] = clamp((c + r_v * e + 128) >> 8);
+            pixel[1] = clamp((c + g_u * d + g_v * e + 128) >> 8);
+            pixel[2] = clamp((c + b_u * d + 128) >> 8);
+            pixel[3] = 255;
+        }
+    }
+
     fn row<const WIDE: bool>(&self, y: usize, row: &mut [u8]) {
         let [r_v, g_u, g_v, b_u] = self.matrix;
         let (fixed_luma, fixed_chroma) = (self.down.luma[y], self.down.chroma[y]);
@@ -181,6 +237,22 @@ impl Job<'_> {
         );
         ((blend(top, bottom, line.weight) + (1 << 15)) >> 16) as i32
     }
+}
+
+#[inline]
+fn bilinear<const WIDE: bool>(row0: &[u8], row1: &[u8], col: Tap, line_weight: u32, shift: u32) -> i32 {
+    let read = |row: &[u8], x: u32| -> u32 {
+        if WIDE {
+            let i = x as usize * 2;
+            u32::from(u16::from_le_bytes([row[i], row[i + 1]])) >> shift
+        } else {
+            u32::from(row[x as usize])
+        }
+    };
+    let blend = |a: u32, b: u32, weight: u32| a * (256 - weight) + b * weight;
+    let top = blend(read(row0, col.first), read(row0, col.second), col.weight);
+    let bottom = blend(read(row1, col.first), read(row1, col.second), col.weight);
+    ((blend(top, bottom, line_weight) + (1 << 15)) >> 16) as i32
 }
 
 fn clamp(value: i32) -> u8 {

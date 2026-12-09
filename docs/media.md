@@ -1,4 +1,4 @@
-# Rich content (`1.0.0-rc.15`)
+# Rich content (`1.0.0-rc.16`)
 
 MD View renders images, static SVG, LaTeX math, and Mermaid diagrams without a webview or
 JavaScript runtime. Media never edits the document; the source buffer remains authoritative.
@@ -56,8 +56,11 @@ pure-Rust crates; MD View runs no external program and links no C codec.
 memory; AVI, MPEG streams, and FLV are indexed when opened), decodes them, and turns each
 picture into straight RGBA at the requested size in one pass: YUV conversion (BT.709 from 720
 lines, BT.601 below; limited range, or full range for JPEG), bilinear scaling, and the
-container's quarter-turn rotation, with per-axis tables and integer arithmetic across a few
-threads. The H.264, HEVC, AV1, VP8, and VP9 decoders are bit-exact with FFmpeg on the sample
+container's quarter-turn rotation, with per-axis tables and integer arithmetic across Rayon
+worker threads (with a fast unrotated row-sliced path). Videos wider than 1920 px (such as 4K)
+are downscaled to at most 1920 px wide (preserving aspect ratio) during RGBA conversion so
+pure-Rust software playback stays smooth. The H.264, HEVC, AV1, VP8, and VP9 decoders are
+bit-exact with FFmpeg on the sample
 clips, MPEG-1/2/4 and H.263 are within IDCT rounding (about 70 dB PSNR), and the RGBA output is
 within 3 levels of FFmpeg's accurate chroma interpolation. A 1080p clip decodes and converts at
 about 4× real time for H.264, 1.8× for VP9, and over 2× for AV1 on an 8-thread desktop; HEVC
@@ -70,9 +73,13 @@ decoded; their times are dropped so the frames that follow keep theirs. AVI has 
 times, so its pictures are counted one frame interval apart from the key frame. A test decodes
 every sample from the start and again after a seek and checks that the frames match exactly.
 
-The viewer's worker thread seeks to the nearest earlier key frame, decodes up to the requested
-time without converting, and hands each later frame over at its presentation time; a pause or
-seek interrupts the wait, and frames more than two intervals late are dropped. `AudioReader`
+The viewer uses a persistent decoder thread that seeks to the nearest earlier key frame (with
+track-aware Matroska cue seeking and `BlockGroup` keyframe detection), decodes up to the
+requested time without converting, and prefetches up to 6 `ColorImage` frames ahead into a
+bounded channel; a presenter thread hands each frame over at its presentation time, caps
+consecutive late-frame drops (re-anchoring the clock if software decoding falls behind), and
+recovers strictly forward from mid-playback decode errors. A pause or seek interrupts the wait
+and coalesces queued orders. `AudioReader`
 decodes the soundtrack on its own thread, maps it to the device's channels, resamples it
 linearly to the device's rate, and feeds cpal (CoreAudio, WASAPI, or ALSA) through a one-second
 queue whose backpressure paces the decoder. Pausing stops both, seeking while paused decodes a

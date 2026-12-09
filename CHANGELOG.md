@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.0-rc.16 — 2026-12-08
+
+- Video: seeking works in long Matroska/WebM files whose cue points carry relative
+  positions or interleaved tracks. The bundled `matroska-demuxer` parses every
+  `CueTrackPositions`, sorts cue points, resolves each cue against its own cluster, seeks
+  by track (`seek_track`), and marks `BlockGroup` keyframes from `ReferenceBlock`.
+- Video: playback no longer freezes when software decoding falls behind real time (capped
+  consecutive late-frame drops with clock re-anchoring), mid-playback decode-error recovery
+  searches strictly forward instead of jumping backward in a loop, and rapid seek orders
+  are coalesced with generation checks against stale replies.
+- Video: smoother playback across all formats (including 4K 10-bit HEVC) via a decoupled
+  decode-ahead prefetch thread, off-UI-thread `ColorImage` construction and frame
+  coalescing, Rayon row-sliced YUV-to-RGBA conversion with a fast unrotated path,
+  downscaling videos wider than 1920 px to at most 1920 px wide (preserving aspect ratio),
+  and dev-profile optimization (`opt-level = 3`) for video/audio decoders.
+- Video: the multithreaded H.264 decoder's deeper reorder window keeps every packet time, so
+  seeking no longer invents a frame at the end of the clip. Repeated pictures with no packet
+  time left are dropped instead of shown one frame past the stream.
+- Dependencies: updated workspace crates (`hayro` 0.10, `merman` 0.12.2, `re_mp4` 0.6.0,
+  `notify` 9.0, `notify-debouncer-full` 0.8, `dirs` 7, `similar` 3) and lockfile, keeping
+  `crisol` 1.16.5 and the matched `storytold/egui` + `storytold/winit` pair.
+- E2E: title-bar settings/search/window buttons, the segmented View/Editor/Split control,
+  and the explorer collapse/refresh buttons follow the window width and current layout.
+
 ## 1.0.0-rc.15 — 2026-12-07
 
 - Images: a new zoomable image view, shared by the image tab and the lightbox. SVGs render in

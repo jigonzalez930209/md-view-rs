@@ -11,6 +11,7 @@ use crate::video::track::{Codec, Kind, Packet, PcmFormat, TrackInfo, fourcc_code
 pub(crate) struct MkvTrack {
     file: MatroskaFile<BufReader<File>>,
     track: u64,
+    kind: Kind,
     /// Seconds per timestamp unit.
     scale: f64,
     frame: Frame,
@@ -35,6 +36,7 @@ impl MkvTrack {
             Self {
                 file,
                 track,
+                kind,
                 scale,
                 frame: Frame::default(),
             },
@@ -62,34 +64,68 @@ impl MkvTrack {
     }
 
     pub(super) fn seek(&mut self, at: f64) -> Result<(), MediaError> {
+        if self.kind == Kind::Audio {
+            let target = (at.max(0.0) / self.scale) as u64;
+            return self
+                .file
+                .seek_track(target, self.track)
+                .map_err(|error| MediaError::Decode(format!("Matroska seek: {error}")));
+        }
         // Cues point at clusters, not key frames: step back until the first frame of this
         // track found after the seek point is a key frame at or before `at`.
+        let mut last_error = None;
         for back in [0.0, 1.0, 3.0, 7.0, 15.0, 31.0, 63.0] {
             let target = ((at - back).max(0.0) / self.scale) as u64;
-            self.file
-                .seek(target)
-                .map_err(|error| MediaError::Decode(format!("Matroska seek: {error}")))?;
-            let position = self.position_of_next_key()?;
+            if let Err(error) = self.file.seek_track(target, self.track) {
+                last_error = Some(format!("Matroska seek: {error}"));
+                continue;
+            }
+            let position = match self.position_of_next_key() {
+                Ok(position) => position,
+                Err(error) => {
+                    last_error = Some(error.to_string());
+                    continue;
+                }
+            };
             if position.is_some_and(|(pts, _)| pts <= at + 1e-6) || target == 0 {
-                return self
-                    .file
-                    .seek(position.map_or(0, |(_, timestamp)| timestamp))
-                    .map_err(|error| MediaError::Decode(format!("Matroska seek: {error}")));
+                let key_timestamp = position.map_or(0, |(_, timestamp)| timestamp);
+                match self.file.seek_track(key_timestamp, self.track) {
+                    Ok(()) => return Ok(()),
+                    Err(error) => {
+                        last_error = Some(format!("Matroska seek: {error}"));
+                        continue;
+                    }
+                }
             }
         }
-        self.file
-            .seek(0)
-            .map_err(|error| MediaError::Decode(format!("Matroska seek: {error}")))
+        if at <= 30.0 {
+            if let Some(error) = last_error {
+                log::warn!("Matroska seek to {at:.3}: {error}; decoding from the start");
+            }
+            return self
+                .file
+                .seek(0)
+                .map_err(|error| MediaError::Decode(format!("Matroska seek: {error}")));
+        }
+        Err(MediaError::Decode(last_error.unwrap_or_else(|| {
+            format!("Matroska seek to {at:.3}: no key frame found")
+        })))
     }
 
     /// The time and raw timestamp of the next key frame of this track.
     fn position_of_next_key(&mut self) -> Result<Option<(f64, u64)>, MediaError> {
-        while let Some(packet) = self.next()? {
-            if packet.key {
-                return Ok(Some((packet.pts, (packet.pts / self.scale).round() as u64)));
+        loop {
+            let more = self
+                .file
+                .next_frame(&mut self.frame)
+                .map_err(|error| MediaError::Decode(format!("Matroska: {error}")))?;
+            if !more {
+                return Ok(None);
+            }
+            if self.frame.track == self.track && self.frame.is_keyframe.unwrap_or(false) {
+                return Ok(Some((self.frame.timestamp as f64 * self.scale, self.frame.timestamp)));
             }
         }
-        Ok(None)
     }
 }
 

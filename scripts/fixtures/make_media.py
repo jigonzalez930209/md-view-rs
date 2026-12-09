@@ -255,6 +255,18 @@ def video_formats() -> None:
     }
     for name, codecs in clips.items():
         ffmpeg(*picture, *tone, "-pix_fmt", "yuv420p", *codecs, "-shortest", out / name)
+    # Two clusters and a subtitle cue late in the second one: seeking must resolve
+    # CueRelativePosition against the cue's cluster, not against the first cluster.
+    with tempfile.TemporaryDirectory() as tmp:
+        subtitle = Path(tmp) / "cued.srt"
+        subtitle.write_text(
+            "1\n00:00:00,900 --> 00:00:01,300\nlate in the first cluster\n\n"
+            "2\n00:00:01,900 --> 00:00:02,000\nnear the end\n"
+        )
+        ffmpeg(*picture, *tone, "-i", subtitle, "-map", "0:v", "-map", "1:a", "-map", "2:s",
+               "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "32", "-g", "25",
+               "-cluster_time_limit", "1000", "-c:a", "aac", "-b:a", "48k", "-c:s", "srt",
+               "-shortest", out / "cued.mkv")
     # H.263 has fixed picture sizes: QCIF here, with AAC as phones stored it in 3GP.
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=176x144:rate=25:duration=2", *tone, "-c:v", "h263",
            "-q:v", "8", "-c:a", "aac", "-b:a", "32k", "-ar", "16000", "-ac", "1", "-shortest", out / "h263.3gp")

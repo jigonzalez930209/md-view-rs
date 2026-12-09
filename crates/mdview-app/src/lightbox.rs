@@ -76,7 +76,7 @@ impl MdViewApp {
         let media = &self.media;
         let view = state
             .view
-            .get_or_insert_with(|| ImageView::new(ctx, media.with_policy(&state.request)));
+            .get_or_insert_with(|| ImageView::new(ctx, media.with_policy(&state.request)).with_label("lightbox"));
         if !view.is_animated() {
             self.show_still_lightbox(ctx, state, &title);
             return;

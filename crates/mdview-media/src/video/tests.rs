@@ -87,6 +87,46 @@ fn every_fixture_decodes_frames_in_order_and_seeks() {
 }
 
 #[test]
+fn a_later_cue_seeks_to_its_own_cluster() {
+    // cued.mkv has two clusters and a subtitle cue late in the second one. Its
+    // CueRelativePosition only works when it is added to that cue's cluster, not to
+    // the first cluster in the file.
+    let (mut reader, info) = VideoReader::open(&clip("formats/cued.mkv")).expect("open");
+    let size = decode_size(&info, 160);
+    reader.seek(1.9).expect("seek");
+    let frame = reader.next_frame(size).expect("decode").expect("a frame");
+    assert!(
+        (frame.at - 1.9).abs() < 0.05,
+        "the late cue seek landed at {}",
+        frame.at
+    );
+    let next = reader.next_frame(size).expect("decode").expect("another frame");
+    assert!(next.at > frame.at, "playback continues after the seek");
+}
+
+#[test]
+fn seeking_near_subtitle_cues_always_continues_playback() {
+    let (mut reader, info) = VideoReader::open(&clip("formats/cued.mkv")).expect("open");
+    let size = decode_size(&info, 160);
+    for target in [0.0, 0.9, 1.0, 1.5, 1.9] {
+        reader.seek(target).expect("seek");
+        let first = reader.next_frame(size).expect("decode").expect("first frame");
+        assert!(
+            (first.at - target).abs() < 0.08,
+            "seek to {target} landed at {}",
+            first.at
+        );
+        let second = reader.next_frame(size).expect("decode").expect("second frame");
+        assert!(
+            second.at > first.at,
+            "seek to {target}: second frame {} did not advance past {}",
+            second.at,
+            first.at
+        );
+    }
+}
+
+#[test]
 fn a_seek_past_the_end_shows_the_last_frame() {
     for name in ["clip.mp4", "clip.webm"] {
         let (mut reader, info) = VideoReader::open(&clip(name)).expect("open");
@@ -149,7 +189,7 @@ fn unsupported_containers_and_garbage_are_errors() {
 }
 
 /// One clip per further container and codec: name, codec name, and size.
-const FORMATS: [(&str, &str, (u32, u32)); 10] = [
+const FORMATS: [(&str, &str, (u32, u32)); 11] = [
     ("hevc.mp4", "hevc", (320, 180)),
     ("av1.mkv", "av1", (320, 180)),
     ("vp8.webm", "vp8", (320, 180)),
@@ -160,6 +200,7 @@ const FORMATS: [(&str, &str, (u32, u32)); 10] = [
     ("mpeg1.mpg", "mpeg", (320, 180)),
     ("h264.flv", "h264", (320, 180)),
     ("h263.3gp", "h263", (176, 144)),
+    ("cued.mkv", "h264", (320, 180)),
 ];
 
 #[test]

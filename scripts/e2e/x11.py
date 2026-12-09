@@ -137,6 +137,10 @@ if __name__ == "__main__":
         click(int(sys.argv[2]), int(sys.argv[3]))
     elif command == "focus":
         focus(sys.argv[2])
+    elif command == "move":
+        XTST.XTestFakeMotionEvent(dpy, -1, int(sys.argv[2]), int(sys.argv[3]), 0)
+        X11.XFlush(dpy)
+        time.sleep(0.1)
     elif command == "rclick":
         x, y = int(sys.argv[2]), int(sys.argv[3])
         XTST.XTestFakeMotionEvent(dpy, -1, x, y, 0)

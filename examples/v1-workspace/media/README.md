@@ -58,6 +58,7 @@ each must play with sound:
 | `mpeg1.mpg` | MPEG-1 + MP2 in an MPEG program stream |
 | `h264.flv` | H.264 + AAC in Flash Video |
 | `h263.3gp` | H.263 (QCIF) + AAC |
+| `cued.mkv` | H.264 + AAC + subtitles, two clusters with cue relative positions |
 
 ## `tables/`: the editable grid
 

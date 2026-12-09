@@ -26,9 +26,10 @@ Other files open in built-in viewers: images in every common format (including J
 animated GIF/WebP/APNG), PDF, CSV/TSV in an editable grid, and video with sound. The video player
 is pure Rust with nothing to install: MP4, MOV, MKV, WebM, AVI, MPEG-TS/PS, and FLV with H.264,
 HEVC, AV1, VP8, VP9, MPEG-1/2/4, H.263, or Motion JPEG video and AAC, MP3, Opus, Vorbis, FLAC,
-AC-3, or PCM sound.
+AC-3, or PCM sound. High-resolution videos (such as 4K) are downscaled to at most 1920 px wide
+when converting to RGBA so software playback stays smooth.
 
-The 1.0.0-rc.15 release ships Linux packages (AppImage, deb, RPM, tarball, Flatpak), macOS DMG/zip,
+The 1.0.0-rc.16 release ships Linux packages (AppImage, deb, RPM, tarball, Flatpak), macOS DMG/zip,
 and Windows MSI/zip. Desktop builds are unsigned by design: the project has no Apple Developer ID
 or Windows Authenticode certificate. Releases publish SHA-256 checksums and an SBOM, and the
 install guide documents the Gatekeeper and SmartScreen warnings. See
@@ -81,7 +82,7 @@ format, 500-line file limit, crate boundaries, and progress-tracking rule.
 
 ## Status
 
-The project is at the `1.0.0-rc.15` release candidate. Implementation status, evidence, and the
+The project is at the `1.0.0-rc.16` release candidate. Implementation status, evidence, and the
 remaining post-1.0 work are maintained in [`ROADMAP.md`](ROADMAP.md). Hosted CI is in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and the local gate is `cargo xtask ci`.
 

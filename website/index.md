@@ -13,7 +13,7 @@ hero:
       text: Get started
       link: /guide/
     - theme: alt
-      text: Download 1.0.0-rc.15
+      text: Download 1.0.0-rc.16
       link: /guide/install
 
 features:
@@ -108,9 +108,9 @@ Files opened from anywhere appear in a fixed **External files** group at the end
 
 ## Ready to try it?
 
-The 1.0.0-rc.15 builds are published for Linux, macOS, and Windows. Builds are unsigned by policy; the install guide explains the Gatekeeper and SmartScreen warnings and how to verify `SHA256SUMS`.
+The 1.0.0-rc.16 builds are published for Linux, macOS, and Windows. Builds are unsigned by policy; the install guide explains the Gatekeeper and SmartScreen warnings and how to verify `SHA256SUMS`.
 
 <p class="home-actions">
-  <a class="VPButton brand" href="/md-view-rs/guide/install">Download 1.0.0-rc.15</a>
+  <a class="VPButton brand" href="/md-view-rs/guide/install">Download 1.0.0-rc.16</a>
   <a class="VPButton alt" href="https://github.com/jigonzalez930209/md-view-rs">View the source</a>
 </p>

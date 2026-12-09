@@ -16,6 +16,7 @@ jxl-oxide.workspace = true
 hayro.workspace = true
 log.workspace = true
 matroska-demuxer.workspace = true
+rayon.workspace = true
 opus-decoder.workspace = true
 oximedia-codec.workspace = true
 oximedia-core.workspace = true

@@ -49,6 +49,7 @@ struct VideoInstance {
     muted: bool,
     scrubbing: Option<f64>,
     decode_width: u32,
+    generation: u64,
 }
 
 impl VideoInstance {
@@ -65,6 +66,7 @@ impl VideoInstance {
             muted: false,
             scrubbing: None,
             decode_width: 1280,
+            generation: 0,
         }
     }
 
@@ -99,6 +101,7 @@ impl VideoInstance {
             return;
         };
         let mut first_info = false;
+        let mut latest_frame: Option<(f64, egui::ColorImage)> = None;
         while let Ok(reply) = replies.try_recv() {
             match reply {
                 Reply::Info(Ok(info)) => {
@@ -106,33 +109,37 @@ impl VideoInstance {
                     first_info = true;
                 }
                 Reply::Info(Err(error)) => self.error = Some(error),
-                Reply::Frame {
-                    at,
-                    width,
-                    height,
-                    rgba,
-                } => {
-                    let image = egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &rgba);
-                    match &mut self.texture {
-                        Some(texture) => texture.set(image, egui::TextureOptions::LINEAR),
-                        None => {
-                            self.texture = Some(ctx.load_texture("video-frame", image, egui::TextureOptions::LINEAR))
-                        }
+                Reply::Frame { generation, at, image } => {
+                    if generation == self.generation {
+                        latest_frame = Some((at, image));
                     }
-                    self.position = at;
                 }
-                Reply::Ended => self.playing = false,
+                Reply::Ended { generation } => {
+                    if generation == self.generation {
+                        self.playing = false;
+                    }
+                }
             }
         }
+        if let Some((at, image)) = latest_frame {
+            match &mut self.texture {
+                Some(texture) => texture.set(image, egui::TextureOptions::LINEAR),
+                None => self.texture = Some(ctx.load_texture("video-frame", image, egui::TextureOptions::LINEAR)),
+            }
+            self.position = at;
+        }
         if first_info {
+            self.generation += 1;
             self.send(Order::Still {
                 at: 0.0,
                 width: self.decode_width,
+                generation: self.generation,
             });
         }
     }
 
     fn toggle(&mut self) {
+        self.generation += 1;
         if self.playing {
             self.send(Order::Pause);
             self.playing = false;
@@ -146,6 +153,7 @@ impl VideoInstance {
             from: self.position,
             width: self.decode_width,
             audio: !self.muted,
+            generation: self.generation,
         });
         self.playing = true;
     }
@@ -154,16 +162,19 @@ impl VideoInstance {
         let duration = self.info.as_ref().and_then(|info| info.duration).unwrap_or(f64::MAX);
         let to = to.clamp(0.0, duration.max(0.0));
         self.position = to;
+        self.generation += 1;
         if self.playing {
             self.send(Order::Play {
                 from: to,
                 width: self.decode_width,
                 audio: !self.muted,
+                generation: self.generation,
             });
         } else {
             self.send(Order::Still {
                 at: to,
                 width: self.decode_width,
+                generation: self.generation,
             });
         }
     }
@@ -279,7 +290,7 @@ impl ViewerInstance for VideoInstance {
             available.min,
             egui::pos2(available.right(), available.bottom() - BAR_HEIGHT),
         );
-        self.decode_width = ((area.width() * ctx.pixels_per_point()) as u32).max(64);
+        self.decode_width = ((area.width() * ctx.pixels_per_point()) as u32).clamp(64, 1920);
         let (rect, response) = ui.allocate_exact_size(area.size(), egui::Sense::click());
         ui.painter().rect_filled(rect, 0.0, egui::Color32::BLACK);
         if let Some(texture) = &self.texture {

@@ -266,7 +266,11 @@ fn timed(mut picture: Picture, micros: i64) -> Picture {
 }
 
 fn wide_bytes(samples: &[u16]) -> Vec<u8> {
-    samples.iter().flat_map(|sample| sample.to_le_bytes()).collect()
+    let mut out = Vec::with_capacity(samples.len() * 2);
+    for &sample in samples {
+        out.extend_from_slice(&sample.to_le_bytes());
+    }
+    out
 }
 
 fn from_h264(frame: rust_h264::decoder::Frame) -> Option<Picture> {

@@ -88,9 +88,10 @@ impl Ord for Time {
     }
 }
 
-/// More packet times than any decoder holds back for reordering; older ones belong to
+/// More packet times than any decoder holds back: the threaded H.264 decoder runs eight
+/// pictures in flight and reorders up to sixteen more. Times past this window belong to
 /// packets that gave no picture and are dropped.
-const MAX_PENDING: usize = 32;
+const MAX_PENDING: usize = 64;
 
 impl VideoDecoder {
     /// A decoder for `codec`, playing at about `fps` frames per second. `decode_order`
@@ -165,11 +166,15 @@ impl VideoDecoder {
                     }
                 }
                 // A picture in a format we cannot show (or a hidden frame) still uses up its
-                // time; a picture with no packet time left follows the one before.
+                // time.
                 let pts = match self.pending.pop() {
                     Some(Reverse(Time(pts))) => pts,
-                    None if self.last.is_finite() => self.last + self.step,
-                    None => 0.0,
+                    // A sequential timeline advances one frame at a time.
+                    None if self.timing == Timing::Sequential => self.last + self.step,
+                    // A packet-timed decoder produced more pictures than packets: the extra
+                    // one is a repeated picture after a seek. Drop it instead of inventing a
+                    // time beyond the end of the stream.
+                    None => return None,
                 };
                 self.last = pts;
                 let mut picture = picture?;
@@ -233,11 +238,24 @@ mod tests {
             .map(|picture| picture.pts)
             .collect();
         assert_eq!(times, vec![0.0, 0.08, 0.12], "the dropped picture used up 0.04");
-        let extra = decoder.stamp(vec![picture()]);
         assert!(
-            (extra[0].pts - 0.16).abs() < 1e-9,
-            "a picture without a packet time follows"
+            decoder.stamp(vec![picture()]).is_empty(),
+            "a repeated picture with no packet time left is dropped"
         );
+    }
+
+    #[test]
+    fn a_deep_threaded_reorder_window_keeps_every_time() {
+        let mut decoder = VideoDecoder::new(&Codec::H263, 25.0, false).expect("decoder");
+        decoder.timing = Timing::Heap;
+        decoder.key = Some(0.0);
+        for index in 0..40 {
+            decoder.pending.push(Reverse(Time(f64::from(index) * 0.04)));
+        }
+        let pictures = decoder.stamp((0..40).map(|_| picture()).collect());
+        let times: Vec<f64> = pictures.iter().map(|picture| picture.pts).collect();
+        let expected: Vec<f64> = (0..40).map(|index| f64::from(index) * 0.04).collect();
+        assert_eq!(times, expected, "the threaded decoder's pipeline exceeds 32 times");
     }
 
     #[test]

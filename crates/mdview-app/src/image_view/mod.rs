@@ -88,6 +88,8 @@ pub(crate) struct ImageView {
     direct_change: Option<Instant>,
     frame: u64,
     max_zoom: f32,
+    /// The diagnostics prefix: `image` in the viewer tab, `lightbox` in the overlay.
+    label: &'static str,
 }
 
 impl ImageView {
@@ -106,7 +108,14 @@ impl ImageView {
             direct_change: None,
             frame: 0,
             max_zoom: 32.0,
+            label: "image",
         }
+    }
+
+    /// Name this view in its diagnostics (`lightbox` for the overlay copy).
+    pub(crate) fn with_label(mut self, label: &'static str) -> Self {
+        self.label = label;
+        self
     }
 
     /// Whether the source is animated (painted by the media runtime instead).
@@ -151,6 +160,7 @@ impl ImageView {
             started: Instant::now(),
             anchor,
         });
+        log::debug!("{} zoom scale={:.2} pan={:?}", self.label, to, self.pan);
     }
 
     /// Change the zoom keeping the image point under `anchor` (from the viewport center)
@@ -173,6 +183,7 @@ impl ImageView {
         self.apply_zoom(if progress >= 1.0 { animation.to } else { zoom }, animation.anchor);
         if progress >= 1.0 {
             self.animation = None;
+            log::debug!("{} reraster scale={:.2}", self.label, self.zoom);
             return false;
         }
         true
@@ -278,7 +289,9 @@ impl ImageView {
                 false
             }
             _ => {
-                self.direct_change = None;
+                if self.direct_change.take().is_some() {
+                    log::debug!("{} reraster scale={:.2}", self.label, self.zoom);
+                }
                 true
             }
         };
@@ -320,6 +333,7 @@ impl ImageView {
         if interaction.dragged() {
             self.pan += interaction.drag_delta();
             self.fit = false;
+            log::debug!("{} pan={:?}", self.label, self.pan);
         }
         let Some(pointer) = interaction.hover_pos() else {
             return;
@@ -350,6 +364,7 @@ impl ImageView {
             self.fit = false;
             self.apply_zoom(self.zoom * factor, anchor);
             self.direct_change = Some(Instant::now());
+            log::debug!("{} zoom scale={:.2} pan={:?}", self.label, self.zoom, self.pan);
         }
     }
 

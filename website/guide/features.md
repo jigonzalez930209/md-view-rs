@@ -1,6 +1,6 @@
 # Feature matrix
 
-The 1.0.0-rc.15 release covers the following surface. The repository's
+The 1.0.0-rc.16 release covers the following surface. The repository's
 `docs/feature-matrix.md` records the test or snapshot evidence for each row.
 
 ## Application
@@ -33,7 +33,7 @@ The 1.0.0-rc.15 release covers the following surface. The repository's
 | ICO, TGA, HDR, EXR, PNM, QOI, Farbfeld, JPEG XL | Yes |
 | Animated GIF, WebP, and APNG | Yes |
 | PDF viewer (continuous pages, zoom, page navigation) | Yes |
-| Video viewer with audio (MP4, MKV, WebM, AVI, MPEG-TS/PS, FLV; pure Rust) | Yes |
+| Video viewer with audio (MP4, MKV, WebM, AVI, MPEG-TS/PS, FLV; pure Rust; downscaled to max 1920 px wide) | Yes |
 | Cached remote images | Yes |
 | Animated SVG (SMIL motion, splines, CSS keyframes with easing) | Yes |
 | Image zoom, pan, fit, lightbox | Yes |
@@ -65,7 +65,10 @@ The 1.0.0-rc.15 release covers the following surface. The repository's
 | Release metadata | SHA-256 checksums, CycloneDX SBOM, update manifest |
 | Update verification | SHA-256 before install; AppImage/deb/RPM/MSI/DMG routing |
 
-## Known 1.0.0-rc.15 limitations
+## Known 1.0.0-rc.16 limitations
+
+- Videos wider than 1920 px (such as 4K) are downscaled to at most 1920 px wide (preserving aspect
+  ratio) during RGBA conversion so pure-Rust software playback stays smooth.
 
 - macOS and Windows builds are unsigned by policy: the project has no Apple Developer ID or
   Windows Authenticode certificate. Releases publish checksums and an SBOM; the install guide
