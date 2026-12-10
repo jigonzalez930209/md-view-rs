@@ -1,0 +1,8 @@
+# Snapshot tolerances for egui_kittest (found by searching up from each crate).
+# Linux renders the reference images and stays exact. Windows and macOS differ from it by a
+# few dozen anti-aliasing pixels (largest seen: 78, split-vertical), never by layout.
+[windows]
+max_failed_pixels = 100
+
+[mac]
+max_failed_pixels = 100

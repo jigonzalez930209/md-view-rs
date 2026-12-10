@@ -131,7 +131,8 @@ if ($opened -and (Focus $app)) {
   Record 'Ctrl+S saves the edit to disk' $saved '' -Soft
   Keys '^f'; Start-Sleep -Seconds 1; Shot '03-ctrl-f'; Keys '{ESC}'
   Keys '^n'; Start-Sleep -Seconds 1; Shot '04-ctrl-n'
-  Keys '{ENTER}dirty'; Keys '^q'
+  # Make the saved Rust file dirty again (the new tab may not take focus) before quitting.
+  Keys '^w'; Focus $app | Out-Null; Keys '^{END}'; Keys '{ENTER}// unsaved'; Keys '^q'
   $prompt = WaitLog 'shortcuts' 'close requested dirty=true' 10
   Start-Sleep -Seconds 1; Shot '05-ctrl-q-unsaved-prompt'
   Record 'Ctrl+Q with unsaved changes asks first' ($prompt -and -not $app.HasExited) '' -Soft

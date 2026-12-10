@@ -7,6 +7,10 @@ use super::{Picture, Plane, PlaneData, threads};
 use crate::MediaError;
 use crate::video::track::Codec;
 
+#[path = "codecs_pictures.rs"]
+mod pictures;
+use pictures::*;
+
 pub(super) enum Inner {
     H264 {
         decoder: Box<rust_h264::threading::ThreadedDecoder>,
@@ -241,10 +245,6 @@ impl Inner {
         }
     }
 }
-
-#[path = "codecs_pictures.rs"]
-mod pictures;
-use pictures::*;
 
 #[cfg(test)]
 #[path = "codecs_tests.rs"]

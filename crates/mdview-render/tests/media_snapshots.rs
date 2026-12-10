@@ -98,7 +98,14 @@ fn snapshot(name: &str, mode: ThemeMode) {
     // The media fixtures combine text, formulas, SVG, and Mermaid on the GitHub-hosted
     // software rasterizer. That stack differs from the local GPU by a few thousand
     // anti-aliasing pixels; allow that only here, while the editor/preview snapshots stay strict.
-    harness.snapshot_options(name, &SnapshotOptions::new().max_failed_pixels(2_500));
+    // Windows words the missing-file error differently and draws Mermaid labels with
+    // another font, so it keeps its own reference images.
+    let name = if cfg!(windows) {
+        format!("{name}-windows")
+    } else {
+        name.to_owned()
+    };
+    harness.snapshot_options(&name, &SnapshotOptions::new().max_failed_pixels(2_500));
 }
 
 #[test]

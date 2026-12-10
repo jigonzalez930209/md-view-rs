@@ -3105,6 +3105,7 @@ dependencies = [
  "log",
  "mdview-editor",
  "mdview-i18n",
+ "mdview-macos",
  "mdview-markdown",
  "mdview-media",
  "mdview-model",
@@ -3144,6 +3145,14 @@ version = "1.0.0-rc.17"
 dependencies = [
  "craft-i18n",
  "log",
+]
+
+[[package]]
+name = "mdview-macos"
+version = "1.0.0-rc.17"
+dependencies = [
+ "log",
+ "objc2 0.6.5",
 ]
 
 [[package]]

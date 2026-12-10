@@ -79,13 +79,21 @@ if brew install duti >/dev/null 2>&1; then
 else
   record '.md can be bound to MD View' 1 'duti unavailable' soft
 fi
+# Finder hands the file over in an Apple Event, not in argv, and the app reads no environment
+# from Finder: look for the open in the default log directory.
+DEFAULT_LOGS="$HOME/Library/Application Support/mdview/logs"
 mkdir -p "$OUT/logs/association"
-launchctl setenv MDVIEW_LOG_DIR "$OUT/logs/association"
+rm -f "$DEFAULT_LOGS"/*.log 2>/dev/null
 open "$ACCENTED"
-wait_log association 'file open path=.*Ñandú ácido\.md' 30
-record 'opening a .md through Finder starts MD View' $? ''
+deadline=$((SECONDS + 30)); opened=1
+while ((SECONDS < deadline)); do
+  cp "$DEFAULT_LOGS"/*.log "$OUT/logs/association/" 2>/dev/null
+  if logtext association | grep -Eq 'file open path=.*Ñandú ácido\.md'; then opened=0; break; fi
+  sleep 0.5
+done
+record 'opening a .md through Finder opens the file' $opened ''
 sleep 2; shot 02-association
-launchctl unsetenv MDVIEW_LOG_DIR
+osascript -e 'quit app "MD View"' >/dev/null 2>&1
 stop
 
 # --- Paths with spaces and accents ------------------------------------------------------------
@@ -106,7 +114,10 @@ if keys 'key code 119 using command down'; then # Cmd+End
   record 'Cmd+S saves the edit to disk' $? '' soft
   keys 'keystroke "f" using command down'; sleep 1; shot 03-cmd-f; keys 'key code 53'
   keys 'keystroke "n" using command down'; sleep 1; shot 04-cmd-n
-  keys 'keystroke "dirty"'; keys 'keystroke "q" using command down'
+  # Make the saved Rust file dirty again (the new tab may not take focus) before quitting.
+  keys 'keystroke "w" using command down'
+  keys 'key code 119 using command down'; keys 'keystroke return'; keys 'keystroke "// unsaved"'
+  keys 'keystroke "q" using command down'
   wait_log shortcuts 'close requested dirty=true' 10 && kill -0 "$APP_PID" 2>/dev/null
   record 'Cmd+Q with unsaved changes asks first' $? '' soft
   sleep 1; shot 05-cmd-q-unsaved-prompt

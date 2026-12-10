@@ -20,6 +20,10 @@ use mdview_media::{VideoFrame, VideoInfo, VideoReader};
 
 use super::video_audio::AudioPlayer;
 
+#[path = "video_worker_decoder.rs"]
+mod worker_decoder;
+use worker_decoder::*;
+
 pub(super) enum Order {
     Play {
         from: f64,
@@ -380,10 +384,6 @@ fn seek_and_decode(
     }
     None
 }
-
-#[path = "video_worker_decoder.rs"]
-mod worker_decoder;
-use worker_decoder::*;
 
 #[cfg(test)]
 #[path = "video_worker_tests.rs"]

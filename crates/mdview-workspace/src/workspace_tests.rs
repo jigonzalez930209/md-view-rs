@@ -241,3 +241,18 @@ fn the_watcher_wakes_the_application() {
     workspace.poll();
     assert!(workspace.root_entry().find(&dir.path().join("woken.md")).is_some());
 }
+
+#[test]
+fn verbatim_prefix_is_dropped_only_where_the_plain_path_is_safe() {
+    assert_eq!(
+        without_verbatim_prefix(r"\\?\C:\Users\me\notes.md"),
+        Some(r"C:\Users\me\notes.md")
+    );
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\"), Some(r"C:\"));
+    assert_eq!(without_verbatim_prefix(r"\\?\UNC\server\share\a.md"), None);
+    assert_eq!(without_verbatim_prefix(r"C:\Users\me"), None);
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\dir\con.md"), None);
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\dir\trailing."), None);
+    let long = format!(r"\\?\C:\{}", "a".repeat(300));
+    assert_eq!(without_verbatim_prefix(&long), None);
+}

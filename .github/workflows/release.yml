@@ -131,8 +131,8 @@ jobs:
           lipo -info "$APP/Contents/MacOS/mdview"
           cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
           cp assets/icons/mdview.icns "$APP/Contents/Resources/mdview.icns"
-          plutil -replace CFBundleShortVersionString -string "1.0.0" "$APP/Contents/Info.plist"
-          plutil -replace CFBundleVersion -string "1.0.0" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "${VERSION%%-*}" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "${VERSION%%-*}" "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP" || true
           codesign --verify --deep --strict "$APP"
           # The macOS runner has little free space left after building a Rust GUI app,

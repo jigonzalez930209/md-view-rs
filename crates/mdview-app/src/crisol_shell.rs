@@ -101,11 +101,12 @@ impl crisol::eframe::App for MdViewApp {
         self.media.set_reduced_motion(media.reduce_motion);
         self.media.poll(ctx);
         self.poll_updates(ctx);
-        let forwarded = self
+        let mut forwarded = self
             .primary
             .as_ref()
             .map(crate::single_instance::Primary::take_paths)
             .unwrap_or_default();
+        forwarded.extend(mdview_macos::take_opened_paths());
         for path in forwarded {
             self.handle_external_path(&path, ctx);
         }

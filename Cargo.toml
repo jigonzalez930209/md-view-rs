@@ -28,6 +28,7 @@ mdview-markdown = { path = "crates/mdview-markdown" }
 mdview-table = { path = "crates/mdview-table" }
 mdview-syntax = { path = "crates/mdview-syntax" }
 mdview-workspace = { path = "crates/mdview-workspace" }
+mdview-macos = { path = "crates/mdview-macos" }
 mdview-media = { path = "crates/mdview-media" }
 mdview-theme = { path = "crates/mdview-theme" }
 mdview-editor = { path = "crates/mdview-editor" }
