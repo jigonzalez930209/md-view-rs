@@ -43,8 +43,10 @@ jobs:
           "VERSION=$version" | Add-Content $env:GITHUB_ENV
       - name: Test suite (including editor snapshots)
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Build the MSI (same steps as release.yml)
+        # Still check the installers when a test fails; the job fails either way.
+        if: success() || failure()
         run: |
           cargo build --release --locked -p mdview-app
           cargo xtask icons
@@ -54,6 +56,7 @@ jobs:
           wix build packaging/windows/mdview.wxs -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
       # The hosted runner has no GPU and only OpenGL 1.1; Mesa's software OpenGL stands in.
       - name: Software OpenGL (Mesa llvmpipe)
+        if: success() || failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -61,8 +64,10 @@ jobs:
           7z x -y "-o$env:RUNNER_TEMP\mesa" (Get-ChildItem "$env:RUNNER_TEMP\mesa3d-*.7z").FullName | Out-Null
           Get-ChildItem "$env:RUNNER_TEMP\mesa\x64"
       - name: Fixtures
+        if: success() || failure()
         run: python scripts/platform/fixtures.py "$env:RUNNER_TEMP\fixtures" http://127.0.0.1:8765
       - name: Platform checks
+        if: success() || failure()
         run: >
           ./scripts/platform/windows.ps1
           -Msi (Resolve-Path "dist/MD-View-$env:VERSION-windows-x86_64.msi")
@@ -72,7 +77,10 @@ jobs:
         if: always()
         with:
           name: platform-windows
-          path: ${{ runner.temp }}/platform
+          path: |
+            ${{ runner.temp }}/platform
+            crates/*/tests/snapshots/*.diff.png
+            crates/*/tests/snapshots/*.new.png
 
   macos:
     if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'macos'
@@ -88,8 +96,10 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Test suite (including editor snapshots)
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Build the DMG (same steps as release.yml)
+        # Still check the installers when a test fails; the job fails either way.
+        if: success() || failure()
         run: |
           rustup target add aarch64-apple-darwin
           cargo build --release --locked -p mdview-app --target aarch64-apple-darwin
@@ -108,8 +118,10 @@ jobs:
           hdiutil create -volname "MD View" -srcfolder "$APP" -ov -format UDZO \
             "dist/MD-View-${VERSION}-macOS-arm64.dmg"
       - name: Fixtures
+        if: success() || failure()
         run: python3 scripts/platform/fixtures.py "$RUNNER_TEMP/fixtures" http://127.0.0.1:8765
       - name: Platform checks
+        if: success() || failure()
         run: |
           bash scripts/platform/macos.sh "$PWD/dist/MD-View-${VERSION}-macOS-arm64.dmg" \
             "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/platform" "$VERSION"
@@ -117,4 +129,7 @@ jobs:
         if: always()
         with:
           name: platform-macos
-          path: ${{ runner.temp }}/platform
+          path: |
+            ${{ runner.temp }}/platform
+            crates/*/tests/snapshots/*.diff.png
+            crates/*/tests/snapshots/*.new.png

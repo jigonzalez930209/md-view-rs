@@ -23,7 +23,7 @@ fn explorer_is_visible_only_with_a_folder() {
 #[test]
 fn active_workspace_file_expands_its_ancestors() {
     let temp = tempfile::tempdir().expect("temp dir");
-    let dir = temp.path().join("project");
+    let dir = mdview_workspace::canonical(temp.path()).join("project");
     std::fs::create_dir_all(dir.join("src").join("nested")).expect("src");
     std::fs::write(dir.join("README.md"), "# Read me\n").expect("readme");
     std::fs::write(dir.join("src/nested/file.md"), "# File\n").expect("file");
@@ -73,7 +73,8 @@ fn sidebar_snapshot_with(name: &str, pixels_per_point: f32, with_external: bool)
 
 fn sidebar_snapshot_sized(name: &str, pixels_per_point: f32, with_external: bool, folder: &str, width: f32) {
     let temp = tempfile::tempdir().expect("temp dir");
-    let dir = temp.path().join(folder);
+    let root = mdview_workspace::canonical(temp.path());
+    let dir = root.join(folder);
     std::fs::create_dir(&dir).expect("project");
     std::fs::create_dir(dir.join("src")).expect("src");
     std::fs::create_dir(dir.join("docs")).expect("docs");
@@ -85,7 +86,7 @@ fn sidebar_snapshot_sized(name: &str, pixels_per_point: f32, with_external: bool
     workspace.expand(&dir.join("src"));
     let mut external = Vec::new();
     if with_external {
-        let folder = temp.path().join("external");
+        let folder = root.join("external");
         std::fs::create_dir(&folder).expect("external");
         std::fs::write(folder.join("notes.md"), "# Notes\n").expect("notes");
         std::fs::write(folder.join("photo.png"), "").expect("photo");
@@ -145,7 +146,7 @@ fn keyboard_navigation_works_after_clicking_a_row() {
     use std::{cell::RefCell, rc::Rc};
 
     let temp = tempfile::tempdir().expect("temp dir");
-    let dir = temp.path().join("project");
+    let dir = mdview_workspace::canonical(temp.path()).join("project");
     std::fs::create_dir_all(dir.join("docs")).expect("docs");
     std::fs::write(dir.join("docs/guide.md"), "# Guide\n").expect("guide");
     std::fs::write(dir.join("README.md"), "# Read me\n").expect("readme");

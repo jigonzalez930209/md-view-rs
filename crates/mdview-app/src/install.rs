@@ -434,7 +434,8 @@ mod tests {
     #[test]
     fn restart_command_uses_a_detached_waiter() {
         let command = restart_command(Path::new("/tmp/mdview"), &[OsString::from("--flag")]);
-        assert_eq!(command.get_program().to_string_lossy(), "sh");
+        let program = if cfg!(windows) { "powershell" } else { "sh" };
+        assert_eq!(command.get_program().to_string_lossy(), program);
         #[cfg(unix)]
         {
             let args = command

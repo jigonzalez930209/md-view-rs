@@ -95,7 +95,7 @@ impl Workspace {
                 "the workspace path is not a folder",
             ));
         }
-        let root_path = fs::canonicalize(&path).unwrap_or(path);
+        let root_path = canonical(&path);
         let name = root_path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -440,6 +440,25 @@ fn collect_loaded_dirs(entry: &Entry, out: &mut Vec<PathBuf>) {
             collect_loaded_dirs(child, out);
         }
     }
+}
+
+/// The absolute, resolved form of `path`, or `path` itself when it cannot be resolved.
+///
+/// On Windows this drops the `\\?\` prefix that `canonicalize` adds to ordinary drive paths, so
+/// paths stay readable, compare equal to the ones the shell passes, and work with other programs.
+pub fn canonical(path: &Path) -> PathBuf {
+    let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    #[cfg(windows)]
+    {
+        let text = resolved.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\")
+            && !rest.starts_with("UNC\\")
+            && rest.as_bytes().get(1) == Some(&b':')
+        {
+            return PathBuf::from(rest.to_owned());
+        }
+    }
+    resolved
 }
 
 #[cfg(test)]
