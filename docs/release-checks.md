@@ -12,6 +12,32 @@ tag-driven workflow in
 screen-reader checks below remain follow-up validation for 1.0.x; desktop builds are unsigned by
 policy.
 
+## Automated platform checks (GitHub VMs)
+
+The manual workflow `.github/workflows/platform-checks.yml` (Actions → Platform checks → Run
+workflow) covers most of the macOS and Windows items below on hosted runners:
+`windows-latest` and Apple Silicon `macos-latest`. It runs `cargo test --workspace` (including
+the editor snapshots), builds the MSI and the DMG the same way `release.yml` does, and then runs
+`scripts/platform/windows.ps1` or `scripts/platform/macos.sh` against fixtures from
+`scripts/platform/fixtures.py`:
+
+- install (per-user MSI, or a DMG copied to `/Applications`), the `.md` association, and `--version`;
+- opening `.md` and `.rs` files whose paths have spaces and accents, directly and through the
+  shell or Finder;
+- Ctrl/Cmd+S, F, N and Q, including the unsaved-changes prompt (soft: synthetic keystrokes can
+  be blocked on a runner);
+- the 10.5 MB / 220k-line fixture: loading in the background, then editing and saving;
+- a mixed CRLF/LF/CR file that stays byte-identical;
+- the update check and verified download from a local `latest.json`, which picks the
+  MSI or the arm64 DMG;
+- uninstall.
+
+The job summary lists PASS, WARN and FAIL for each check. The `platform-<os>` artifact holds
+the screenshots, per-check logs and MSI logs. A FAIL fails the job.
+
+What still needs real hardware: IME composition, VoiceOver/NVDA, trackpad gestures, real
+Retina and 150 %/200 % scaling, AltGr on a Spanish keyboard, and cancelling a large load by hand.
+
 ## Visual snapshots
 
 The editor has four deterministic snapshots:

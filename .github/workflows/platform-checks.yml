@@ -1,0 +1,111 @@
+name: Platform checks
+
+# Manual macOS/Windows validation from docs/release-checks.md on hosted VMs: the test suite,
+# the installers, file association, paths with accents, shortcuts, the large-file fixture,
+# mixed line endings, the update flow, and uninstall. Screenshots and logs are uploaded for
+# review. IME, screen readers, trackpad and real HiDPI hardware stay manual.
+on:
+  # Also runs on pull requests that change the checks themselves.
+  pull_request:
+    paths:
+      - .github/workflows/platform-checks.yml
+      - scripts/platform/**
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to check
+        type: choice
+        options: [all, windows, macos]
+        default: all
+      run_tests:
+        description: Run cargo test for the whole workspace first
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Version
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])"
+          "VERSION=$version" | Add-Content $env:GITHUB_ENV
+      - name: Test suite (including editor snapshots)
+        if: inputs.run_tests != false
+        run: cargo test --workspace --locked
+      - name: Build the MSI (same steps as release.yml)
+        run: |
+          cargo build --release --locked -p mdview-app
+          cargo xtask icons
+          New-Item -ItemType Directory -Force dist | Out-Null
+          dotnet tool install --global wix --version 4.*
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix build packaging/windows/mdview.wxs -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
+      - name: Fixtures
+        run: python scripts/platform/fixtures.py "$env:RUNNER_TEMP\fixtures" http://127.0.0.1:8765
+      - name: Platform checks
+        run: >
+          ./scripts/platform/windows.ps1
+          -Msi (Resolve-Path "dist/MD-View-$env:VERSION-windows-x86_64.msi")
+          -Fixtures "$env:RUNNER_TEMP\fixtures" -Out "$env:RUNNER_TEMP\platform" -Version $env:VERSION
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: platform-windows
+          path: ${{ runner.temp }}/platform
+
+  macos:
+    if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all' || inputs.platforms == 'macos'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Version
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Test suite (including editor snapshots)
+        if: inputs.run_tests != false
+        run: cargo test --workspace --locked
+      - name: Build the DMG (same steps as release.yml)
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo build --release --locked -p mdview-app --target aarch64-apple-darwin
+          cargo xtask icons
+          APP="dist/MD View.app"
+          rm -rf "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp target/aarch64-apple-darwin/release/mdview "$APP/Contents/MacOS/mdview"
+          cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
+          cp assets/icons/mdview.icns "$APP/Contents/Resources/mdview.icns"
+          plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          # hdiutil needs free space the build tree takes up on the runner.
+          rm -rf target
+          hdiutil create -volname "MD View" -srcfolder "$APP" -ov -format UDZO \
+            "dist/MD-View-${VERSION}-macOS-arm64.dmg"
+      - name: Fixtures
+        run: python3 scripts/platform/fixtures.py "$RUNNER_TEMP/fixtures" http://127.0.0.1:8765
+      - name: Platform checks
+        run: |
+          bash scripts/platform/macos.sh "$PWD/dist/MD-View-${VERSION}-macOS-arm64.dmg" \
+            "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/platform" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: platform-macos
+          path: ${{ runner.temp }}/platform
