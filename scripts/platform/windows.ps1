@@ -7,7 +7,9 @@ param(
   [Parameter(Mandatory)] [string] $Msi,
   [Parameter(Mandatory)] [string] $Fixtures,
   [Parameter(Mandatory)] [string] $Out,
-  [Parameter(Mandatory)] [string] $Version
+  [Parameter(Mandatory)] [string] $Version,
+  # Software OpenGL DLLs (Mesa) copied next to the exe on a runner without a GPU.
+  [string] $GlDir = ''
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -86,6 +88,13 @@ $script:Exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${e
 Record 'mdview.exe is installed' ([bool] $script:Exe) "$script:Exe"
 if (-not $script:Exe) { $results | Format-Table | Out-String | Write-Host; exit 1 }
 
+$glFiles = @()
+if ($GlDir) {
+  $glFiles = Get-ChildItem $GlDir -Filter *.dll | Where-Object Name -match '^(opengl32|libgallium_wgl|libglapi|dxil)\.dll$'
+  $glFiles | Copy-Item -Destination (Split-Path $script:Exe)
+  Record 'software OpenGL installed next to the exe' ($glFiles.Count -gt 0) (($glFiles.Name) -join ', ')
+}
+
 $progId = (Get-ItemProperty 'HKCU:\Software\Classes\.md' -ErrorAction SilentlyContinue).'(default)'
 $command = (Get-ItemProperty 'HKCU:\Software\Classes\MDView.Markdown\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
 Record '.md is associated with MDView.Markdown' ($progId -eq 'MDView.Markdown') "$progId"
@@ -105,7 +114,7 @@ Stop $app
 # --- Double-click through the association --------------------------------------------------
 $env:MDVIEW_LOG_DIR = "$Out\logs\association"
 New-Item -ItemType Directory -Force $env:MDVIEW_LOG_DIR | Out-Null
-Start-Process $accented   # ShellExecute, like a double-click in Explorer
+try { Start-Process $accented } catch { Write-Host "shell open failed: $_" }   # ShellExecute, like a double-click
 Record 'opening a .md through the shell starts MD View' (WaitLog 'association' 'file open path=.*Ñandú') ''
 Start-Sleep -Seconds 2; Shot '02-association'
 Remove-Item env:MDVIEW_LOG_DIR
@@ -166,6 +175,7 @@ Stop $app
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 
 # --- Uninstall leaves nothing behind ---------------------------------------------------------
+$glFiles | ForEach-Object { Remove-Item (Join-Path (Split-Path $script:Exe) $_.Name) -ErrorAction SilentlyContinue }
 $uninstall = Start-Process msiexec -ArgumentList '/x', "`"$Msi`"", '/qn', '/l*v', "`"$Out\msi-uninstall.log`"" -Wait -PassThru
 Record 'MSI uninstalls' ($uninstall.ExitCode -eq 0) "exit=$($uninstall.ExitCode)"
 Record 'uninstall removes the exe' (-not (Test-Path $script:Exe)) ''

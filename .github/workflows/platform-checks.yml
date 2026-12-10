@@ -42,7 +42,7 @@ jobs:
           $version = python -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])"
           "VERSION=$version" | Add-Content $env:GITHUB_ENV
       - name: Test suite (including editor snapshots)
-        if: inputs.run_tests != false
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         run: cargo test --workspace --locked
       - name: Build the MSI (same steps as release.yml)
         run: |
@@ -52,6 +52,14 @@ jobs:
           dotnet tool install --global wix --version 4.*
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           wix build packaging/windows/mdview.wxs -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
+      # The hosted runner has no GPU and only OpenGL 1.1; Mesa's software OpenGL stands in.
+      - name: Software OpenGL (Mesa llvmpipe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo pal1000/mesa-dist-win --pattern 'mesa3d-*-release-msvc.7z' --dir "$env:RUNNER_TEMP"
+          7z x -y "-o$env:RUNNER_TEMP\mesa" (Get-ChildItem "$env:RUNNER_TEMP\mesa3d-*.7z").FullName | Out-Null
+          Get-ChildItem "$env:RUNNER_TEMP\mesa\x64"
       - name: Fixtures
         run: python scripts/platform/fixtures.py "$env:RUNNER_TEMP\fixtures" http://127.0.0.1:8765
       - name: Platform checks
@@ -59,6 +67,7 @@ jobs:
           ./scripts/platform/windows.ps1
           -Msi (Resolve-Path "dist/MD-View-$env:VERSION-windows-x86_64.msi")
           -Fixtures "$env:RUNNER_TEMP\fixtures" -Out "$env:RUNNER_TEMP\platform" -Version $env:VERSION
+          -GlDir "$env:RUNNER_TEMP\mesa\x64"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -78,7 +87,7 @@ jobs:
           version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])")
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Test suite (including editor snapshots)
-        if: inputs.run_tests != false
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         run: cargo test --workspace --locked
       - name: Build the DMG (same steps as release.yml)
         run: |
