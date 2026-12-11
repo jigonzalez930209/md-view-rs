@@ -13,6 +13,10 @@
   losses: Arabic and Hebrew text is not reordered right to left, and input methods no longer
   receive the surrounding text.
 - Open tabs are kept in `crisol`'s document list.
+- Windows: no content offset in the undecorated window on legacy Intel HD OpenGL drivers
+  (drawn +8/+30 px restored, +23 px maximized). Crisol 1.17.1 keeps the caption styles off
+  and repaints after every frame change; measured at 0 px on the affected machine. A frame
+  probe (`scripts/windows/`, `windows-frame.yml`, `CRISOL_FRAME_DEBUG=1`) checks it.
 
 ## 1.0.0-rc.17 — 2026-12-09
 

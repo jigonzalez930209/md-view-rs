@@ -16,6 +16,22 @@ and squashed, and the pointer looks offset. Graf hit the same bug; its notes are
 3. If a maximized window is still offset on the affected machine (as happened in Graf),
    the fallback is the system title bar on Windows.
 
+## Evidence (2026-12-11)
+
+Intel HD Graphics 9.17.10.4459, Windows 10 19044, 1366 × 768 at 100 %, MD View 1.0.0-rc.17
+build from the fix branch, 35 measurements per variant:
+
+| Variant | Restored | Maximized | Pointer |
+|---|---|---|---|
+| `mdview-frame-debug-sin-parches.bat` (`CRISOL_FRAME_FIX=0`) | drawn +8 px right, +30 px down | +23 px down | same offset as the drawing |
+| `mdview-frame-debug-sin-repintado.bat` (style filter only) | 0 px | 0 px | 0 px |
+| `mdview-frame-debug.bat` (filter + repaint) | 0 px | 0 px | 0 px |
+
+Unlike Graf, MD View needs neither the system title bar nor, on this machine, the repaint;
+the repaint stays as a guard for drivers that keep a stale frame. A few "cross not found"
+steps right after a restore from the taskbar are the probe reading the screen before egui
+has seen the pointer; the steps that follow measure 0.
+
 ## Diagnostics
 
 | Variable | Effect |
