@@ -102,7 +102,7 @@ impl MdViewApp {
             self.handle_command(ctx, Command::GotoLine);
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+M") {
             self.handle_command(ctx, Command::InsertLatexBlock);
-        } else if self.consume_shortcut(ctx, "Alt+=") {
+        } else if self.consume_shortcut(ctx, "Alt+Equals") {
             // Word's "insert new equation". Alt+= also types "=" on some backends.
             consume_text_events(ctx);
             self.handle_command(ctx, Command::EquationEditor);
@@ -120,12 +120,12 @@ impl MdViewApp {
             self.handle_command(ctx, Command::CommandPalette);
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+P") {
             self.handle_command(ctx, Command::QuickOpen);
-        } else if self.consume_shortcut(ctx, "CmdOrCtrl+,") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Comma") {
             self.handle_command(ctx, Command::Settings);
-        } else if self.consume_shortcut(ctx, "CmdOrCtrl+=") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Equals") {
             let zoom = ctx.zoom_factor() + 0.1;
             self.handle_command(ctx, Command::SetZoom(zoom));
-        } else if self.consume_shortcut(ctx, "CmdOrCtrl+-") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Minus") {
             let zoom = ctx.zoom_factor() - 0.1;
             self.handle_command(ctx, Command::SetZoom(zoom));
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+0") {
@@ -156,4 +156,98 @@ fn consume_text_events(ctx: &egui::Context) {
 fn consume_chord(ctx: &egui::Context, chord: KeyChord) -> bool {
     let shortcut = egui::KeyboardShortcut::new(to_egui_modifiers(chord.modifiers), to_egui_key(chord.key));
     ctx.input_mut(|input| input.consume_shortcut(&shortcut))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every chord the app passes to `consume_shortcut`. An unparsable chord only logs a
+    /// warning at runtime, so the shortcut would silently stop working.
+    const APP_SHORTCUTS: &[&str] = &[
+        "Alt+Equals",
+        "Alt+E",
+        "Alt+F",
+        "Alt+G",
+        "Alt+H",
+        "Alt+K",
+        "Alt+Left",
+        "Alt+R",
+        "Alt+Right",
+        "Alt+V",
+        "CmdOrCtrl+Minus",
+        "CmdOrCtrl+Comma",
+        "CmdOrCtrl+Equals",
+        "CmdOrCtrl+0",
+        "CmdOrCtrl+B",
+        "CmdOrCtrl+E",
+        "CmdOrCtrl+F",
+        "CmdOrCtrl+G",
+        "CmdOrCtrl+H",
+        "CmdOrCtrl+N",
+        "CmdOrCtrl+O",
+        "CmdOrCtrl+P",
+        "CmdOrCtrl+Q",
+        "CmdOrCtrl+S",
+        "CmdOrCtrl+Shift+E",
+        "CmdOrCtrl+Shift+F",
+        "CmdOrCtrl+Shift+M",
+        "CmdOrCtrl+Shift+O",
+        "CmdOrCtrl+Shift+P",
+        "CmdOrCtrl+Shift+S",
+        "CmdOrCtrl+W",
+    ];
+
+    #[test]
+    fn every_app_shortcut_parses_with_the_platform_command_key() {
+        let unparsed: Vec<&str> = APP_SHORTCUTS
+            .iter()
+            .copied()
+            .filter(|text| KeyChord::parse(text).is_none())
+            .collect();
+        assert!(unparsed.is_empty(), "these shortcuts do not parse: {unparsed:?}");
+        for text in APP_SHORTCUTS {
+            let chord = KeyChord::parse(text);
+            if let Some(chord) = chord
+                && text.starts_with("CmdOrCtrl")
+            {
+                let modifiers = to_egui_modifiers(chord.modifiers);
+                assert!(
+                    modifiers.command && !modifiers.mac_cmd && !modifiers.ctrl,
+                    "{text}: {modifiers:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_shortcut_in_the_source_is_listed() {
+        let mut found = Vec::new();
+        for file in [
+            "src/commands/shortcuts.rs",
+            "src/commands/mod.rs",
+            "src/menu_keyboard.rs",
+        ] {
+            let Ok(source) = std::fs::read_to_string(file) else {
+                continue;
+            };
+            for part in source.split("consume_shortcut(ctx, \"").skip(1) {
+                if let Some(end) = part.find('"') {
+                    found.push(part[..end].to_owned());
+                }
+            }
+        }
+        for text in found {
+            assert!(
+                APP_SHORTCUTS.contains(&text.as_str()),
+                "{text} is missing from APP_SHORTCUTS"
+            );
+        }
+    }
+
+    #[test]
+    fn tab_switching_keeps_the_literal_control_key() {
+        let modifiers = to_egui_modifiers(Modifiers::CTRL);
+        assert!(modifiers.ctrl && !modifiers.command && !modifiers.mac_cmd);
+    }
 }
