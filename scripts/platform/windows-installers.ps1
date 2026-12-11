@@ -1,6 +1,7 @@
 # What a Windows user sees after installing MD View: a Start menu entry, an entry in
 # Settings > Apps (Add/Remove Programs), and a window that moves when its title bar is dragged.
-# Checks the MSI and the NSIS setup.exe one after the other.
+# Checks the MSI and the NSIS setup.exe one after the other. The drag only warns here: it tests
+# an already published build; the branch build is gated by the frame probe (windows-frame.yml).
 #
 # Usage: windows-installers.ps1 -Msi <path> -Setup <path> -Out <dir> [-GlDir <dir>]
 param(
@@ -43,8 +44,8 @@ public static class W {
 [W]::SetProcessDPIAware() | Out-Null
 New-Item -ItemType Directory -Force $Out | Out-Null
 $results = [System.Collections.Generic.List[object]]::new()
-function Record([string] $Name, [bool] $Ok, [string] $Detail = '') {
-  $status = if ($Ok) { 'PASS' } else { 'FAIL' }
+function Record([string] $Name, [bool] $Ok, [string] $Detail = '', [switch] $Soft) {
+  $status = if ($Ok) { 'PASS' } elseif ($Soft) { 'WARN' } else { 'FAIL' }
   $results.Add([pscustomobject]@{ Check = $Name; Status = $status; Detail = $Detail })
   Write-Host "[$status] $Name $Detail"
 }
@@ -114,7 +115,7 @@ function TitleBarDrag([string] $Kind, [string] $Exe) {
     $after = New-Object W+RECT; [W]::GetWindowRect($hwnd, [ref]$after) | Out-Null
     $dx = $after.L - $before.L; $dy = $after.T - $before.T
     Shot "$Kind-drag-$([int]($fx * 100))"
-    Record "$Kind`: title bar drag at $([int]($fx * 100)) % moves the window" (($dx -ge 60) -and ($dy -ge 40)) "moved dx=$dx dy=$dy (expected ~120,80)"
+    Record "$Kind`: title bar drag at $([int]($fx * 100)) % moves the window" (($dx -ge 60) -and ($dy -ge 40)) "moved dx=$dx dy=$dy (expected ~120,80)" -Soft
   }
   Stop-Process $p -Force -ErrorAction SilentlyContinue
   Start-Sleep 1
