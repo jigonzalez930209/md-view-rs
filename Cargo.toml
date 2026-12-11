@@ -112,6 +112,9 @@ matroska-demuxer = { path = "vendor/matroska-demuxer" }
 # Upstream 0.6.1 rejects multi-channel (>2ch) and HE-AAC (SBR) in AacDecoder::try_new
 # even though decode_ga already decodes SCE/CPE/LFE and skips SBR ID_FIL payloads.
 symphonia-codec-aac = { path = "vendor/symphonia-codec-aac" }
+# Temporary: crisol with the Windows frame repaint (crisol PR #21).
+# Drop when crisol 1.17.1 is on crates.io.
+crisol = { git = "https://github.com/jigonzalez930209/crisol", branch = "feat/window-repaint-on-change" }
 
 [profile.dist]
 inherits = "release"

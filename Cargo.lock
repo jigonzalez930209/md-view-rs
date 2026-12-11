@@ -793,8 +793,7 @@ dependencies = [
 [[package]]
 name = "crisol"
 version = "1.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c77c541f3ad3f7ab1c862a668fd1b7d2009e7624940e5a9528de5963b1b3970"
+source = "git+https://github.com/jigonzalez930209/crisol?branch=feat%2Fwindow-repaint-on-change#210847ede5401d7bb5f921de1367e04cd2c6afb3"
 dependencies = [
  "crisol-core",
  "crisol-dialogs",
@@ -810,8 +809,7 @@ dependencies = [
 [[package]]
 name = "crisol-core"
 version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f2df3dac35798a2901103eda741fc75723beb4907109985f22a8d4283fa7d2c"
+source = "git+https://github.com/jigonzalez930209/crisol?branch=feat%2Fwindow-repaint-on-change#210847ede5401d7bb5f921de1367e04cd2c6afb3"
 dependencies = [
  "serde",
  "serde_json",
@@ -823,8 +821,7 @@ dependencies = [
 [[package]]
 name = "crisol-dialogs"
 version = "1.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbfd8e3431497d39a91ede968dc6bc2069f75278283abe89c25f0b479b04f61a"
+source = "git+https://github.com/jigonzalez930209/crisol?branch=feat%2Fwindow-repaint-on-change#210847ede5401d7bb5f921de1367e04cd2c6afb3"
 dependencies = [
  "block2 0.6.2",
  "objc2 0.6.5",
@@ -837,8 +834,7 @@ dependencies = [
 [[package]]
 name = "crisol-ui-kit"
 version = "1.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "adb704f534d186d73d5a283d24515e4e187b80376fb7757cf34d6e87681c96c6"
+source = "git+https://github.com/jigonzalez930209/crisol?branch=feat%2Fwindow-repaint-on-change#210847ede5401d7bb5f921de1367e04cd2c6afb3"
 dependencies = [
  "crisol-core",
  "egui",
@@ -855,8 +851,7 @@ dependencies = [
 [[package]]
 name = "crisol-window"
 version = "1.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30a67e3439ba66aa83906fc8ab3151619179f8f88e4693c8b86205fa85d8b70f"
+source = "git+https://github.com/jigonzalez930209/crisol?branch=feat%2Fwindow-repaint-on-change#210847ede5401d7bb5f921de1367e04cd2c6afb3"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",

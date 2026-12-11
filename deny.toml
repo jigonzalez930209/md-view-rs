@@ -47,4 +47,4 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = []
+allow-git = ["https://github.com/jigonzalez930209/crisol"]  # Temporary: crisol PR #21
