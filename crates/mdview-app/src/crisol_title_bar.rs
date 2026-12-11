@@ -218,4 +218,52 @@ mod tests {
         assert!(drag.width() >= 0.0);
         assert!(drag.left() >= bar.left() && drag.right() <= bar.right());
     }
+
+    /// Dragging from an empty point of a real bar asks the window manager to move the window.
+    fn drag_from(x: f32) -> bool {
+        use crisol::egui::{self, Event, PointerButton, Pos2, RawInput};
+        let ctx = egui::Context::default();
+        let mut icons = Icons::new();
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 38.0));
+        let mut started = false;
+        let mut frame = |events: Vec<Event>| {
+            let input = RawInput {
+                screen_rect: Some(screen),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let bar = TitleBar::new("document.md");
+                show_title_bar(ui, &mut icons, &bar, |_, _| {}, |_, _| {});
+            });
+            output.textures_delta.clear();
+            started |= output.viewport_output.values().any(|viewport| {
+                viewport
+                    .commands
+                    .iter()
+                    .any(|command| matches!(command, egui::ViewportCommand::StartDrag))
+            });
+        };
+        let at = Pos2::new(x, 17.0);
+        let button = |pressed| Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        frame(vec![]);
+        frame(vec![Event::PointerMoved(at)]);
+        frame(vec![button(true)]);
+        frame(vec![Event::PointerMoved(at + Vec2::new(30.0, 0.0))]);
+        frame(vec![Event::PointerMoved(at + Vec2::new(60.0, 0.0))]);
+        started
+    }
+
+    #[test]
+    fn dragging_empty_title_bar_space_starts_a_window_drag() {
+        // Far from the title text (centered at 500) and from the menus and controls.
+        assert!(drag_from(250.0), "left of the title");
+        assert!(drag_from(380.0), "just left of the title");
+        assert!(drag_from(700.0), "right of the title");
+    }
 }
