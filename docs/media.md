@@ -93,7 +93,7 @@ without sound).
 
 ## Images
 
-- Relative and absolute local paths and `file:` URLs are validated with `craft-docpath`.
+- Relative and absolute local paths and `file:` URLs are validated with `crisol::core::docpath`.
   Network paths, device paths, and unsafe URLs are refused with a message.
 - Remote `http(s)` images are fetched only when a document references them. HTTPS uses rustls;
   the request has a 12-second total timeout, a 32 MB source limit, and one retry after a transient
@@ -110,7 +110,7 @@ without sound).
 
 ## Static SVG
 
-- Parsed through `craft-svg` with bounded size, depth, entity, node, and embedded-document limits
+- Parsed through `crisol::svg` with bounded size, depth, entity, node, and embedded-document limits
   and rasterized with `resvg` 0.48.1 at the display pixel size.
 - `<script>`, `javascript:`, `foreignObject`, document entities, and external `href` resources are
   rejected before parsing.

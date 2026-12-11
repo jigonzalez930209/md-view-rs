@@ -51,7 +51,7 @@ impl KeyboardMenuState {
 pub fn show_keyboard_menu(
     ctx: &Context,
     translations: &mdview_i18n::Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
     state: &mut KeyboardMenuState,
     groups: &[MenuGroup],
 ) -> Option<Command> {

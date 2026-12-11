@@ -50,9 +50,8 @@ pub fn run() -> Result<(), String> {
     }
     let lock = fs::read_to_string("Cargo.lock").map_err(|error| error.to_string())?;
     let allowed_git = [
-        "https://github.com/storytold/craft-libs",
+        "https://github.com/jigonzalez930209/crisol",
         "https://github.com/storytold/egui",
-        "https://github.com/storytold/vectorcraft",
         "https://github.com/storytold/winit",
     ];
     for line in lock.lines().filter(|line| line.contains("source = \"git+")) {

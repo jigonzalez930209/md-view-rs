@@ -59,7 +59,7 @@ pub fn show_missing_bar(
     ui: &mut egui::Ui,
     document_name: &str,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
 ) -> Option<MissingAction> {
     let t = |source: &str| translations.t(lang, source);
     let mut action = None;
@@ -80,7 +80,7 @@ pub fn show_conflict_bar(
     ui: &mut egui::Ui,
     document_name: &str,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
 ) -> Option<ConflictAction> {
     let t = |source: &str| translations.t(lang, source);
     let mut action = None;

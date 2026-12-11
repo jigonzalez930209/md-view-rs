@@ -11,12 +11,7 @@ name = "mdview"
 path = "src/main.rs"
 
 [dependencies]
-craft-atomic.workspace = true
 crisol.workspace = true
-craft-dialogs.workspace = true
-craft-docpath.workspace = true
-craft-i18n.workspace = true
-craft-settings.workspace = true
 dirs.workspace = true
 chardetng = "1.0"
 cpal = { version = "0.18.2", optional = true }

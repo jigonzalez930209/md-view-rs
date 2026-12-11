@@ -244,9 +244,6 @@ name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "as-raw-xcb-connection"
@@ -592,15 +589,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cobs"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "codespan-reporting"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -794,90 +782,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-atomic"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "rustix 1.1.6",
-]
-
-[[package]]
-name = "craft-dialogs"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "rfd",
-]
-
-[[package]]
-name = "craft-docpath"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-
-[[package]]
-name = "craft-i18n"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "fixed_decimal",
- "icu_decimal",
- "icu_locale_core",
- "icu_locale_fallback",
- "icu_normalizer",
- "icu_plurals",
- "icu_properties",
- "icu_provider",
- "icu_provider_adapters",
- "icu_provider_blob",
- "log",
- "objc2-foundation 0.3.2",
- "sys-locale",
- "unicode-bidi",
- "windows-registry",
- "writeable",
-]
-
-[[package]]
-name = "craft-settings"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "craft-atomic",
- "dirs",
- "serde",
- "toml_edit 0.25.21+spec-1.1.0",
-]
-
-[[package]]
-name = "craft-svg"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "craft-xml",
- "flate2",
- "kurbo",
- "roxmltree",
- "thiserror 2.0.21",
- "usvg",
- "vectorcraft-geom",
- "vectorcraft-pathops",
-]
-
-[[package]]
-name = "craft-xml"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "quick-xml 0.41.0",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "crc32fast"
 version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -889,10 +793,10 @@ dependencies = [
 [[package]]
 name = "crisol"
 version = "1.16.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b5421a62ed4aa20ec422d2c57bb8be1d115f6cb8ed64ae2005086d7e5218be0"
+source = "git+https://github.com/jigonzalez930209/crisol?rev=f400b151495d8da9e305fdc5a8a7477b9df41622#f400b151495d8da9e305fdc5a8a7477b9df41622"
 dependencies = [
  "crisol-core",
+ "crisol-dialogs",
  "crisol-ui-kit",
  "crisol-window",
  "eframe",
@@ -905,34 +809,49 @@ dependencies = [
 [[package]]
 name = "crisol-core"
 version = "1.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39bc866e197c8cc63b954aee83a23d364db08eb28f96da3996b2a528864b2fec"
+source = "git+https://github.com/jigonzalez930209/crisol?rev=f400b151495d8da9e305fdc5a8a7477b9df41622#f400b151495d8da9e305fdc5a8a7477b9df41622"
 dependencies = [
  "serde",
  "serde_json",
+ "sys-locale",
  "thiserror 2.0.21",
+ "toml_edit 0.25.21+spec-1.1.0",
+]
+
+[[package]]
+name = "crisol-dialogs"
+version = "1.16.6"
+source = "git+https://github.com/jigonzalez930209/crisol?rev=f400b151495d8da9e305fdc5a8a7477b9df41622#f400b151495d8da9e305fdc5a8a7477b9df41622"
+dependencies = [
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rfd",
 ]
 
 [[package]]
 name = "crisol-ui-kit"
 version = "1.16.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "867dd8ea03caf148aea38f6d1f1652e4ed0fa16dfb469d650a84d153a9e55e90"
+source = "git+https://github.com/jigonzalez930209/crisol?rev=f400b151495d8da9e305fdc5a8a7477b9df41622#f400b151495d8da9e305fdc5a8a7477b9df41622"
 dependencies = [
  "crisol-core",
  "egui",
+ "flate2",
  "resvg",
+ "roxmltree",
  "rust-embed",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "usvg",
 ]
 
 [[package]]
 name = "crisol-window"
 version = "1.16.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce2ea87c38b53c1331ba6b88aa82f1650421bf3e206dd3833cefb6920ff7da25"
+source = "git+https://github.com/jigonzalez930209/crisol?rev=f400b151495d8da9e305fdc5a8a7477b9df41622#f400b151495d8da9e305fdc5a8a7477b9df41622"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
@@ -1597,17 +1516,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
-name = "fixed_decimal"
-version = "0.7.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2214fb00f669ee96bee5bb29dfb1ddabe058b2bc426817efc79afa03c9bc55ae"
-dependencies = [
- "displaydoc",
- "smallvec",
- "writeable",
-]
-
-[[package]]
 name = "fixedbitset"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2216,23 +2124,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "icu_decimal"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9eb8f655bba2d0c0459e43a5b0e6cd3cd388109898fb3d85d048165e8b0abd08"
-dependencies = [
- "displaydoc",
- "fixed_decimal",
- "icu_locale_core",
- "icu_pattern",
- "icu_plurals",
- "icu_provider",
- "serde",
- "writeable",
- "zerovec",
-]
-
-[[package]]
 name = "icu_locale_core"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2240,31 +2131,10 @@ checksum = "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb"
 dependencies = [
  "displaydoc",
  "litemap",
- "serde",
  "tinystr",
  "writeable",
  "zerovec",
 ]
-
-[[package]]
-name = "icu_locale_fallback"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "251af8e57c9400e3eb58242fe5b8b1152b2a64fdf4cf632f923c38ccee6f2fa9"
-dependencies = [
- "icu_locale_core",
- "icu_locale_fallback_data",
- "icu_provider",
- "potential_utf",
- "tinystr",
- "zerovec",
-]
-
-[[package]]
-name = "icu_locale_fallback_data"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "decf2a22ec8fa68f1a0c1129a3f8583f8f8bc24e8b9ccbe98ead99f62a4dc3a8"
 
 [[package]]
 name = "icu_normalizer"
@@ -2277,9 +2147,6 @@ dependencies = [
  "icu_properties",
  "icu_provider",
  "smallvec",
- "utf16_iter",
- "utf8_iter",
- "write16",
  "zerovec",
 ]
 
@@ -2288,32 +2155,6 @@ name = "icu_normalizer_data"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0"
-
-[[package]]
-name = "icu_pattern"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc43ce0e76ee8cb0482dc6e2dbb9b76278e8038f45daabf2a2877577e2ceb18f"
-dependencies = [
- "displaydoc",
- "either",
- "serde",
- "writeable",
- "zerovec",
-]
-
-[[package]]
-name = "icu_plurals"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e475e6766ef87b1d3c1f97be6363995b0bfaeddbc789671615df598a97ff0593"
-dependencies = [
- "displaydoc",
- "fixed_decimal",
- "icu_provider",
- "serde",
- "zerovec",
-]
 
 [[package]]
 name = "icu_properties"
@@ -2344,36 +2185,9 @@ checksum = "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73"
 dependencies = [
  "displaydoc",
  "icu_locale_core",
- "postcard",
- "serde",
- "stable_deref_trait",
  "writeable",
  "yoke",
  "zerofrom",
- "zerotrie",
- "zerovec",
-]
-
-[[package]]
-name = "icu_provider_adapters"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df887bc4f55dbc773c7c45a0c7dfa75be886f7b7812830a71ab7271cc1801820"
-dependencies = [
- "icu_locale_fallback",
- "icu_provider",
-]
-
-[[package]]
-name = "icu_provider_blob"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5916b44fac319d3f58e4d8d805a627df19e27937b582cd99fcde3bb6b7ce1b0e"
-dependencies = [
- "icu_provider",
- "postcard",
- "serde",
- "writeable",
  "zerotrie",
  "zerovec",
 ]
@@ -2901,7 +2715,6 @@ dependencies = [
  "arrayvec",
  "euclid",
  "polycool",
- "serde",
  "smallvec",
 ]
 
@@ -2958,19 +2771,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 
 [[package]]
-name = "linesweeper"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a25df1b0c5432893f41bba817150e323703ee5f6d974f3a6808ac7fd7f046d18"
-dependencies = [
- "arrayvec",
- "kurbo",
- "polycool",
- "rustc-hash 2.1.4",
- "smallvec",
-]
-
-[[package]]
 name = "linked-hash-map"
 version = "0.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2993,9 +2793,6 @@ name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
-dependencies = [
- "serde_core",
-]
 
 [[package]]
 name = "litrs"
@@ -3067,11 +2864,6 @@ version = "1.0.0-rc.17"
 dependencies = [
  "chardetng",
  "cpal",
- "craft-atomic",
- "craft-dialogs",
- "craft-docpath",
- "craft-i18n",
- "craft-settings",
  "crisol",
  "dirs",
  "egui_kittest",
@@ -3120,7 +2912,7 @@ dependencies = [
 name = "mdview-i18n"
 version = "1.0.0-rc.17"
 dependencies = [
- "craft-i18n",
+ "crisol",
  "log",
 ]
 
@@ -3144,8 +2936,7 @@ name = "mdview-media"
 version = "1.0.0-rc.17"
 dependencies = [
  "blake3",
- "craft-docpath",
- "craft-svg",
+ "crisol",
  "filmcraft-ac3",
  "filmcraft-av1",
  "filmcraft-avi",
@@ -3237,7 +3028,6 @@ dependencies = [
 name = "mdview-ui"
 version = "1.0.0-rc.17"
 dependencies = [
- "craft-i18n",
  "crisol",
  "egui_kittest",
  "mdview-editor",
@@ -4886,23 +4676,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "postcard"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca"
-dependencies = [
- "cobs",
- "serde",
-]
-
-[[package]]
 name = "potential_utf"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
 dependencies = [
- "serde_core",
- "writeable",
  "zerovec",
 ]
 
@@ -5794,9 +5572,6 @@ name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "smithay-client-toolkit"
@@ -6098,10 +5873,7 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8eab9a99a024a169fe8a903cf9d4a3b3601109bcc13bd9e3c6fff259138626c4"
 dependencies = [
- "js-sys",
  "libc",
- "wasm-bindgen",
- "web-sys",
 ]
 
 [[package]]
@@ -6280,7 +6052,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
 dependencies = [
  "displaydoc",
- "serde_core",
  "zerovec",
 ]
 
@@ -6633,15 +6404,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "utf16_iter"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
-dependencies = [
- "utf_types",
-]
-
-[[package]]
 name = "utf8-zero"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6673,27 +6435,6 @@ name = "uuid"
 version = "1.29.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
-
-[[package]]
-name = "vectorcraft-geom"
-version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
-dependencies = [
- "kurbo",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "vectorcraft-pathops"
-version = "0.18.0"
-source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
-dependencies = [
- "kurbo",
- "linesweeper",
- "thiserror 2.0.21",
- "vectorcraft-geom",
-]
 
 [[package]]
 name = "vello_common"
@@ -7301,17 +7042,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-registry"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02752bf7fbdcce7f2a27a742f798510f3e5ad88dbe84871e5168e2120c3d5720"
-dependencies = [
- "windows-link 0.2.1",
- "windows-result",
- "windows-strings",
-]
-
-[[package]]
 name = "windows-result"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7599,19 +7329,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "write16"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936"
-
-[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
-dependencies = [
- "either",
-]
 
 [[package]]
 name = "x11-dl"
@@ -7796,11 +7517,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
 dependencies = [
  "displaydoc",
- "litemap",
- "serde_core",
  "yoke",
  "zerofrom",
- "zerovec",
 ]
 
 [[package]]
@@ -7809,7 +7527,6 @@ version = "0.11.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
 dependencies = [
- "serde",
  "yoke",
  "zerofrom",
  "zerovec-derive",

@@ -6,7 +6,7 @@
 use crisol::egui;
 use std::time::Instant;
 
-use craft_settings::SaveStatus;
+use crisol::core::settings::SaveStatus;
 use mdview_ui::Command;
 
 use crate::app::MdViewApp;

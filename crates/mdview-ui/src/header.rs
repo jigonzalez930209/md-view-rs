@@ -21,7 +21,7 @@ pub struct TitleBarState<'a> {
     /// Translator.
     pub translations: &'a Translations,
     /// Active language.
-    pub lang: craft_i18n::Lang,
+    pub lang: mdview_i18n::Lang,
     /// Document title shown centered.
     pub document_name: &'a str,
     /// Dirty marker.

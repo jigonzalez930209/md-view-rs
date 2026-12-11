@@ -5,7 +5,7 @@ use crisol::egui::Context;
 use mdview_i18n::Translations;
 
 /// Draw the About window while `open` is true.
-pub fn show_about(ctx: &Context, translations: &Translations, lang: craft_i18n::Lang, open: &mut bool) {
+pub fn show_about(ctx: &Context, translations: &Translations, lang: mdview_i18n::Lang, open: &mut bool) {
     let t = |source: &str| translations.t(lang, source);
     if ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
         *open = false;

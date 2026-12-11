@@ -1,6 +1,6 @@
 //! Persisted application preferences.
 
-use craft_settings::Settings;
+use crisol::core::settings::Settings;
 use mdview_i18n::LanguagePreference;
 use mdview_theme::ThemeId;
 #[cfg(test)]

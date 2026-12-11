@@ -4,8 +4,8 @@ use crisol::egui;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use craft_dialogs::{Dialogs, FileDialog, Message, MessageButtons, MessageLevel};
-use craft_settings::{Location, SettingsStore};
+use crisol::core::settings::{Location, SettingsStore};
+use crisol::dialogs::{Dialogs, FileDialog, Message, MessageButtons, MessageLevel};
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_theme::{ThemeId, ThemeMode};
 use mdview_workspace::Workspace;
@@ -34,7 +34,7 @@ pub(crate) enum DialogThen {
 pub struct MdViewApp {
     pub(crate) prefs: SettingsStore<Prefs>,
     pub(crate) translations: Translations,
-    pub(crate) lang: craft_i18n::Lang,
+    pub(crate) lang: mdview_i18n::Lang,
     pub(crate) theme: ThemeMode,
     pub(crate) theme_id: ThemeId,
     pub(crate) effective_theme: ThemeId,

@@ -27,13 +27,11 @@ placeholder until the release host exists.
 
 ## Reproducible dependency pins
 
-`Cargo.lock` is committed and release builds use `--locked`. Every `craft-*` crate uses the same
-public Git revision, and the other Git dependencies are pinned the same way:
+`Cargo.lock` is committed and release builds use `--locked`. Git dependencies are pinned to an exact
+public revision:
 
 ```text
-craft-libs    https://github.com/storytold/craft-libs    rev 8ebdc499a5e8f13f249178072e56ccd7b45bc5b5
 egui/eframe   https://github.com/storytold/egui          rev 6d518fc799681571963842f95b55a6b68431b15a
-vectorcraft   https://github.com/storytold/vectorcraft   rev 6b3a6b8788ebcb420d69449199cbdf323888d27e
 winit         https://github.com/storytold/winit         rev a517b3846ee8457d84ee4975110bfda6797c44dc
 ```
 

@@ -8,7 +8,7 @@ use mdview_i18n::Translations;
 pub fn show_loading(
     ctx: &Context,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
     path: &std::path::Path,
     progress: f32,
 ) -> bool {

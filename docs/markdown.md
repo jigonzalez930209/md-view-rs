@@ -26,7 +26,7 @@ never edits text.
 
 - `[x](#section)` scrolls the current reading view to the matching heading anchor.
 - `[x](other.md#section)` resolves the path relative to the current document with
-  `craft-docpath`, opens or activates a tab, switches it to the reading view, and scrolls to the
+  `crisol::core::docpath`, opens or activates a tab, switches it to the reading view, and scrolls to the
   heading.
 - `[x](../assets/file.txt)` opens a local workspace file when the path is local. Network, device,
   and unsafe URL destinations are refused with an error; the reading view stays intact.

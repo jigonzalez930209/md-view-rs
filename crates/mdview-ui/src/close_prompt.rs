@@ -19,7 +19,7 @@ pub enum CloseChoice {
 pub fn show_close_prompt(
     ctx: &Context,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
     open: &mut bool,
 ) -> Option<CloseChoice> {
     let t = |source: &str| translations.t(lang, source);

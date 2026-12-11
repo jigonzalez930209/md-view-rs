@@ -20,7 +20,7 @@ pub(crate) fn read_source(request: &MediaRequest) -> Result<Vec<u8>, MediaError>
         return Err(MediaError::RefusedPath);
     }
     let document = request.base.as_ref().map(|directory| directory.join("document.md"));
-    let path = craft_docpath::resolve(source, document.as_deref()).map_err(|_| MediaError::RefusedPath)?;
+    let path = crisol::core::docpath::resolve(source, document.as_deref()).map_err(|_| MediaError::RefusedPath)?;
     read_local(&path)
 }
 
