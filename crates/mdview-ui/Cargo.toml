@@ -8,7 +8,6 @@ publish.workspace = true
 
 [dependencies]
 crisol.workspace = true
-craft-i18n.workspace = true
 mdview-editor.workspace = true
 mdview-i18n.workspace = true
 mdview-media.workspace = true

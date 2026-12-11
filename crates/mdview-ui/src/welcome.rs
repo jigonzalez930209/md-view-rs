@@ -4,7 +4,7 @@ use crisol::egui::Ui;
 use mdview_i18n::Translations;
 
 /// Draw the welcome screen. Returns true when the user asks to open a file.
-pub fn show_welcome(ui: &mut Ui, translations: &Translations, lang: craft_i18n::Lang) -> bool {
+pub fn show_welcome(ui: &mut Ui, translations: &Translations, lang: mdview_i18n::Lang) -> bool {
     let t = |source: &str| translations.t(lang, source);
     let mut open = false;
     ui.vertical_centered(|ui| {

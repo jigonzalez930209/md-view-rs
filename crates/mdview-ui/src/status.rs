@@ -10,7 +10,7 @@ use mdview_model::Document;
 pub fn show_status(
     ui: &mut Ui,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
     document: &Document,
     status: &EditorStatus,
     viewer: Option<&str>,

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Settings, document saves, native dialogs, document link resolution, translations and SVG
+  parsing now come from `crisol` instead of `craft-libs`. The settings file keeps its
+  location and format. No `craft-*` dependency remains.
+
 ## 1.0.0-rc.17 — 2026-12-09
 
 - Video: zero-copy 10-bit plane storage (`PlaneData::Words`) for HEVC and AV1, a fast 1:1

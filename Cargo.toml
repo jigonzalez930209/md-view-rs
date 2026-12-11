@@ -37,7 +37,7 @@ mdview-ui = { path = "crates/mdview-ui" }
 mdview-i18n = { path = "crates/mdview-i18n" }
 mdview-app = { path = "crates/mdview-app" }
 
-crisol = { version = "=1.16.6", default-features = false, features = ["svg", "material-icons"] }
+crisol = { version = "=1.17.0", default-features = false, features = ["svg", "material-icons", "svg-tree", "dialogs", "settings", "i18n"] }
 pulldown-cmark = "0.13"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "tga", "hdr", "exr", "pnm", "qoi", "ff"] }
 jxl-oxide = { version = "0.12", default-features = false, features = ["image"] }
@@ -81,12 +81,6 @@ symphonia-bundle-mp3 = "0.6.1"
 symphonia-codec-vorbis = "0.6.1"
 symphonia-bundle-flac = "0.6.1"
 
-craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
-craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
-craft-dialogs = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
-craft-docpath = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
-craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5", features = ["tree"] }
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "8ebdc499a5e8f13f249178072e56ccd7b45bc5b5" }
 
 env_logger = "0.11"
 log = "0.4"
@@ -104,7 +98,7 @@ thiserror = "2"
 time = { version = "0.3", features = ["formatting"] }
 rayon = "1"
 
-# craft-libs use the suite's egui fork, which adds IME context and global style
+# The egui and winit fork adds IME context and global style
 # APIs. Keep the whole egui stack on the same fork revision.
 [patch.crates-io]
 # Windows 7 compatibility. The published arboard 3.7, rfd 0.17 and dirs-sys 0.5 import

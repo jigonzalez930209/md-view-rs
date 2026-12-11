@@ -98,7 +98,7 @@ impl SettingsTab {
 pub fn show_settings(
     ctx: &Context,
     translations: &Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
     open: &mut bool,
     view: SettingsView,
     icons: &mut MaterialIcons,

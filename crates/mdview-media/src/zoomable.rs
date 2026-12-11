@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use craft_svg::tree::{self, Limits, usvg};
+use crisol::svg::tree::{self, Limits, usvg};
 use resvg::tiny_skia::{Pixmap, Transform};
 
 use crate::{MAX_IMAGE_SIDE, MAX_SOURCE_BYTES, MAX_SVG_DEPTH, MediaError, MediaRequest, Raster};

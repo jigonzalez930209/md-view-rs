@@ -182,7 +182,7 @@ pub fn save(document: &Document, path: &Path) -> Result<(), FileError> {
         document.eol().apply(&document.snapshot())
     };
     let bytes = encode(&text, document.encoding(), document.has_bom())?;
-    craft_atomic::atomic_write(path, &bytes)?;
+    crisol::core::storage::write_document(path, &bytes).map_err(io::Error::other)?;
     Ok(())
 }
 

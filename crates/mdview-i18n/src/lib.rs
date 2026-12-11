@@ -1,11 +1,12 @@
 //! UI translations for MD View.
 //!
 //! The source strings are English. Spanish is embedded as a small catalog and resolved through
-//! `craft-i18n`, which also provides the system locale and the language fallback chain.
+//! `crisol`, which also picks the system language.
 
 mod catalog;
 
-use craft_i18n::{I18n, Lang};
+use crisol::core::locale::catalog::Catalogs;
+pub use crisol::core::locale::catalog::Lang;
 use log::warn;
 
 /// The user's language preference.
@@ -51,7 +52,7 @@ impl LanguagePreference {
 
 /// The translated UI for the current session.
 pub struct Translations {
-    i18n: I18n,
+    i18n: Catalogs,
     pseudo: bool,
 }
 
@@ -64,8 +65,7 @@ impl std::fmt::Debug for Translations {
 impl Translations {
     /// Build the translator from the embedded catalogs.
     pub fn new() -> Self {
-        static EMBEDDED: [(&str, &str, &str); 1] = [("es", "", catalog::SPANISH)];
-        let (i18n, problems) = I18n::new(&EMBEDDED, &["en", "es"]);
+        let (i18n, problems) = Catalogs::new(&[("es", catalog::SPANISH)]);
         for problem in problems {
             warn!("translation catalog: {problem}");
         }
@@ -152,11 +152,8 @@ mod tests {
     #[test]
     fn pseudo_locale_marks_every_string() {
         let translations = Translations::with_pseudo();
-        assert_eq!(translations.t(craft_i18n::Lang::EN, "File"), "[!File!]");
-        assert_eq!(
-            translations.t(craft_i18n::Lang::EN, "Not translated"),
-            "[!Not translated!]"
-        );
+        assert_eq!(translations.t(Lang::EN, "File"), "[!File!]");
+        assert_eq!(translations.t(Lang::EN, "Not translated"), "[!Not translated!]");
     }
 
     #[test]

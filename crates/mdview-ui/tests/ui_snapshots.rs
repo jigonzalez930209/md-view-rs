@@ -11,7 +11,7 @@ use mdview_ui::{
     show_palette, show_settings, show_title_bar,
 };
 
-fn translations() -> (Translations, craft_i18n::Lang) {
+fn translations() -> (Translations, mdview_i18n::Lang) {
     let translations = Translations::new();
     let lang = translations.lang(LanguagePreference::English);
     (translations, lang)

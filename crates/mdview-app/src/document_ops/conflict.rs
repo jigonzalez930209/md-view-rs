@@ -15,24 +15,24 @@ impl MdViewApp {
         match action {
             ConflictAction::Compare => self.apply_conflict(index, action, ctx),
             ConflictAction::Reload => self.dialogs.ask_message(
-                craft_dialogs::Message {
-                    level: craft_dialogs::MessageLevel::Warning,
+                crisol::dialogs::Message {
+                    level: crisol::dialogs::MessageLevel::Warning,
                     title: self.t("Reload from disk").to_owned(),
                     description: self
                         .t("Discard your unsaved changes and reload the disk version?")
                         .to_owned(),
-                    buttons: craft_dialogs::MessageButtons::YesNo,
+                    buttons: crisol::dialogs::MessageButtons::YesNo,
                 },
                 crate::app::DialogThen::ReloadConflict(index),
             ),
             ConflictAction::KeepMine => self.dialogs.ask_message(
-                craft_dialogs::Message {
-                    level: craft_dialogs::MessageLevel::Warning,
+                crisol::dialogs::Message {
+                    level: crisol::dialogs::MessageLevel::Warning,
                     title: self.t("Keep my changes").to_owned(),
                     description: self
                         .t("Keep your buffer and overwrite the disk version when you save?")
                         .to_owned(),
-                    buttons: craft_dialogs::MessageButtons::YesNo,
+                    buttons: crisol::dialogs::MessageButtons::YesNo,
                 },
                 crate::app::DialogThen::KeepMineConflict(index),
             ),

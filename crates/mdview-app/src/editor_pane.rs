@@ -18,7 +18,7 @@ pub(crate) fn chord_label(chord: &str) -> String {
 /// The formatting bar's labels in the current language, resolved before borrowing the tab.
 pub(crate) fn format_labels(
     translations: &mdview_i18n::Translations,
-    lang: craft_i18n::Lang,
+    lang: mdview_i18n::Lang,
 ) -> impl Fn(&str) -> String + use<> {
     let labels: std::collections::HashMap<&'static str, String> = mdview_ui::FORMAT_BAR_LABELS
         .iter()

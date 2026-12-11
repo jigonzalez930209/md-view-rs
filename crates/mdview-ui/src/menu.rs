@@ -13,7 +13,7 @@ pub struct MenuState<'a> {
     /// Translator.
     pub translations: &'a Translations,
     /// Active language.
-    pub lang: craft_i18n::Lang,
+    pub lang: mdview_i18n::Lang,
     /// Active theme mode.
     pub theme: ThemeMode,
     /// Active theme identifier.

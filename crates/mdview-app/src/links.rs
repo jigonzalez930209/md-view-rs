@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use craft_docpath::resolve;
+use crisol::core::docpath::resolve;
 use mdview_markdown::LinkKind;
 
 /// What activating a link should do.
