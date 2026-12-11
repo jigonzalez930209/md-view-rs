@@ -61,15 +61,33 @@ function Inspect([string] $Kind) {
   $menu = @("$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs")
   $links = Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object Name -like '*MD View*'
   Record "$Kind`: Start menu shortcut" ([bool] $links) (($links.FullName) -join '; ')
-  $start = Get-StartApps | Where-Object Name -like '*MD View*'
-  Record "$Kind`: listed by Get-StartApps" ([bool] $start) (($start | ForEach-Object { "$($_.Name)=$($_.AppID)" }) -join '; ')
+  # Control: a plain shortcut to Notepad in the same Programs folder. If Windows lists it but not
+  # MD View, the difference is in MD View's shortcut, not in Start menu indexing.
+  $control = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Probe Notepad.lnk"
+  $ws = New-Object -ComObject WScript.Shell
+  $lnk = $ws.CreateShortcut($control); $lnk.TargetPath = "$env:WINDIR\System32\notepad.exe"; $lnk.Save()
+  $start = $null; $probe = $null
+  for ($t = 0; $t -lt 12 -and -not $start; $t++) {
+    Start-Sleep 5
+    $apps = Get-StartApps
+    $start = $apps | Where-Object Name -like '*MD View*'
+    $probe = $apps | Where-Object Name -eq 'Probe Notepad'
+  }
+  Record "$Kind`: listed by Get-StartApps (60 s)" ([bool] $start) (($start | ForEach-Object { "$($_.Name)=$($_.AppID)" }) -join '; ')
+  Record "$Kind`: control shortcut listed by Get-StartApps" ([bool] $probe) ''
+  Remove-Item $control -ErrorAction SilentlyContinue
+  foreach ($l in $links) {
+    $sc = $ws.CreateShortcut($l.FullName)
+    "$Kind shortcut $($l.FullName): target='$($sc.TargetPath)' args='$($sc.Arguments)' workdir='$($sc.WorkingDirectory)' icon='$($sc.IconLocation)'" | Tee-Object -Append "$Out\shortcuts.txt" | Write-Host
+  }
   $keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
           'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
           'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
   $arp = Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object DisplayName -like '*MD View*'
   $installer = New-Object -ComObject WindowsInstaller.Installer
-  $msi = @($installer.ProductsEx('', '', 7)) | Where-Object { $_.InstallProperty('ProductName') -like '*MD View*' } |
-    ForEach-Object { "msi $($_.ProductCode()) context=$($_.Context()) ARPSYSTEMCOMPONENT=$($_.InstallProperty('SystemComponent'))" }
+  $prop = { param($product, $name) try { $product.InstallProperty($name) } catch { '' } }
+  $msi = @($installer.ProductsEx('', '', 7)) | Where-Object { (& $prop $_ 'ProductName') -like '*MD View*' } |
+    ForEach-Object { "msi $($_.ProductCode) context=$($_.Context) version=$(& $prop $_ 'VersionString')" }
   Record "$Kind`: in Settings > Apps" ([bool] $arp -or [bool] $msi) ((@($arp | ForEach-Object { "$($_.PSPath -replace '.*::','') name=$($_.DisplayName) version=$($_.DisplayVersion)" }) + @($msi)) -join '; ')
 }
 
