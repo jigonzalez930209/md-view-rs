@@ -1,8 +1,8 @@
-# Release 1.0.0-rc.17
+# Release 1.0.0-rc.18
 
-**Release date:** 2026-12-09
+**Release date:** 2026-12-11
 
-MD View 1.0.0-rc.17 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
+MD View 1.0.0-rc.18 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
 Markdown reading view, a virtualized code editor, a workspace explorer, and a self-contained media
 renderer. Settings, session, CLI, file associations, theme IDs, and the update feed become stable
 contracts in 1.0.0.
@@ -37,7 +37,7 @@ contracts in 1.0.0.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.17)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.18)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |
