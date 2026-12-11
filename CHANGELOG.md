@@ -5,6 +5,10 @@
 - Settings, document saves, native dialogs, document link resolution, translations and SVG
   parsing now come from `crisol` instead of `craft-libs`. The settings file keeps its
   location and format. No `craft-*` dependency remains.
+- Windows: MD View now starts on machines without OpenGL 2 (virtual machines, remote
+  desktops, missing GPU drivers) by retrying with Direct3D.
+- Windows: the MSI installs to `%LOCALAPPDATA%\Programs\MD View` instead of
+  `Program Files (x86)`, and a release candidate replaces the installed one.
 
 ## 1.0.0-rc.17 — 2026-12-09
 

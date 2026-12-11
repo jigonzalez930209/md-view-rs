@@ -45,6 +45,10 @@ default = ["audio"]
 # imports combase.dll, which Windows 7 does not have. Video then plays without sound.
 audio = ["dep:cpal"]
 
+# Direct3D fallback for Windows machines without OpenGL 2 (see `src/renderer.rs`).
+[target.'cfg(all(windows, not(target_vendor = "win7")))'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["wgpu"] }
+
 [dev-dependencies]
 image.workspace = true
 egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a", features = ["wgpu", "snapshot"] }
