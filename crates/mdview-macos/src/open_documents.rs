@@ -49,6 +49,7 @@ define_class!(
                 ];
             }
             log::info!("macOS open-documents handler installed");
+            crate::quit::install();
         }
 
         #[unsafe(method(handleOpenDocuments:withReplyEvent:))]
@@ -59,12 +60,17 @@ define_class!(
             if let Ok(mut pending) = PENDING.lock() {
                 pending.extend(paths);
             }
-            if let Some(wake) = WAKE.get() {
-                wake();
-            }
+            wake();
         }
     }
 );
+
+/// Ask the UI for a frame.
+pub fn wake() {
+    if let Some(wake) = WAKE.get() {
+        wake();
+    }
+}
 
 /// Listen for launch and install the open-documents handler; call once, before `run_native`.
 pub fn install(wake: impl Fn() + Send + Sync + 'static) {

@@ -17,6 +17,10 @@
   (drawn +8/+30 px restored, +23 px maximized). Crisol 1.17.1 keeps the caption styles off
   and repaints after every frame change; measured at 0 px on the affected machine. A frame
   probe (`scripts/windows/`, `windows-frame.yml`, `CRISOL_FRAME_DEBUG=1`) checks it.
+- macOS: ⌘Q, Quit in the Dock and logging out now ask about unsaved changes instead of ending
+  the app and losing them.
+- macOS: closing the window quits through `terminate:`, which avoids a crash on Macs with a
+  Touch Bar.
 
 ## 1.0.0-rc.17 — 2026-12-09
 
