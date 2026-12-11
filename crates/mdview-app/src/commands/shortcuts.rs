@@ -1,18 +1,20 @@
 //! Keyboard shortcut dispatch.
 
-use craft_keymap::Chord;
+use crisol::commands::{Key, KeyChord, Modifiers, to_egui_key, to_egui_modifiers};
 use crisol::egui;
 use mdview_ui::Command;
 
 use crate::app::MdViewApp;
 
 impl MdViewApp {
+    /// Consume a shortcut written in crisol's chord syntax: `CmdOrCtrl` is the platform
+    /// command key (⌘ on macOS, Ctrl elsewhere).
     fn consume_shortcut(&self, ctx: &egui::Context, text: &str) -> bool {
-        let Ok(chord) = Chord::parse(text) else {
+        let Some(chord) = KeyChord::parse(text) else {
             log::warn!("invalid shortcut in application code: {text}");
             return false;
         };
-        ctx.input_mut(|input| input.consume_shortcut(&chord.to_egui_shortcut()))
+        consume_chord(ctx, chord)
     }
 
     pub(super) fn ensure_edit_mode(&mut self, ctx: &egui::Context) {
@@ -71,17 +73,17 @@ impl MdViewApp {
                 return;
             }
         }
-        if self.consume_shortcut(ctx, "Cmd+N") {
+        if self.consume_shortcut(ctx, "CmdOrCtrl+N") {
             self.new_document(ctx);
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+O") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+O") {
             self.ask_open_folder();
-        } else if self.consume_shortcut(ctx, "Cmd+O") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+O") {
             self.ask_open();
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+S") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+S") {
             self.ask_save_as(false);
-        } else if self.consume_shortcut(ctx, "Cmd+S") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+S") {
             self.request_save(false);
-        } else if self.consume_shortcut(ctx, "Cmd+W") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+W") {
             self.close_tab(self.tabs.active_index(), ctx);
         } else if !self.grid_focused() && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::F2))
         {
@@ -90,23 +92,23 @@ impl MdViewApp {
             self.handle_command(ctx, Command::Back);
         } else if self.consume_shortcut(ctx, "Alt+Right") {
             self.handle_command(ctx, Command::Forward);
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+F") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+F") {
             self.handle_command(ctx, Command::SearchWorkspace);
-        } else if self.consume_shortcut(ctx, "Cmd+F") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+F") {
             self.handle_command(ctx, Command::Find);
-        } else if self.consume_shortcut(ctx, "Cmd+H") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+H") {
             self.handle_command(ctx, Command::Replace);
-        } else if self.consume_shortcut(ctx, "Cmd+G") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+G") {
             self.handle_command(ctx, Command::GotoLine);
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+M") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+M") {
             self.handle_command(ctx, Command::InsertLatexBlock);
         } else if self.consume_shortcut(ctx, "Alt+=") {
             // Word's "insert new equation". Alt+= also types "=" on some backends.
             consume_text_events(ctx);
             self.handle_command(ctx, Command::EquationEditor);
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+E") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+E") {
             self.handle_command(ctx, Command::SetMode(mdview_ui::ViewMode::Split));
-        } else if self.consume_shortcut(ctx, "Cmd+E") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+E") {
             let mode = self.tabs.active().mode;
             let next = if mode == mdview_ui::ViewMode::Edit {
                 mdview_ui::ViewMode::View
@@ -114,29 +116,29 @@ impl MdViewApp {
                 mdview_ui::ViewMode::Edit
             };
             self.handle_command(ctx, Command::SetMode(next));
-        } else if self.consume_shortcut(ctx, "Cmd+Shift+P") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+P") {
             self.handle_command(ctx, Command::CommandPalette);
-        } else if self.consume_shortcut(ctx, "Cmd+P") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+P") {
             self.handle_command(ctx, Command::QuickOpen);
-        } else if self.consume_shortcut(ctx, "Cmd+,") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+,") {
             self.handle_command(ctx, Command::Settings);
-        } else if self.consume_shortcut(ctx, "Cmd+=") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+=") {
             let zoom = ctx.zoom_factor() + 0.1;
             self.handle_command(ctx, Command::SetZoom(zoom));
-        } else if self.consume_shortcut(ctx, "Cmd+-") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+-") {
             let zoom = ctx.zoom_factor() - 0.1;
             self.handle_command(ctx, Command::SetZoom(zoom));
-        } else if self.consume_shortcut(ctx, "Cmd+0") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+0") {
             self.handle_command(ctx, Command::SetZoom(1.0));
-        } else if !self.markdown_editor_focused() && self.consume_shortcut(ctx, "Cmd+B") {
+        } else if !self.markdown_editor_focused() && self.consume_shortcut(ctx, "CmdOrCtrl+B") {
             // In a focused Markdown editor Cmd+B is Bold; the editor handles it.
             self.sidebar.open = !self.sidebar.open;
             self.sync_session();
-        } else if self.consume_shortcut(ctx, "Ctrl+Shift+Tab") {
+        } else if consume_chord(ctx, KeyChord::new(Modifiers::CTRL | Modifiers::SHIFT, Key::Tab)) {
             self.handle_command(ctx, Command::PreviousTab);
-        } else if self.consume_shortcut(ctx, "Ctrl+Tab") {
+        } else if consume_chord(ctx, KeyChord::new(Modifiers::CTRL, Key::Tab)) {
             self.handle_command(ctx, Command::NextTab);
-        } else if self.consume_shortcut(ctx, "Cmd+Q") {
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Q") {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
@@ -147,4 +149,11 @@ fn consume_text_events(ctx: &egui::Context) {
     ctx.input_mut(|input| {
         input.events.retain(|event| !matches!(event, egui::Event::Text(_)));
     });
+}
+
+/// Consume one chord this frame. Ctrl+Tab is built with the literal Control key, so it stays
+/// Control+Tab on macOS instead of becoming ⌘+Tab, the system app switcher.
+fn consume_chord(ctx: &egui::Context, chord: KeyChord) -> bool {
+    let shortcut = egui::KeyboardShortcut::new(to_egui_modifiers(chord.modifiers), to_egui_key(chord.key));
+    ctx.input_mut(|input| input.consume_shortcut(&shortcut))
 }

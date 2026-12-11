@@ -51,7 +51,8 @@ pub struct MdViewApp {
     pub(crate) dialogs: Dialogs<DialogThen>,
     pub(crate) about_open: bool,
     pub(crate) close_prompt_open: bool,
-    pub(crate) allow_close: bool,
+    /// Holds close requests while documents are dirty (crisol's unsaved-changes guard).
+    pub(crate) close_guard: crisol::app::CloseGuard,
     pub(crate) window_title: String,
     pub(crate) primary: Option<Primary>,
     pub(crate) pending_load: Option<crate::load_job::LoadJob>,
@@ -146,7 +147,7 @@ impl MdViewApp {
             dialogs,
             about_open: false,
             close_prompt_open: false,
-            allow_close: false,
+            close_guard: crisol::app::CloseGuard::new(),
             window_title: String::new(),
             primary,
             pending_load: None,
@@ -279,23 +280,21 @@ impl MdViewApp {
     }
 
     pub(crate) fn handle_close_request(&mut self, ctx: &egui::Context) {
-        if ctx.input(|input| input.viewport().close_requested()) && !self.allow_close {
-            log::info!("close requested dirty={}", self.tabs.any_dirty());
-            if self.tabs.any_dirty() {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                log::debug!(
-                    "close prompt title={} save={} discard={} cancel={}",
-                    self.t("Save changes?"),
-                    self.t("Save"),
-                    self.t("Discard"),
-                    self.t("Cancel")
-                );
-                self.close_prompt_open = true;
-            } else {
-                self.allow_close = true;
-            }
+        if !ctx.input(|input| input.viewport().close_requested()) || self.close_guard.is_allowed() {
+            return;
         }
-        craft_quit::on_close_request(ctx);
+        let dirty = self.tabs.any_dirty();
+        log::info!("close requested dirty={dirty}");
+        if self.close_guard.should_prompt(ctx, dirty) {
+            log::debug!(
+                "close prompt title={} save={} discard={} cancel={}",
+                self.t("Save changes?"),
+                self.t("Save"),
+                self.t("Discard"),
+                self.t("Cancel")
+            );
+            self.close_prompt_open = true;
+        }
     }
 
     pub(crate) fn show_close_prompt(&mut self, ctx: &egui::Context) {
@@ -318,8 +317,7 @@ impl MdViewApp {
             }
             Some(1) => {
                 self.close_prompt_open = false;
-                self.allow_close = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                self.close_guard.allow_close(ctx);
             }
             Some(_) => self.close_prompt_open = false,
             None => {}
