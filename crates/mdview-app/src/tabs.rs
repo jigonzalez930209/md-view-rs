@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
+use crisol::core::state::{self, Documents};
 use mdview_editor::{Editor, EditorStyle};
 use mdview_markdown::is_markdown_path;
 use mdview_model::Document;
@@ -175,6 +176,22 @@ impl DocumentTab {
     }
 }
 
+/// What crisol needs to know about a tab: its title and whether closing it loses work.
+impl state::Document for DocumentTab {
+    fn title(&self) -> &str {
+        self.editor
+            .document()
+            .path()
+            .and_then(Path::file_name)
+            .and_then(|name| name.to_str())
+            .unwrap_or_default()
+    }
+
+    fn is_dirty(&self) -> bool {
+        self.editor.document().is_dirty()
+    }
+}
+
 /// A matching tab summary for the tab bar.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TabInfo {
@@ -192,8 +209,8 @@ pub struct TabInfo {
 
 /// The set of open documents.
 pub struct TabSet {
-    tabs: Vec<DocumentTab>,
-    active: usize,
+    /// Order and active tab; never empty.
+    docs: Documents<DocumentTab>,
     light: bool,
     wrap: bool,
     line_numbers: bool,
@@ -207,8 +224,7 @@ impl TabSet {
         tab.editor.set_light(light);
         tab.editor.set_line_numbers(line_numbers);
         Self {
-            tabs: vec![tab],
-            active: 0,
+            docs: Documents::with_items(vec![tab]),
             light,
             wrap,
             line_numbers,
@@ -218,28 +234,28 @@ impl TabSet {
 
     /// Number of open tabs.
     pub fn len(&self) -> usize {
-        self.tabs.len()
+        self.docs.len()
     }
 
     /// The active tab index.
     pub fn active_index(&self) -> usize {
-        self.active
+        self.docs.active_index()
     }
 
     /// All tabs.
     pub fn tabs(&self) -> &[DocumentTab] {
-        &self.tabs
+        self.docs.items()
     }
 
     /// The active tab.
     pub fn active(&self) -> &DocumentTab {
-        &self.tabs[self.active.min(self.tabs.len().saturating_sub(1))]
+        &self.docs.items()[self.docs.active_index()]
     }
 
     /// The active tab, mutably.
     pub fn active_mut(&mut self) -> &mut DocumentTab {
-        let index = self.active.min(self.tabs.len().saturating_sub(1));
-        &mut self.tabs[index]
+        let index = self.docs.active_index();
+        &mut self.docs.items_mut()[index]
     }
 
     /// The active editor.
@@ -254,12 +270,12 @@ impl TabSet {
 
     /// One tab by index, mutably.
     pub fn tab_mut(&mut self, index: usize) -> Option<&mut DocumentTab> {
-        self.tabs.get_mut(index)
+        self.docs.get_mut(index)
     }
 
     /// Select a presentation mode for one tab.
     pub fn set_mode(&mut self, index: usize, mode: ViewMode) {
-        if let Some(tab) = self.tabs.get_mut(index) {
+        if let Some(tab) = self.docs.get_mut(index) {
             tab.set_mode(mode);
             if matches!(tab.mode, ViewMode::Edit | ViewMode::Split) && !tab.is_viewer() {
                 tab.editor.request_focus();
@@ -269,7 +285,7 @@ impl TabSet {
 
     /// Give the active editor keyboard focus when it is visible.
     pub fn focus_active_editor(&mut self) {
-        if let Some(tab) = self.tabs.get_mut(self.active)
+        if let Some(tab) = self.docs.active_mut()
             && matches!(tab.mode, ViewMode::Edit | ViewMode::Split)
             && !tab.is_viewer()
         {
@@ -279,7 +295,7 @@ impl TabSet {
 
     /// Reapply the set's view settings to one tab, for example after a reload.
     pub fn configure(&mut self, index: usize) {
-        if let Some(tab) = self.tabs.get_mut(index) {
+        if let Some(tab) = self.docs.get_mut(index) {
             set_editor_view(&mut tab.editor, self.wrap, self.line_numbers, self.style);
             tab.editor.set_light(self.light);
         }
@@ -287,15 +303,14 @@ impl TabSet {
 
     /// Select a tab by index.
     pub fn set_active(&mut self, index: usize) {
-        if index < self.tabs.len() {
-            self.active = index;
+        if self.docs.set_active(index) {
             self.focus_active_editor();
         }
     }
 
     /// Find an open tab for a path.
     pub fn find_path(&self, path: &Path) -> Option<usize> {
-        self.tabs
+        self.tabs()
             .iter()
             .position(|tab| tab.editor.document().path() == Some(path))
     }
@@ -305,45 +320,44 @@ impl TabSet {
         if let Some(path) = document.path()
             && let Some(index) = self.find_path(path)
         {
-            self.active = index;
+            self.docs.set_active(index);
             self.focus_active_editor();
             return index;
         }
-        if self.tabs.len() == 1 && pristine_untitled(&self.tabs[0]) {
-            self.tabs.clear();
+        if self.docs.len() == 1 && self.docs.get(0).is_some_and(pristine_untitled) {
+            self.docs.clear();
         }
         let mut tab = DocumentTab::new(document, disk_mtime);
         self.apply_view(&mut tab);
-        self.tabs.push(tab);
-        self.active = self.tabs.len() - 1;
+        let index = self.docs.push_active(tab);
         self.focus_active_editor();
-        self.active
+        index
     }
 
     /// Add a new untitled tab.
     pub fn new_untitled(&mut self) -> usize {
         let mut tab = DocumentTab::new(Document::untitled(), None);
         self.apply_view(&mut tab);
-        self.tabs.push(tab);
-        self.active = self.tabs.len() - 1;
+        let index = self.docs.push_active(tab);
         self.focus_active_editor();
-        self.active
+        index
     }
 
     /// Move a tab to another position.
     pub fn move_tab(&mut self, from: usize, to: usize) {
-        if from >= self.tabs.len() || to >= self.tabs.len() || from == to {
+        if to >= self.docs.len() || from == to {
             return;
         }
-        let active = self.tabs.remove(from);
-        self.tabs.insert(to, active);
-        self.active = to;
+        if let Some(tab) = self.docs.remove(from) {
+            self.docs.insert(to, tab);
+            self.docs.set_active(to);
+        }
     }
 
     /// Update a tab path after an in-app rename.
     pub fn rename_path(&mut self, from: &Path, to: &Path) -> bool {
         if let Some(index) = self.find_path(from)
-            && let Some(tab) = self.tabs.get_mut(index)
+            && let Some(tab) = self.docs.get_mut(index)
         {
             tab.editor.document_mut().set_path(to.to_path_buf());
             if let Some(viewer) = tab.viewer.as_mut() {
@@ -357,30 +371,21 @@ impl TabSet {
 
     /// Restore a scroll offset for a tab.
     pub fn set_scroll_offset(&mut self, index: usize, offset: f32) {
-        if let Some(tab) = self.tabs.get_mut(index) {
+        if let Some(tab) = self.docs.get_mut(index) {
             tab.editor.set_scroll_offset(offset);
         }
     }
 
     /// Close a tab. Closing the last tab replaces it with a fresh untitled one.
     pub fn close(&mut self, index: usize) {
-        if index >= self.tabs.len() {
-            return;
-        }
-        self.tabs.remove(index);
-        if self.tabs.is_empty() {
+        if self.docs.remove(index).is_some() && self.docs.is_empty() {
             self.new_untitled();
-            self.active = 0;
-        } else if self.active >= self.tabs.len() {
-            self.active = self.tabs.len() - 1;
-        } else if index < self.active {
-            self.active -= 1;
         }
     }
 
     /// Summaries for the tab bar.
     pub fn infos(&self, icons: &mut mdview_ui::MaterialIcons, light: bool) -> Vec<TabInfo> {
-        self.tabs
+        self.tabs()
             .iter()
             .map(|tab| TabInfo {
                 label: tab.label(),
@@ -399,18 +404,18 @@ impl TabSet {
 
     /// Whether any tab has unsaved changes.
     pub fn any_dirty(&self) -> bool {
-        self.tabs.iter().any(|tab| tab.editor.document().is_dirty())
+        self.docs.any_dirty()
     }
 
     /// The first tab with unsaved changes.
     pub fn first_dirty(&self) -> Option<usize> {
-        self.tabs.iter().position(|tab| tab.editor.document().is_dirty())
+        self.tabs().iter().position(|tab| tab.editor.document().is_dirty())
     }
 
     /// Update the light/dark syntax palette on every tab.
     pub fn set_light(&mut self, light: bool) {
         self.light = light;
-        for tab in &mut self.tabs {
+        for tab in self.docs.items_mut() {
             tab.editor.set_light(light);
         }
     }
@@ -419,16 +424,18 @@ impl TabSet {
     pub fn set_view(&mut self, wrap: bool, line_numbers: bool) {
         self.wrap = wrap;
         self.line_numbers = line_numbers;
-        for tab in &mut self.tabs {
-            set_editor_view(&mut tab.editor, wrap, line_numbers, self.style);
+        let style = self.style;
+        for tab in self.docs.items_mut() {
+            set_editor_view(&mut tab.editor, wrap, line_numbers, style);
         }
     }
 
     /// Update the shared editor style on every tab.
     pub fn set_style(&mut self, style: EditorStyle) {
         self.style = style.sanitized();
-        for tab in &mut self.tabs {
-            tab.editor.set_style(self.style);
+        let style = self.style;
+        for tab in self.docs.items_mut() {
+            tab.editor.set_style(style);
         }
     }
 
