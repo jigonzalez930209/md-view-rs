@@ -359,6 +359,8 @@ fn make_executable(path: &Path) -> Result<(), String> {
         permissions.set_mode(0o755);
         fs::set_permissions(path, permissions).map_err(|error| error.to_string())?;
     }
+    #[cfg(not(unix))]
+    let _ = path;
     Ok(())
 }
 

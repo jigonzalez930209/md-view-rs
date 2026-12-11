@@ -24,8 +24,6 @@ const CORE_EVENT_CLASS: u32 = u32::from_be_bytes(*b"aevt");
 const OPEN_DOCUMENTS: u32 = u32::from_be_bytes(*b"odoc");
 /// `keyDirectObject` ('----').
 const DIRECT_OBJECT: u32 = u32::from_be_bytes(*b"----");
-/// `typeFileURL` ('furl').
-const FILE_URL: u32 = u32::from_be_bytes(*b"furl");
 
 static PENDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static WAKE: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
@@ -104,36 +102,45 @@ unsafe fn file_paths(event: &AnyObject) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     // SAFETY: standard NSAppleEventDescriptor and NSURL messages; nil results are checked.
     unsafe {
-        let list: *mut AnyObject = msg_send![event, paramDescriptorForKeyword: DIRECT_OBJECT];
-        if list.is_null() {
+        let direct: *mut AnyObject = msg_send![event, paramDescriptorForKeyword: DIRECT_OBJECT];
+        if direct.is_null() {
             return paths;
         }
-        let count: isize = msg_send![list, numberOfItems];
-        // Descriptor lists are 1-based.
-        for index in 1..=count {
-            let item: *mut AnyObject = msg_send![list, descriptorAtIndex: index];
-            if item.is_null() {
-                continue;
-            }
-            let url_descriptor: *mut AnyObject = msg_send![item, coerceToDescriptorType: FILE_URL];
-            if url_descriptor.is_null() {
-                continue;
-            }
-            let text: *mut AnyObject = msg_send![url_descriptor, stringValue];
-            if text.is_null() {
-                continue;
-            }
-            let url: *mut AnyObject = msg_send![class!(NSURL), URLWithString: text];
-            if url.is_null() {
-                continue;
-            }
-            let path: *mut AnyObject = msg_send![url, path];
-            if let Some(path) = rust_string(path) {
-                paths.push(PathBuf::from(path));
+        // Usually a list of file URLs; a single document may also come as one descriptor.
+        let count: isize = msg_send![direct, numberOfItems];
+        let items: Vec<*mut AnyObject> = if count > 0 {
+            // Descriptor lists are 1-based.
+            (1..=count)
+                .map(|index| msg_send![direct, descriptorAtIndex: index])
+                .collect()
+        } else {
+            vec![direct]
+        };
+        for item in items.into_iter().filter(|item| !item.is_null()) {
+            if let Some(path) = file_path(item) {
+                paths.push(path);
             }
         }
     }
     paths
+}
+
+/// The file path of one descriptor (a file URL, alias, or bookmark AppKit can coerce).
+///
+/// # Safety
+/// `item` must be a non-nil `NSAppleEventDescriptor`.
+unsafe fn file_path(item: *mut AnyObject) -> Option<PathBuf> {
+    // SAFETY: `fileURLValue` (macOS 10.11+) coerces the descriptor to a file URL or returns nil;
+    // `path` is an NSURL method returning an NSString or nil.
+    unsafe {
+        let url: *mut AnyObject = msg_send![item, fileURLValue];
+        if url.is_null() {
+            log::warn!("macOS open documents: an item is not a file URL");
+            return None;
+        }
+        let path: *mut AnyObject = msg_send![url, path];
+        rust_string(path).map(PathBuf::from)
+    }
 }
 
 /// An autoreleased `NSString` from a C string.

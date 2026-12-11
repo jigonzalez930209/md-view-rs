@@ -131,9 +131,16 @@ if ($opened -and (Focus $app)) {
   Record 'Ctrl+S saves the edit to disk' $saved '' -Soft
   Keys '^f'; Start-Sleep -Seconds 1; Shot '03-ctrl-f'; Keys '{ESC}'
   Keys '^n'; Start-Sleep -Seconds 1; Shot '04-ctrl-n'
-  # Make the saved Rust file dirty again (the new tab may not take focus) before quitting.
-  Keys '^w'; Focus $app | Out-Null; Keys '^{END}'; Keys '{ENTER}// unsaved'; Keys '^q'
-  $prompt = WaitLog 'shortcuts' 'close requested dirty=true' 10
+} else {
+  Record 'window can be focused for keyboard input' $false '' -Soft
+}
+Stop $app
+
+# Unsaved changes: a fresh window, so no find bar or new tab holds the keyboard.
+$app = Launch 'quit' @($source)
+if ((WaitLog 'quit' 'file open path=.*código fuente\.rs') -and (Focus $app)) {
+  Keys '^{END}'; Keys '{ENTER}// unsaved'; Keys '^q'
+  $prompt = WaitLog 'quit' 'close requested dirty=true' 10
   Start-Sleep -Seconds 1; Shot '05-ctrl-q-unsaved-prompt'
   Record 'Ctrl+Q with unsaved changes asks first' ($prompt -and -not $app.HasExited) '' -Soft
 } else {

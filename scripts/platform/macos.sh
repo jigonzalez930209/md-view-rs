@@ -114,11 +114,14 @@ if keys 'key code 119 using command down'; then # Cmd+End
   record 'Cmd+S saves the edit to disk' $? '' soft
   keys 'keystroke "f" using command down'; sleep 1; shot 03-cmd-f; keys 'key code 53'
   keys 'keystroke "n" using command down'; sleep 1; shot 04-cmd-n
-  # Make the saved Rust file dirty again (the new tab may not take focus) before quitting.
-  keys 'keystroke "w" using command down'
-  keys 'key code 119 using command down'; keys 'keystroke return'; keys 'keystroke "// unsaved"'
-  keys 'keystroke "q" using command down'
-  wait_log shortcuts 'close requested dirty=true' 10 && kill -0 "$APP_PID" 2>/dev/null
+fi
+stop
+
+# Unsaved changes: a fresh window, so no find bar or new tab holds the keyboard.
+launch quit "$SOURCE"
+if wait_log quit 'file open path=.*código fuente\.rs' && sleep 2 && keys 'key code 119 using command down'; then
+  keys 'keystroke return'; keys 'keystroke "// unsaved"'; keys 'keystroke "q" using command down'
+  wait_log quit 'close requested dirty=true' 10 && kill -0 "$APP_PID" 2>/dev/null
   record 'Cmd+Q with unsaved changes asks first' $? '' soft
   sleep 1; shot 05-cmd-q-unsaved-prompt
 else
