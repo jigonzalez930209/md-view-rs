@@ -129,6 +129,13 @@ else
 fi
 stop
 
+# Quit from outside the app (Apple Event, as the Dock does) with nothing unsaved.
+launch quit-clean "$SOURCE"
+wait_log quit-clean 'file open path=.*código fuente\.rs' && sleep 2 && osascript -e 'tell application "MD View" to quit' >/dev/null 2>&1
+wait_log quit-clean 'macOS asked the app to quit' 15 && sleep 3 && ! kill -0 "$APP_PID" 2>/dev/null
+record 'Quit with nothing unsaved ends the app' $? ''
+stop
+
 # --- Large file -------------------------------------------------------------------------------
 launch large "$LARGE"
 wait_log large 'large file loaded path=.*large\.md bytes=[0-9]+ lines=22000[01]' 180

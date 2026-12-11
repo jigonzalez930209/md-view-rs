@@ -13,6 +13,10 @@
   losses: Arabic and Hebrew text is not reordered right to left, and input methods no longer
   receive the surrounding text.
 - Open tabs are kept in `crisol`'s document list.
+- macOS: ⌘Q, Quit in the Dock and logging out now ask about unsaved changes instead of ending
+  the app and losing them.
+- macOS: closing the window quits through `terminate:`, which avoids a crash on Macs with a
+  Touch Bar.
 
 ## 1.0.0-rc.17 — 2026-12-09
 
