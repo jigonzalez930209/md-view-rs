@@ -843,27 +843,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-keymap"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "craft-quit"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
-dependencies = [
- "dispatch2",
- "egui",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
-]
-
-[[package]]
 name = "craft-settings"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=8ebdc499a5e8f13f249178072e56ccd7b45bc5b5#8ebdc499a5e8f13f249178072e56ccd7b45bc5b5"
@@ -3092,8 +3071,6 @@ dependencies = [
  "craft-dialogs",
  "craft-docpath",
  "craft-i18n",
- "craft-keymap",
- "craft-quit",
  "craft-settings",
  "crisol",
  "dirs",

@@ -289,8 +289,7 @@ impl MdViewApp {
         if restart {
             match spawn_restart() {
                 Ok(()) => {
-                    self.allow_close = true;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    self.close_guard.allow_close(ctx);
                 }
                 Err(error) => {
                     state = UpdateState::Failed(error);

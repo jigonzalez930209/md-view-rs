@@ -190,8 +190,7 @@ impl MdViewApp {
     /// Save every dirty tab and then close. Untitled tabs are saved first through Save As.
     pub(crate) fn continue_close(&mut self, ctx: &egui::Context) {
         let Some(index) = self.tabs.first_dirty() else {
-            self.allow_close = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            self.close_guard.allow_close(ctx);
             return;
         };
         self.tabs.set_active(index);
