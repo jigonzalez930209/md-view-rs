@@ -1,6 +1,6 @@
 # Feature matrix
 
-The 1.0.0-rc.17 release covers the following surface. The repository's
+The 1.0.0-rc.18 release covers the following surface. The repository's
 `docs/feature-matrix.md` records the test or snapshot evidence for each row.
 
 ## Application
@@ -65,7 +65,7 @@ The 1.0.0-rc.17 release covers the following surface. The repository's
 | Release metadata | SHA-256 checksums, CycloneDX SBOM, update manifest |
 | Update verification | SHA-256 before install; AppImage/deb/RPM/MSI/DMG routing |
 
-## Known 1.0.0-rc.17 limitations
+## Known 1.0.0-rc.18 limitations
 
 - Videos wider than 1920 px (such as 4K) are downscaled to at most 1920 px wide (preserving aspect
   ratio) during RGBA conversion so pure-Rust software playback stays smooth.
@@ -75,5 +75,7 @@ The 1.0.0-rc.17 release covers the following surface. The repository's
   documents the Gatekeeper and SmartScreen warnings.
 - The Windows MSI is per-user and registers Markdown associations under `HKCU`; no machine-wide
   installer is published.
+- Arabic and Hebrew text is not reordered right to left, and input methods do not receive the
+  surrounding text (egui and winit now come from crates.io instead of patched forks).
 - The manual screen-reader and real-hardware checks in `docs/release-checks.md` are documented as
   follow-up validation; report any platform issue on GitHub.

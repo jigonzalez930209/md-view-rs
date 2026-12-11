@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0-rc.18 — 2026-12-11
+
+Includes 1.0.0-rc.17, whose release run never published.
+
 - Settings, document saves, native dialogs, document link resolution, translations and SVG
   parsing now come from `crisol` instead of `craft-libs`. The settings file keeps its
   location and format. No `craft-*` dependency remains.
