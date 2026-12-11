@@ -145,6 +145,32 @@ function Test-Drag($prefix) {
   }
 }
 
+# Drag the window by its title bar, pressing at 15 %, 35 %, 50 % and 65 % of its width.
+# Each press must move the window by the drag distance.
+function Test-TitleDrag($prefix) {
+  $i = 0
+  foreach ($fx in @(0.15, 0.35, 0.5, 0.65)) {
+    $before = New-Object P+RECT; [P]::GetWindowRect($script:hwnd, [ref]$before) | Out-Null
+    $x = $before.L + [int](($before.R - $before.L) * $fx); $y = $before.T + 14
+    [P]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 400
+    [P]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 150   # LEFTDOWN
+    for ($k = 1; $k -le 20; $k++) { [P]::SetCursorPos($x + 3 * $k, $y + 2 * $k) | Out-Null; Start-Sleep -Milliseconds 30 }
+    Start-Sleep -Milliseconds 400
+    [P]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 800  # LEFTUP
+    $after = New-Object P+RECT; [P]::GetWindowRect($script:hwnd, [ref]$after) | Out-Null
+    $dx = $after.L - $before.L; $dy = $after.T - $before.T
+    $row = [ordered]@{ paso = "$prefix-barra-titulo-$([int]($fx * 100))"; maximizada = $false; ventana = ''; cliente = ''; marco = ''
+      desfase_dibujo = "ventana movida dx=$dx dy=$dy (esperado ~60,40)"; cursor = ''
+      desfase_puntero = if ($dx -ge 30 -and $dy -ge 20) { 'ARRASTRA' } else { 'NO ARRASTRA' } }
+    $results.Add([pscustomobject]$row)
+    Write-Host ("{0,-22} {1} {2}" -f $row.paso, $row.desfase_dibujo, $row.desfase_puntero)
+    # Put the window back for the next press.
+    [P]::MoveWindow($script:hwnd, $before.L, $before.T, $before.R - $before.L, $before.B - $before.T, $true) | Out-Null
+    Start-Sleep -Milliseconds 800
+    $i++
+  }
+}
+
 # System info: Windows, GPU, scaling, monitors.
 $info = Join-Path $out 'sistema.txt'
 Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version, BuildNumber | Out-File $info
@@ -181,7 +207,7 @@ Start-Sleep 5
 # Fit the restored window inside the work area so every edge is on screen.
 $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 [P]::MoveWindow($script:hwnd, $work.Left + 20, $work.Top + 20, $work.Width - 40, $work.Height - 40, $true) | Out-Null
-Start-Sleep 3; Test-Points '1-normal'; Test-Drag '1-normal'
+Start-Sleep 3; Test-Points '1-normal'; Test-Drag '1-normal'; Test-TitleDrag '1-normal'
 [P]::ShowWindow($script:hwnd, 3) | Out-Null   # SW_MAXIMIZE
 Start-Sleep 3; Test-Points '2-maximizada'; Test-Drag '2-maximizada'
 [P]::ShowWindow($script:hwnd, 9) | Out-Null   # SW_RESTORE

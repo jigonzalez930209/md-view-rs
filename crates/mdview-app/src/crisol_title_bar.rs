@@ -82,13 +82,10 @@ pub(crate) fn show_title_bar(
         .rect
         .left();
 
-    let center = rect.center().x;
-    let drag_left = (center - 70.0).max(rect.left() + 8.0);
-    let drag_right = (center + 70.0).min(rect.right() - 8.0).max(drag_left);
-    let drag = Rect::from_min_max(
-        crisol::egui::pos2(drag_left, rect.top()),
-        crisol::egui::pos2(drag_right, rect.bottom()),
-    );
+    // Every empty point between the menus and the window controls moves the window, as in a
+    // system title bar. A narrow strip around the center was too hard to find on a large
+    // restored window. The pill registers after this and keeps its clicks.
+    let drag = drag_rect(rect, left_edge, right_edge);
     let response = ui.interact(drag, ui.scope_id().with("title_bar_drag"), Sense::click_and_drag());
     if response.drag_started() {
         ui.ctx().send_viewport_cmd(crisol::egui::ViewportCommand::StartDrag);
@@ -104,7 +101,7 @@ pub(crate) fn show_title_bar(
     if !bar.title.is_empty() {
         let marker = if bar.dirty { " •" } else { "" };
         ui.painter().text(
-            drag.center(),
+            crisol::egui::pos2(rect.center().x.clamp(drag.left(), drag.right()), rect.center().y),
             Align2::CENTER_CENTER,
             format!("{}{marker}", bar.title),
             crisol::style::get(ui.ctx()).font(12.5),
@@ -112,6 +109,18 @@ pub(crate) fn show_title_bar(
         );
     }
     output
+}
+
+/// The title-bar area that moves the window: from the end of the menus to the start of the
+/// window controls, the full bar height, with a small gap so neither neighbour loses clicks.
+fn drag_rect(bar: Rect, left_edge: f32, right_edge: f32) -> Rect {
+    const GAP: f32 = 4.0;
+    let left = (left_edge + GAP).clamp(bar.left(), bar.right());
+    let right = (right_edge - GAP).clamp(left, bar.right());
+    Rect::from_min_max(
+        crisol::egui::pos2(left, bar.top()),
+        crisol::egui::pos2(right, bar.bottom()),
+    )
 }
 
 fn flat_menu_style(ui: &mut Ui) {
@@ -186,4 +195,27 @@ fn pill_button(ui: &mut Ui, icons: &mut Icons, center: crisol::egui::Pos2, pill:
         response.on_hover_text(pill.tooltip)
     };
     response.clicked()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_whole_gap_between_menus_and_controls_drags_the_window() {
+        let bar = Rect::from_min_max(crisol::egui::pos2(0.0, 0.0), crisol::egui::pos2(1600.0, 38.0));
+        let drag = drag_rect(bar, 420.0, 1300.0);
+        assert_eq!((drag.left(), drag.right()), (424.0, 1296.0));
+        assert_eq!((drag.top(), drag.bottom()), (0.0, 38.0));
+        // A quarter of a wide window was outside the old 140 pt strip.
+        assert!(drag.x_range().contains(bar.width() * 0.3));
+    }
+
+    #[test]
+    fn a_crowded_bar_leaves_an_empty_drag_area_instead_of_an_inverted_one() {
+        let bar = Rect::from_min_max(crisol::egui::pos2(0.0, 0.0), crisol::egui::pos2(640.0, 38.0));
+        let drag = drag_rect(bar, 500.0, 480.0);
+        assert!(drag.width() >= 0.0);
+        assert!(drag.left() >= bar.left() && drag.right() <= bar.right());
+    }
 }

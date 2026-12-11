@@ -9,6 +9,14 @@ Prueba automatica del desfase de MD View en Windows
    Se abrira y cerrara el Bloc de notas una vez: es parte de la prueba.
 3. Cada uno crea un ZIP mdview-probe-FECHA*.zip. Envia los tres.
 
-Lectura rapida (mediciones.txt): desfase_dibujo y desfase_puntero deben ser 0.
+Lectura rapida (mediciones.txt): desfase_dibujo y desfase_puntero deben ser 0, y los pasos
+"barra-titulo" deben decir ARRASTRA.
 Marco magenta = borde que dibuja MD View; cruz verde = donde MD View cree que esta el
 puntero; circulo amarillo = cursor real.
+
+Instaladores
+============
+mdview-install-check.bat         informe de solo lectura de lo que dejo cada instalacion
+                                 (menu Inicio, Aplicaciones instaladas, productos MSI).
+Arrastra el .msi encima de mdview-install-check.bat para instalarlo con un log completo
+(mdview-msi-install.log). Envia el mdview-install-*.txt y, si existe, el log.
