@@ -35,6 +35,7 @@ mdview-model.workspace = true
 mdview-table.workspace = true
 mdview-render.workspace = true
 mdview-workspace.workspace = true
+mdview-macos.workspace = true
 open.workspace = true
 similar.workspace = true
 mdview-theme.workspace = true

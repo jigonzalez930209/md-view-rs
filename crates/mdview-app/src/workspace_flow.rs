@@ -11,7 +11,7 @@ impl MdViewApp {
     /// Open a workspace folder and remember it.
     pub(crate) fn open_workspace(&mut self, path: &Path, ctx: &egui::Context) {
         let started = std::time::Instant::now();
-        let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let path = mdview_workspace::canonical(path);
         log::info!("workspace open path={}", path.display());
         match mdview_workspace::Workspace::open(&path) {
             Ok(mut workspace) => {

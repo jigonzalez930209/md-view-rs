@@ -4,13 +4,44 @@ H2 (`0.2.0`) is complete and verified locally on Linux. The macOS, Windows, and 
 screen-reader checks in this file are follow-up validation for 1.0.x; they do not block the
 1.0.0 tag because the project has no test hardware for them. Report platform issues on GitHub.
 
-Hosted CI runs the common gate (`cargo xtask ci`) on Linux only; the E2E suite runs locally
-(`cargo xtask e2e`) and never on GitHub. Hosted CI/CD is enabled for the stable release: the
-tag-driven workflow in
+Hosted CI runs the common gate (`cargo xtask ci`) on Linux, and an updater build check on
+Windows. The Xvfb E2E suite runs locally (`cargo xtask e2e`). The manual
+`.github/workflows/platform-checks.yml` workflow (below) runs the test suite and the installer
+and app checks on hosted macOS and Windows VMs. The tag-driven
 `.github/workflows/release.yml` publishes the Linux, macOS, and Windows assets, and
-`.github/workflows/docs.yml` deploys the VitePress documentation. The manual macOS/Windows and
-screen-reader checks below remain follow-up validation for 1.0.x; desktop builds are unsigned by
+`.github/workflows/docs.yml` deploys the VitePress documentation. Desktop builds are unsigned by
 policy.
+
+## Automated platform checks (GitHub VMs)
+
+The manual workflow `.github/workflows/platform-checks.yml` (Actions → Platform checks → Run
+workflow) covers most of the macOS and Windows items below on hosted runners:
+`windows-latest` and Apple Silicon `macos-latest`. It runs `cargo test --workspace` (including
+the editor snapshots), builds the MSI and the DMG the same way `release.yml` does, and then runs
+`scripts/platform/windows.ps1` or `scripts/platform/macos.sh` against fixtures from
+`scripts/platform/fixtures.py`:
+
+- install (per-user MSI, or a DMG copied to `/Applications`), the `.md` association, and `--version`;
+- opening `.md` and `.rs` files whose paths have spaces and accents, directly and through the
+  shell or Finder;
+- Ctrl/Cmd+S, F, N and Q, including the unsaved-changes prompt (soft: synthetic keystrokes can
+  be blocked on a runner);
+- the 10.5 MB / 220k-line fixture: loading in the background, then editing and saving;
+- a mixed CRLF/LF/CR file that stays byte-identical;
+- the update check and verified download from a local `latest.json`, which picks the
+  MSI or the arm64 DMG;
+- uninstall.
+
+Snapshot tolerances live in `kittest.toml`: Linux renders the reference images exactly,
+while Windows and macOS may differ by up to 100 anti-aliasing pixels. The rich-media snapshot
+has its own Windows references (`media-*-windows.png`), because Windows words the missing-file
+error differently and draws Mermaid labels with another font.
+
+The job summary lists PASS, WARN and FAIL for each check. The `platform-<os>` artifact holds
+the screenshots, per-check logs and MSI logs. A FAIL fails the job.
+
+What still needs real hardware: IME composition, VoiceOver/NVDA, trackpad gestures, real
+Retina and 150 %/200 % scaling, AltGr on a Spanish keyboard, and cancelling a large load by hand.
 
 ## Visual snapshots
 
@@ -45,7 +76,7 @@ anti-aliasing difference, record it in the snapshot options rather than changing
 
 Run on Apple Silicon (Intel Macs are not supported):
 
-- [ ] Open a Rust file and a Markdown file with spaces and accents in the path.
+- [x] Open a Rust file and a Markdown file with spaces and accents in the path. *(platform-checks VM)*
 - [ ] Cmd+O, Cmd+S, Cmd+Shift+S, Cmd+N, Cmd+Q and Cmd+F behave correctly.
 - [ ] The unsaved-changes prompt appears for Cmd+Q and the window close button.
 - [ ] IME: commit Japanese and Simplified Chinese text; verify the cursor advances by characters,
@@ -55,7 +86,7 @@ Run on Apple Silicon (Intel Macs are not supported):
 - [ ] Retina/2x scaling: gutter, text, selection, cursor, and wrapped rows align.
 - [ ] Open the 10.5 MB / 220k-line fixture; the loading dialog shows progress, can be cancelled,
       and the editor enters large-file mode after completion.
-- [ ] Save after editing the large fixture and confirm the file is readable by another editor.
+- [x] Save after editing the large fixture and confirm the file is readable by another editor. *(platform-checks VM)*
 - [ ] VoiceOver: focus the editor and verify it reports a text-input role, its value, and selection
       changes; document any limitation.
 
@@ -63,7 +94,7 @@ Run on Apple Silicon (Intel Macs are not supported):
 
 Run on Windows 10 and Windows 11 x64:
 
-- [ ] Open a Rust file and a Markdown file with spaces and accents in the path.
+- [x] Open a Rust file and a Markdown file with spaces and accents in the path. *(platform-checks VM)*
 - [ ] Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+N, Ctrl+Q and Ctrl+F behave correctly.
 - [ ] AltGr combinations used by a Spanish keyboard do not trigger editor shortcuts.
 - [ ] The unsaved-changes prompt appears for Ctrl+Q and the window close button.
@@ -71,7 +102,7 @@ Run on Windows 10 and Windows 11 x64:
 - [ ] IME: use `DeleteSurrounding` during composition and verify the intended range is deleted.
 - [ ] 100%, 150%, and 200% display scaling: gutter, text, selection, and wrapped rows align.
 - [ ] Open the 10.5 MB / 220k-line fixture; loading progress and cancellation work.
-- [ ] Save after editing the large fixture and confirm the file is readable by another editor.
+- [x] Save after editing the large fixture and confirm the file is readable by another editor. *(platform-checks VM)*
 - [ ] NVDA: focus the editor and verify text-input role, value, and selection announcements;
       document any limitation.
 

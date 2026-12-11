@@ -36,7 +36,7 @@ impl MdViewApp {
     /// Open a file path in a tab, reusing an existing tab when it is already open.
     pub(crate) fn open_path(&mut self, path: &Path) -> Result<(), FileError> {
         let started = std::time::Instant::now();
-        let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let path = mdview_workspace::canonical(path);
         let current = self.tabs.active().editor.document().path().map(Path::to_path_buf);
         if current.as_deref() != Some(path.as_path()) {
             self.record_navigation();

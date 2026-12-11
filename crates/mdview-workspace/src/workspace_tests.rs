@@ -1,8 +1,27 @@
 use super::*;
 
+/// A temporary folder named by its resolved path, as [`Workspace::open`] stores it (macOS
+/// `/var` is `/private/var`; Windows may hand out 8.3 short names such as `RUNNER~1`).
+struct TestDir {
+    _guard: tempfile::TempDir,
+    path: PathBuf,
+}
+
+impl TestDir {
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+fn temp_dir() -> TestDir {
+    let guard = tempfile::tempdir().expect("temp dir");
+    let path = canonical(guard.path());
+    TestDir { _guard: guard, path }
+}
+
 #[test]
 fn file_index_lists_nested_files_without_loading_the_tree() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     fs::create_dir_all(dir.path().join("docs/deep")).expect("dirs");
     fs::write(dir.path().join("README.md"), "# readme").expect("file");
     fs::write(dir.path().join("docs/deep/guide.md"), "# guide").expect("file");
@@ -14,7 +33,7 @@ fn file_index_lists_nested_files_without_loading_the_tree() {
 
 #[test]
 fn refreshing_the_root_preserves_expansion() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     fs::create_dir(dir.path().join("src")).expect("src");
     fs::write(dir.path().join("src/main.rs"), "fn main() {}\n").expect("file");
     let mut workspace = Workspace::open(dir.path()).expect("open");
@@ -27,7 +46,7 @@ fn refreshing_the_root_preserves_expansion() {
 
 #[test]
 fn refreshing_a_parent_keeps_nested_expansion() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     fs::create_dir_all(dir.path().join("level1/level2/level3")).expect("dirs");
     fs::write(dir.path().join("level1/level2/level3/deep.md"), "# deep\n").expect("file");
     let mut workspace = Workspace::open(dir.path()).expect("open");
@@ -58,10 +77,8 @@ fn refreshing_a_parent_keeps_nested_expansion() {
 
 #[test]
 fn v1_feature_workspace_has_five_nested_levels() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/v1-workspace")
-        .canonicalize()
-        .expect("canonical fixture path");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/v1-workspace");
+    let root = canonical(&root);
     assert!(root.is_dir(), "missing {}", root.display());
     let mut workspace = Workspace::open(&root).expect("open fixture");
     let mut current = root;
@@ -92,7 +109,7 @@ fn v1_feature_workspace_has_five_nested_levels() {
 
 #[test]
 fn lazy_tree_filters_and_expands() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     fs::create_dir(dir.path().join("src")).expect("src");
     fs::write(dir.path().join("src/main.rs"), "fn main() {}\n").expect("file");
     fs::write(dir.path().join(".hidden"), "hidden").expect("hidden");
@@ -114,7 +131,7 @@ fn lazy_tree_filters_and_expands() {
 
 #[test]
 fn gitignore_and_hidden_files_are_filtered() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     fs::write(dir.path().join(".gitignore"), "ignored.md\nbuild/\n").expect("gitignore");
     fs::write(dir.path().join("kept.md"), "kept").expect("kept");
     fs::write(dir.path().join("ignored.md"), "ignored").expect("ignored");
@@ -140,7 +157,7 @@ fn gitignore_and_hidden_files_are_filtered() {
 
 #[test]
 fn watcher_reports_changed_paths_or_falls_back_to_polling() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     let mut workspace = Workspace::open(dir.path()).expect("open");
     let path = dir.path().join("watched.md");
     fs::write(&path, "one").expect("write");
@@ -165,7 +182,7 @@ fn watcher_reports_changed_paths_or_falls_back_to_polling() {
 
 #[test]
 fn fifty_thousand_files_load_lazily() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     for index in 0..50_000 {
         std::fs::File::create(dir.path().join(format!("file{index:05}.md"))).expect("file");
     }
@@ -192,7 +209,7 @@ fn fifty_thousand_files_load_lazily() {
 
 #[test]
 fn refreshes_created_files() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     let workspace = Workspace::open(dir.path()).expect("open");
     assert_eq!(workspace.root_entry().children.as_ref().map(Vec::len), Some(0));
     fs::write(dir.path().join("new.md"), "# new\n").expect("write");
@@ -204,7 +221,7 @@ fn refreshes_created_files() {
 
 #[test]
 fn the_watcher_wakes_the_application() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = temp_dir();
     let mut workspace = Workspace::open(dir.path()).expect("open");
     if workspace.is_polling() {
         // No native watcher on this host: the application polls on a timer instead.
@@ -223,4 +240,19 @@ fn the_watcher_wakes_the_application() {
         .expect("the watcher did not wake the application");
     workspace.poll();
     assert!(workspace.root_entry().find(&dir.path().join("woken.md")).is_some());
+}
+
+#[test]
+fn verbatim_prefix_is_dropped_only_where_the_plain_path_is_safe() {
+    assert_eq!(
+        without_verbatim_prefix(r"\\?\C:\Users\me\notes.md"),
+        Some(r"C:\Users\me\notes.md")
+    );
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\"), Some(r"C:\"));
+    assert_eq!(without_verbatim_prefix(r"\\?\UNC\server\share\a.md"), None);
+    assert_eq!(without_verbatim_prefix(r"C:\Users\me"), None);
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\dir\con.md"), None);
+    assert_eq!(without_verbatim_prefix(r"\\?\C:\dir\trailing."), None);
+    let long = format!(r"\\?\C:\{}", "a".repeat(300));
+    assert_eq!(without_verbatim_prefix(&long), None);
 }

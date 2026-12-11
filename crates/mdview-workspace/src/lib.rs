@@ -95,7 +95,7 @@ impl Workspace {
                 "the workspace path is not a folder",
             ));
         }
-        let root_path = fs::canonicalize(&path).unwrap_or(path);
+        let root_path = canonical(&path);
         let name = root_path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -440,6 +440,44 @@ fn collect_loaded_dirs(entry: &Entry, out: &mut Vec<PathBuf>) {
             collect_loaded_dirs(child, out);
         }
     }
+}
+
+/// The absolute, resolved form of `path`, or `path` itself when it cannot be resolved.
+///
+/// On Windows this drops the `\\?\` prefix that `canonicalize` adds to ordinary drive paths, so
+/// paths stay readable, compare equal to the ones the shell passes, and work with other programs.
+/// The prefix stays when the plain form would mean something else or not open at all: paths at
+/// or over `MAX_PATH`, UNC paths, and paths with reserved names or trailing dots or spaces.
+pub fn canonical(path: &Path) -> PathBuf {
+    let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    #[cfg(windows)]
+    if let Some(plain) = without_verbatim_prefix(&resolved.to_string_lossy()) {
+        return PathBuf::from(plain);
+    }
+    resolved
+}
+
+/// The drive path inside a `\\?\C:\...` path, when it is safe to use without the prefix.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn without_verbatim_prefix(text: &str) -> Option<&str> {
+    const MAX_PATH: usize = 260;
+    const RESERVED: [&str; 22] = [
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1",
+        "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    ];
+    let rest = text.strip_prefix(r"\\?\")?;
+    let bytes = rest.as_bytes();
+    if bytes.len() < 3 || !bytes[0].is_ascii_alphabetic() || bytes[1] != b':' || bytes[2] != b'\\' {
+        return None;
+    }
+    if rest.len() >= MAX_PATH {
+        return None;
+    }
+    let plain_components = rest[3..].split('\\').filter(|part| !part.is_empty()).all(|part| {
+        let stem = part.split('.').next().unwrap_or(part).trim_end();
+        !part.ends_with(['.', ' ']) && !RESERVED.iter().any(|name| name.eq_ignore_ascii_case(stem))
+    });
+    plain_components.then_some(rest)
 }
 
 #[cfg(test)]

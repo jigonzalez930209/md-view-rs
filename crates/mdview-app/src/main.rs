@@ -106,6 +106,18 @@ fn main() -> crisol::eframe::Result {
         None
     };
 
+    // Files opened from Finder arrive as an Apple Event, not in argv (no-op elsewhere).
+    {
+        let wake_slot = wake_slot.clone();
+        mdview_macos::install_open_documents(move || {
+            if let Ok(slot) = wake_slot.lock()
+                && let Some(ctx) = slot.as_ref()
+            {
+                ctx.request_repaint();
+            }
+        });
+    }
+
     let options = crisol::eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 720.0])
