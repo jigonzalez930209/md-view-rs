@@ -37,7 +37,7 @@ mdview-ui = { path = "crates/mdview-ui" }
 mdview-i18n = { path = "crates/mdview-i18n" }
 mdview-app = { path = "crates/mdview-app" }
 
-crisol = { git = "https://github.com/jigonzalez930209/crisol", rev = "f400b151495d8da9e305fdc5a8a7477b9df41622", default-features = false, features = ["svg", "material-icons", "svg-tree", "dialogs", "settings", "i18n"] }
+crisol = { version = "=1.17.0", default-features = false, features = ["svg", "material-icons", "svg-tree", "dialogs", "settings", "i18n"] }
 pulldown-cmark = "0.13"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "tga", "hdr", "exr", "pnm", "qoi", "ff"] }
 jxl-oxide = { version = "0.12", default-features = false, features = ["image"] }
