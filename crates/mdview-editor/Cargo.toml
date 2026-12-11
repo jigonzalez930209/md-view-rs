@@ -18,4 +18,4 @@ unicode-width.workspace = true
 workspace = true
 
 [dev-dependencies]
-egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a", features = ["wgpu", "snapshot"] }
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

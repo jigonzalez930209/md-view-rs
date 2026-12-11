@@ -36,7 +36,7 @@ snapshots, not from a failing test. Section 7 lists the coverage this review nee
 |---|---|---|---|
 | REL-01 | P0 | No `LICENSE-MIT` / `LICENSE-APACHE` files, although `Cargo.toml` declares `MIT OR Apache-2.0`. | Add both license files and reference them from the packaging metadata. |
 | REL-02 | P0 | No `deny.toml`. Advisories report `bincode` (RUSTSEC-2025-0141), `yaml-rust` (RUSTSEC-2024-0320), and `ttf-parser` (RUSTSEC-2026-0192) as unmaintained. License policy is not enforced. | Add `deny.toml` with license allow-list, sources, and documented advisory exceptions; run it in `release-check`. |
-| REL-03 | P0 | Resolved: the `craft-libs` Git dependencies are replaced by `crisol` from crates.io. The egui and winit forks remain Git dependencies. | Confirm the fork revisions are public and permanent, or drop the forks. |
+| REL-03 | P0 | Resolved: no Git dependencies remain; the `craft-libs` crates and the egui and winit forks are gone. | None. |
 | REL-04 | P1 | The `mdview-render` doctest (`src/lib.rs`, line 7) fails to link with `ld ... Bus error` when `/tmp` (tmpfs) is low on space. It links the whole media/font stack for one example. | Mark the example `no_run`, or set a disk-backed temp dir for builds. Document the requirement in `docs/testing.md`. |
 | REL-05 | P2 | One unit test failed once (58 passed / 1 failed in a binary of 59), then passed on rerun. The test was not identified. | Run `cargo test --workspace` in a loop, identify the flaky test, and fix it. |
 | REL-06 | P1 | Hosted CI is deferred until 1.0, but H10 requires full automated regression on three OSes. Windows and macOS have never been compiled. | Add minimal CI now: fmt, clippy, test, and file-length on Linux, plus `cargo build` on macOS/Windows. |
