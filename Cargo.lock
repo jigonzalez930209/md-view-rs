@@ -909,9 +909,9 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.16.5"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9b11f14a0e306fd3d9d6ace49a1ead39f563c5fb8c3b3e70555fc446a0f66fd"
+checksum = "4b5421a62ed4aa20ec422d2c57bb8be1d115f6cb8ed64ae2005086d7e5218be0"
 dependencies = [
  "crisol-core",
  "crisol-ui-kit",
@@ -936,9 +936,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.16.5"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7a9ac8366a781152a16bc3f5c5ed281c283c15e9a950247766ae19cf66d3a8f"
+checksum = "867dd8ea03caf148aea38f6d1f1652e4ed0fa16dfb469d650a84d153a9e55e90"
 dependencies = [
  "crisol-core",
  "egui",
@@ -951,9 +951,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.16.5"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94be6ccc962829e93e25d7f2a6e0d6a89b24036778e5c8431ec67e2ef686d4d1"
+checksum = "ce2ea87c38b53c1331ba6b88aa82f1650421bf3e206dd3833cefb6920ff7da25"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
@@ -1029,7 +1029,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -5608,9 +5608,9 @@ checksum = "cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73"
 
 [[package]]
 name = "serde"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
@@ -5618,18 +5618,18 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
