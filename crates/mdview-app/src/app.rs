@@ -280,20 +280,30 @@ impl MdViewApp {
     }
 
     pub(crate) fn handle_close_request(&mut self, ctx: &egui::Context) {
-        if !ctx.input(|input| input.viewport().close_requested()) || self.close_guard.is_allowed() {
+        // ⌘Q and the Dock's Quit (macOS) become an ordinary close, which asks first.
+        if mdview_macos::take_quit_request() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if !ctx.input(|input| input.viewport().close_requested()) {
             return;
         }
-        let dirty = self.tabs.any_dirty();
-        log::info!("close requested dirty={dirty}");
-        if self.close_guard.should_prompt(ctx, dirty) {
-            log::debug!(
-                "close prompt title={} save={} discard={} cancel={}",
-                self.t("Save changes?"),
-                self.t("Save"),
-                self.t("Discard"),
-                self.t("Cancel")
-            );
-            self.close_prompt_open = true;
+        if !self.close_guard.is_allowed() {
+            let dirty = self.tabs.any_dirty();
+            log::info!("close requested dirty={dirty}");
+            if self.close_guard.should_prompt(ctx, dirty) {
+                log::debug!(
+                    "close prompt title={} save={} discard={} cancel={}",
+                    self.t("Save changes?"),
+                    self.t("Save"),
+                    self.t("Discard"),
+                    self.t("Cancel")
+                );
+                self.close_prompt_open = true;
+                return;
+            }
+        }
+        if mdview_macos::terminate() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
     }
 
