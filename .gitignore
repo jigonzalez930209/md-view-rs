@@ -15,3 +15,6 @@
 
 # Python bytecode from the E2E driver
 __pycache__/
+
+# Windows frame probe results (contain an 85 MB mdview.exe)
+examples/frame-debug-bundle/

@@ -792,9 +792,9 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.17.0"
+version = "1.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c77c541f3ad3f7ab1c862a668fd1b7d2009e7624940e5a9528de5963b1b3970"
+checksum = "1c1b32f9acd18bb44006e12e23af1d75f146b0a7c0118167dd2b4c33ffb32024"
 dependencies = [
  "crisol-core",
  "crisol-dialogs",
@@ -822,9 +822,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-dialogs"
-version = "1.17.0"
+version = "1.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbfd8e3431497d39a91ede968dc6bc2069f75278283abe89c25f0b479b04f61a"
+checksum = "bdacf07c99ef067ff58687596860fec1211f5c93b10bb216dbd1cb67f68dc71f"
 dependencies = [
  "block2 0.6.2",
  "objc2 0.6.5",
@@ -836,9 +836,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.17.0"
+version = "1.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "adb704f534d186d73d5a283d24515e4e187b80376fb7757cf34d6e87681c96c6"
+checksum = "62149aa8d8ce4fae72b068afad0847419f04667509ee18e104280c9d0357a5a9"
 dependencies = [
  "crisol-core",
  "egui",
@@ -854,9 +854,9 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.17.0"
+version = "1.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30a67e3439ba66aa83906fc8ab3151619179f8f88e4693c8b86205fa85d8b70f"
+checksum = "727b2d887609a99a5fd9e428cebf37c8fd9f668935099e4b07530d57705382de"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
