@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Windows and Linux: the whole empty title bar between the menus and the window controls
+  moves the window, not only a 140 pt strip in its center. A large restored window could
+  not be moved.
+- Windows probe: a title-bar drag test and `mdview-install-check.bat`, a read-only report of
+  the Start menu entries, Settings > Apps entries and Windows Installer products.
+
 ## 1.0.0-rc.18 — 2026-12-11
 
 Includes 1.0.0-rc.17, whose release run never published.
