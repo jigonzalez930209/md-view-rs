@@ -86,10 +86,19 @@ Record 'MSI installs per-user without elevation' ($install.ExitCode -eq 0) "exit
 $script:Exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)} -Recurse -Filter mdview.exe -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -like '*MD View*' } | Select-Object -First 1 -ExpandProperty FullName
 Record 'mdview.exe is installed' ([bool] $script:Exe) "$script:Exe"
+Record 'installs under %LOCALAPPDATA%\Programs' ($script:Exe -like "$env:LOCALAPPDATA\Programs\*") "$script:Exe"
 if (-not $script:Exe) { $results | Format-Table | Out-String | Write-Host; exit 1 }
 
 $glFiles = @()
 if ($GlDir) {
+  # Before any software OpenGL is installed, this runner is a machine without OpenGL 2.
+  $app = Launch 'nogl' @($accented)
+  $fellBack = WaitLog 'nogl' 'renderer=wgpu' 60
+  Start-Sleep -Seconds 3
+  Record 'starts without OpenGL 2 (Direct3D fallback)' ($fellBack -and -not $app.HasExited) ''
+  Shot '00-without-opengl'
+  Stop $app
+
   $glFiles = Get-ChildItem $GlDir -Filter *.dll | Where-Object Name -match '^(opengl32|libgallium_wgl|libglapi|dxil)\.dll$'
   $glFiles | Copy-Item -Destination (Split-Path $script:Exe)
   Record 'software OpenGL installed next to the exe' ($glFiles.Count -gt 0) (($glFiles.Name) -join ', ')

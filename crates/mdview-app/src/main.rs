@@ -34,6 +34,7 @@ mod palette_flow;
 mod perf;
 mod pixel_snap;
 mod reading;
+mod renderer;
 mod search;
 mod search_worker;
 mod settings;
@@ -118,20 +119,22 @@ fn main() -> crisol::eframe::Result {
         });
     }
 
-    let options = crisol::eframe::NativeOptions {
+    let options = || crisol::eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([980.0, 720.0])
             .with_min_inner_size([640.0, 420.0])
             .with_decorations(false)
             .with_app_id("mdview")
             .with_title("MD View"),
-        renderer: crisol::eframe::Renderer::Glow,
         ..Default::default()
     };
 
-    crisol::eframe::run_native(
-        "MD View",
+    renderer::run(
         options,
-        Box::new(move |cc| Ok(Box::new(app::MdViewApp::new(cc, action, primary, wake_slot)))),
+        renderer::Launch {
+            action,
+            primary,
+            wake: wake_slot,
+        },
     )
 }

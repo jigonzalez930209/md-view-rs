@@ -56,7 +56,7 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           dotnet tool install --global wix --version 4.*
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          wix build packaging/windows/mdview.wxs -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
+          wix build -arch x64 packaging/windows/mdview.wxs -o "dist/MD-View-$env:VERSION-windows-x86_64.msi"
       # The hosted runner has no GPU and only OpenGL 1.1; Mesa's software OpenGL stands in.
       - name: Software OpenGL (Mesa llvmpipe)
         env:

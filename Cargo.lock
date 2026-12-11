@@ -2871,6 +2871,7 @@ dependencies = [
  "cpal",
  "crisol",
  "dirs",
+ "eframe",
  "egui_kittest",
  "encoding_rs",
  "env_logger",

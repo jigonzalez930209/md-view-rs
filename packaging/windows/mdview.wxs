@@ -3,10 +3,14 @@
   <Package Name="MD View" Manufacturer="MD View" Version="1.0.0" UpgradeCode="9D8B7C3A-5E5A-4E65-9A73-2E6C2D2B6F10" Scope="perUser">
     <Icon Id="AppIcon.exe" SourceFile="assets\icons\mdview.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of MD View is already installed." />
+    <!-- Release candidates all carry 1.0.0, so an equal version must replace the installed one. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of MD View is already installed." />
     <MediaTemplate EmbedCab="yes" />
-    <StandardDirectory Id="ProgramFilesFolder">
-      <Directory Id="INSTALLFOLDER" Name="MD View" />
+    <!-- Per-user install: %LOCALAPPDATA%\Programs\MD View, no elevation. -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="MD View" />
+      </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="ApplicationProgramsFolder" Name="MD View" />
@@ -20,6 +24,7 @@
     <ComponentGroup Id="MainComponents" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable" Guid="*">
         <File Id="MdViewExe" Source="target\release\mdview.exe" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
       </Component>
       <Component Id="MarkdownAssociation" Guid="*">
         <RegistryKey Root="HKCU" Key="Software\Classes\MDView.Markdown">

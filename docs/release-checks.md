@@ -21,6 +21,7 @@ the editor snapshots), builds the MSI and the DMG the same way `release.yml` doe
 `scripts/platform/windows.ps1` or `scripts/platform/macos.sh` against fixtures from
 `scripts/platform/fixtures.py`:
 
+- on Windows, starting before any software OpenGL is installed (the Direct3D fallback);
 - install (per-user MSI, or a DMG copied to `/Applications`), the `.md` association, and `--version`;
 - opening `.md` and `.rs` files whose paths have spaces and accents, directly and through the
   shell or Finder;
