@@ -9,6 +9,10 @@
   desktops, missing GPU drivers) by retrying with Direct3D.
 - Windows: the MSI installs to `%LOCALAPPDATA%\Programs\MD View` instead of
   `Program Files (x86)`, and a release candidate replaces the installed one.
+- egui, eframe and winit now come from crates.io instead of the `storytold` forks. Known
+  losses: Arabic and Hebrew text is not reordered right to left, and input methods no longer
+  receive the surrounding text.
+- Open tabs are kept in `crisol`'s document list.
 
 ## 1.0.0-rc.17 — 2026-12-09
 

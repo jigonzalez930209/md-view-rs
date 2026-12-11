@@ -287,6 +287,9 @@ impl Preview {
         let anchor_before = self.anchor();
         let was_at_end = self.is_at_end();
         let old_content_height = self.content_height;
+        // Without rubber-banding an offset past the end is clamped at once. With it, egui
+        // springs back over many frames, painting past the content meanwhile.
+        ui.spacing_mut().scroll.kinetic.rubber_band = false;
         let mut area = egui::ScrollArea::vertical()
             .id_salt("mdview-markdown-preview")
             .animated(false)

@@ -49,17 +49,8 @@ pub fn run() -> Result<(), String> {
         }
     }
     let lock = fs::read_to_string("Cargo.lock").map_err(|error| error.to_string())?;
-    let allowed_git = [
-        "https://github.com/storytold/egui",
-        "https://github.com/storytold/winit",
-    ];
     for line in lock.lines().filter(|line| line.contains("source = \"git+")) {
-        if !line.contains("?rev=") {
-            failures.push(format!("unpinned git source: {line}"));
-        }
-        if !allowed_git.iter().any(|host| line.contains(host)) {
-            failures.push(format!("unexpected git source: {line}"));
-        }
+        failures.push(format!("unexpected git source: {line}"));
     }
     for required in [
         "LICENSE-MIT",

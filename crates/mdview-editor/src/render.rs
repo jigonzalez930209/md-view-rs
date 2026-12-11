@@ -72,6 +72,9 @@ impl Editor {
 
         let mut response = None;
         let mut geometry = None;
+        // Without rubber-banding an offset past the end is clamped at once. With it, egui
+        // springs back over many frames, painting past the content meanwhile.
+        ui.spacing_mut().scroll.kinetic.rubber_band = false;
         let mut area = ScrollArea::new([horizontal, true])
             .auto_shrink([false, false])
             // A transient horizontal scrollbar changes the inner height by a few points,

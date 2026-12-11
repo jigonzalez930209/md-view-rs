@@ -82,7 +82,6 @@ Run on Apple Silicon (Intel Macs are not supported):
 - [ ] The unsaved-changes prompt appears for Cmd+Q and the window close button.
 - [ ] IME: commit Japanese and Simplified Chinese text; verify the cursor advances by characters,
       not bytes, and Backspace removes the committed character.
-- [ ] IME: use `DeleteSurrounding` during composition and verify the intended range is deleted.
 - [ ] Trackpad scroll, horizontal scroll, and two-finger selection behave correctly.
 - [ ] Retina/2x scaling: gutter, text, selection, cursor, and wrapped rows align.
 - [ ] Open the 10.5 MB / 220k-line fixture; the loading dialog shows progress, can be cancelled,
@@ -100,7 +99,6 @@ Run on Windows 10 and Windows 11 x64:
 - [ ] AltGr combinations used by a Spanish keyboard do not trigger editor shortcuts.
 - [ ] The unsaved-changes prompt appears for Ctrl+Q and the window close button.
 - [ ] IME: commit Japanese and Simplified Chinese text; verify cursor movement and Backspace.
-- [ ] IME: use `DeleteSurrounding` during composition and verify the intended range is deleted.
 - [ ] 100%, 150%, and 200% display scaling: gutter, text, selection, and wrapped rows align.
 - [ ] Open the 10.5 MB / 220k-line fixture; loading progress and cancellation work.
 - [x] Save after editing the large fixture and confirm the file is readable by another editor. *(platform-checks VM)*

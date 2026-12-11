@@ -27,16 +27,10 @@ placeholder until the release host exists.
 
 ## Reproducible dependency pins
 
-`Cargo.lock` is committed and release builds use `--locked`. Git dependencies are pinned to an exact
-public revision:
+`Cargo.lock` is committed and release builds use `--locked`. Every dependency comes from
+crates.io or from `vendor/`.
 
-```text
-egui/eframe   https://github.com/storytold/egui          rev 6d518fc799681571963842f95b55a6b68431b15a
-winit         https://github.com/storytold/winit         rev a517b3846ee8457d84ee4975110bfda6797c44dc
-```
-
-`cargo xtask release-check` runs `cargo deny check` and rejects any Git source that is not one of
-these public repositories or does not contain an explicit `?rev=`. The package staging tree ships
+`cargo xtask release-check` runs `cargo deny check` and rejects any Git source. The package staging tree ships
 both `LICENSE-MIT` and `LICENSE-APACHE`.
 
 ### Linux install
