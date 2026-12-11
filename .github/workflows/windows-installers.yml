@@ -1,6 +1,6 @@
 # Installs a published release's MSI and setup.exe on a hosted Windows desktop and checks what a
 # user sees: the Start menu entry, Settings > Apps, and dragging the window by its title bar.
-# Run with `gh workflow run windows-installers.yml -f tag=v1.0.0-rc.18`.
+# Run with `gh workflow run windows-installers.yml -f tag=v1.0.0-rc.19`.
 name: Windows installers
 
 on:
