@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0-rc.19 — 2026-12-11
+
 - Windows and Linux: the whole empty title bar between the menus and the window controls
   moves the window, not only a 140 pt strip in its center. A large restored window could
   not be moved.
