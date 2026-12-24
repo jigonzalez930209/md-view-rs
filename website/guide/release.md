@@ -1,14 +1,17 @@
-# Release 1.0.0-rc.19
+# Release 1.0.0-rc.20
 
-**Release date:** 2026-12-11
+**Release date:** 2026-12-23
 
-MD View 1.0.0-rc.19 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
+MD View 1.0.0-rc.20 is the final release candidate before 1.0.0: a native Rust desktop editor with a GitHub-parity
 Markdown reading view, a virtualized code editor, a workspace explorer, and a self-contained media
 renderer. Settings, session, CLI, file associations, theme IDs, and the update feed become stable
 contracts in 1.0.0.
 
 ## Highlights
 
+- **Easier everyday use (rc.20).** Editable new documents, save or discard when closing a tab,
+  Reopen Closed Tab, a start page with recent files, arrow keys in the command palette, and
+  search inside the reading view.
 - **Apple Silicon macOS build.** The DMG and zip are arm64; Intel Macs are not supported.
 - **No black bands on Windows.** A restored window keeps its frame aligned and the UI in place.
 - **Resize from every edge.** All four edges and corners resize the window on Windows, Linux,
@@ -37,7 +40,7 @@ contracts in 1.0.0.
 
 ## Downloads
 
-Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.19)
+Use the [GitHub release page](https://github.com/jigonzalez930209/md-view-rs/releases/tag/v1.0.0-rc.20)
 and verify every file against `SHA256SUMS`.
 
 | Platform | Assets |

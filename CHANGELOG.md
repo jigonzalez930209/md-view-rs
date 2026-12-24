@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0-rc.20 — 2026-12-23
+
 - New documents: **New** (Ctrl+N) opens an editor. It showed the start page again, and typed
   text was lost. A document without a file is Markdown, with the formatting bar, highlighting,
   the reading view, and the split view.
