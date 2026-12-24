@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0-rc.21 — 2026-12-24
+
 - Document outline: the headings of a Markdown document, below the explorer. Click one to go to
   it; the current section is marked while you scroll. It also shows for a file opened without a
   folder. **View → Document outline** hides it.
