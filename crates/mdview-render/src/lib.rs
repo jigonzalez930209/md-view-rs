@@ -103,6 +103,7 @@ pub struct Preview {
     last_frame_time: std::time::Duration,
     overshoot_paints: u64,
     math_edit_label: String,
+    copy_label: String,
 }
 
 impl Default for Preview {
@@ -133,6 +134,7 @@ impl Default for Preview {
             last_frame_time: std::time::Duration::ZERO,
             overshoot_paints: 0,
             math_edit_label: "Edit equation".to_owned(),
+            copy_label: "Copy".to_owned(),
         }
     }
 }
@@ -147,6 +149,13 @@ impl Preview {
     pub fn set_math_edit_label(&mut self, label: &str) {
         if self.math_edit_label != label {
             label.clone_into(&mut self.math_edit_label);
+        }
+    }
+
+    /// Set the translated label of the code blocks' copy button.
+    pub fn set_copy_label(&mut self, label: &str) {
+        if self.copy_label != label {
+            label.clone_into(&mut self.copy_label);
         }
     }
 
@@ -276,6 +285,7 @@ impl Preview {
         }
         let mut output = PreviewOutput {
             math_edit_label: self.math_edit_label.clone(),
+            copy_label: self.copy_label.clone(),
             ..PreviewOutput::default()
         };
         let mut block_screens: Vec<BlockScreen> = Vec::new();
