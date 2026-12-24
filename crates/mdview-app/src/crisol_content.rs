@@ -19,16 +19,22 @@ impl MdViewApp {
     }
 
     fn crisol_central_inner(&mut self, ui: &mut egui::Ui) {
-        let mut open_requested = false;
+        let mut welcome_command = None;
         let mut preview_output = None;
         let mut math_open = None;
         self.show_conflict(ui);
-        let document = self.tabs.editor().document();
-        if document.path().is_none() && document.is_empty() {
-            let subtitle = self.t("A native Markdown and text editor.");
-            let open = self.t("Open file");
-            let hint = self.t("Open a file to begin.");
-            open_requested = crisol::show_empty_state(ui, "MD View", &subtitle, &open, &hint);
+        if self.tabs.active().shows_welcome() {
+            let session = &self.prefs.get().session;
+            welcome_command = mdview_ui::show_welcome(
+                ui,
+                &mdview_ui::WelcomeView {
+                    translations: &self.translations,
+                    lang: self.lang,
+                    recent_files: &session.recent_files,
+                    recent_folders: &session.recent_workspaces,
+                    shortcut: &crate::editor_pane::chord_label,
+                },
+            );
         } else if self.tabs.active().is_viewer() {
             self.show_viewer_document(ui);
         } else {
@@ -75,9 +81,11 @@ impl MdViewApp {
                         .and_then(std::path::Path::parent)
                         .map(std::path::Path::to_path_buf);
                     let edit_label = self.t("Edit equation");
+                    let copy_label = self.t("Copy");
                     let tab = self.tabs.active_mut();
                     tab.ensure_preview();
                     tab.preview.set_math_edit_label(&edit_label);
+                    tab.preview.set_copy_label(&copy_label);
                     tab.preview.set_reading_style(
                         self.prefs.get().reading.margins(),
                         self.prefs.get().reading.typography(),
@@ -126,8 +134,8 @@ impl MdViewApp {
                 }
             }
         }
-        if open_requested {
-            self.ask_open();
+        if let Some(command) = welcome_command {
+            self.handle_command(ui.ctx(), command);
         }
         if let Some(output) = preview_output {
             if let Some(lightbox) = output.lightbox.clone() {
@@ -186,6 +194,7 @@ impl MdViewApp {
         if self.close_prompt_open {
             self.show_close_prompt(ctx);
         }
+        self.show_tab_close_prompt(ctx);
         self.show_lightbox(ctx);
         self.show_search_ui(ctx);
         self.show_keyboard_menu(ctx);

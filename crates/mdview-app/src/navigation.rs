@@ -1,7 +1,7 @@
 //! Back/forward navigation and the search popover.
 
 use crisol::egui;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use mdview_ui::{SearchAction, SearchHitView, SearchScope, SearchView};
 
@@ -114,15 +114,18 @@ impl MdViewApp {
         } else {
             self.search.error.clone()
         };
+        let root = self.workspace.as_ref().map(mdview_workspace::Workspace::root);
+        let untitled = self.t("Untitled");
         let mut previous_path = None;
         let hits: Vec<SearchHitView> = self
             .search
             .hits
             .iter()
             .map(|hit| {
-                let group = (previous_path.as_ref() != Some(&hit.path)).then(|| search_group(&hit.path));
+                let group = (self.search.scope == SearchScope::Workspace && previous_path.as_ref() != Some(&hit.path))
+                    .then(|| search_group(&hit.path, root));
                 previous_path = Some(hit.path.clone());
-                search_hit_view(hit, group)
+                search_hit_view(hit, group, &untitled)
             })
             .collect();
         let mut edited_query = query;
@@ -188,17 +191,24 @@ impl MdViewApp {
     }
 
     fn activate_search_hit(&mut self, hit: &SearchHit, ctx: &egui::Context) {
-        if let Err(error) = self.open_path(&hit.path) {
+        // A document that was never saved has no path to open.
+        let same_document =
+            hit.path.as_os_str().is_empty() || self.active_document_path().as_deref() == Some(hit.path.as_path());
+        if same_document {
+            self.record_navigation();
+        } else if let Err(error) = self.open_path(&hit.path) {
             self.show_error(format!("{} {error}", self.t("Could not open file.")));
             return;
-        }
-        if let Some(index) = self.tabs.find_path(&hit.path) {
+        } else if let Some(index) = self.tabs.find_path(&hit.path) {
             self.tabs.set_active(index);
         }
         if let Some(tab) = self.tabs.tab_mut(self.tabs.active_index())
             && !tab.is_viewer()
         {
-            tab.set_mode(ViewMode::Edit);
+            // Searching while reading scrolls the page; it does not open the editor.
+            if !(same_document && tab.is_markdown() && tab.mode.shows_preview()) {
+                tab.set_mode(ViewMode::Edit);
+            }
             tab.editor.goto_line(hit.line + 1);
             let start = tab.editor.document().line_start_char(hit.line);
             tab.editor.move_cursor_to(start + hit.column);
@@ -210,12 +220,12 @@ impl MdViewApp {
     }
 }
 
-fn search_hit_view(hit: &SearchHit, group: Option<String>) -> SearchHitView {
+fn search_hit_view(hit: &SearchHit, group: Option<String>, untitled: &str) -> SearchHitView {
     let path = hit
         .path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "Untitled".to_owned());
+        .unwrap_or_else(|| untitled.to_owned());
     SearchHitView {
         title: format!("{path}:{}", hit.line + 1),
         detail: hit.preview.clone(),
@@ -223,13 +233,10 @@ fn search_hit_view(hit: &SearchHit, group: Option<String>) -> SearchHitView {
     }
 }
 
-fn search_group(path: &Path) -> String {
-    path.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.display().to_string())
-}
-
-#[allow(dead_code)]
-fn _relative(path: &Path) -> PathBuf {
-    path.to_path_buf()
+/// The heading of a file's results: its path from the workspace root.
+fn search_group(path: &Path, root: Option<&Path>) -> String {
+    root.and_then(|root| path.strip_prefix(root).ok())
+        .unwrap_or(path)
+        .display()
+        .to_string()
 }

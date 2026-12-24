@@ -44,7 +44,7 @@ impl MdViewApp {
         let name = self.tabs.active().editor.document().display_name();
         if self.tabs.active().missing {
             match crate::conflict::show_missing_bar(ui, &name, &self.translations, self.lang) {
-                Some(crate::conflict::MissingAction::SaveAs) => self.ask_save_as(false),
+                Some(crate::conflict::MissingAction::SaveAs) => self.ask_save_as(crate::app::DialogThen::SaveAs),
                 Some(crate::conflict::MissingAction::KeepEditing) => {
                     if let Some(tab) = self.tabs.tab_mut(index) {
                         tab.missing = false;

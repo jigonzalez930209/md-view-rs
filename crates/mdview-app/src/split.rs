@@ -243,9 +243,11 @@ impl MdViewApp {
             .and_then(std::path::Path::parent)
             .map(std::path::Path::to_path_buf);
         let edit_label = self.t("Edit equation");
+        let copy_label = self.t("Copy");
         let tab = self.tabs.tab_mut(index)?;
         tab.ensure_preview();
         tab.preview.set_math_edit_label(&edit_label);
+        tab.preview.set_copy_label(&copy_label);
         tab.preview.set_reading_style(
             self.prefs.get().reading.margins(),
             self.prefs.get().reading.typography(),

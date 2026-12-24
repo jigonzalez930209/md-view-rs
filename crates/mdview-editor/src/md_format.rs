@@ -74,11 +74,13 @@ fn pairs(marker: (&'static str, &'static str)) -> &'static [(&'static str, &'sta
 }
 
 impl Editor {
-    /// Whether the document is Markdown, by its file extension.
+    /// Whether the document is Markdown, by its file extension. A document that has no file
+    /// yet counts as Markdown.
     pub fn is_markdown(&self) -> bool {
-        self.document
-            .path()
-            .and_then(|path| path.extension())
+        let Some(path) = self.document.path() else {
+            return true;
+        };
+        path.extension()
             .and_then(|extension| extension.to_str())
             .is_some_and(|extension| {
                 matches!(

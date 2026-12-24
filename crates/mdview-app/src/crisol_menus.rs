@@ -7,11 +7,14 @@
 use crisol::egui;
 use mdview_ui::Command;
 
+use crate::crisol_menu_rows::{RecentEntries, check, item, recent_menu, submenu};
+
 /// Draw the File/Edit/View/Go/Help menus and store the selected command.
 pub(crate) fn show_menus(
     ui: &mut egui::Ui,
     icons: &mut crisol::Icons,
     state: &mdview_ui::TitleBarState<'_>,
+    recent: &RecentEntries<'_>,
     command: &mut Option<Command>,
 ) {
     let t = |source: &str| state.translations.t(state.lang, source);
@@ -22,7 +25,6 @@ pub(crate) fn show_menus(
     let help = t("Help");
 
     crisol::title_menu(ui, &file, 200.0, |ui| {
-        ui.set_width(200.0);
         item(
             ui,
             icons,
@@ -63,6 +65,9 @@ pub(crate) fn show_menus(
             true,
             Command::OpenFolder,
         );
+        submenu(ui, icons, &t("Open Recent"), |ui, icons| {
+            recent_menu(ui, icons, recent, command, &t)
+        });
         ui.separator();
         item(
             ui,
@@ -84,9 +89,7 @@ pub(crate) fn show_menus(
             true,
             Command::SaveAs,
         );
-        ui.menu_button(t("Reopen with Encoding"), |ui| {
-            crisol::compact_menu(ui);
-            ui.set_width(200.0);
+        submenu(ui, icons, &t("Reopen with Encoding"), |ui, icons| {
             for encoding in [
                 mdview_model::Encoding::Utf8,
                 mdview_model::Encoding::Utf16Le,
@@ -95,10 +98,16 @@ pub(crate) fn show_menus(
                 mdview_model::Encoding::Iso8859_1,
                 mdview_model::Encoding::ShiftJis,
             ] {
-                if crate::crisol_menu::menu_item(ui, icons, "refresh", encoding.label(), None, false) {
-                    *command = Some(Command::ReloadEncoding(encoding));
-                    ui.close();
-                }
+                item(
+                    ui,
+                    icons,
+                    command,
+                    "refresh",
+                    encoding.label(),
+                    None,
+                    true,
+                    Command::ReloadEncoding(encoding),
+                );
             }
         });
         ui.separator();
@@ -109,7 +118,7 @@ pub(crate) fn show_menus(
             "edit",
             &t("Rename File…"),
             Some("F2"),
-            true,
+            state.has_file,
             Command::RenameFile,
         );
         item(
@@ -119,7 +128,7 @@ pub(crate) fn show_menus(
             "close",
             &t("Delete File…"),
             None,
-            true,
+            state.has_file,
             Command::DeleteFile,
         );
         ui.separator();
@@ -132,6 +141,16 @@ pub(crate) fn show_menus(
             Some("Ctrl+W"),
             true,
             Command::CloseTab,
+        );
+        item(
+            ui,
+            icons,
+            command,
+            "history",
+            &t("Reopen Closed Tab"),
+            Some("Ctrl+Shift+T"),
+            state.can_reopen,
+            Command::ReopenClosedTab,
         );
         item(
             ui,
@@ -157,7 +176,6 @@ pub(crate) fn show_menus(
     });
 
     crisol::title_menu(ui, &edit, 200.0, |ui| {
-        ui.set_width(200.0);
         item(
             ui,
             icons,
@@ -233,49 +251,70 @@ pub(crate) fn show_menus(
     });
 
     crisol::title_menu(ui, &view, 200.0, |ui| {
-        ui.set_width(200.0);
-        if crisol::menu_toggle(
+        check(
             ui,
+            command,
             &t("Edit mode"),
+            (state.mode != mdview_ui::ViewMode::Edit).then_some("Ctrl+E"),
             state.mode == mdview_ui::ViewMode::Edit,
             state.can_edit,
-        ) {
-            *command = Some(Command::SetMode(mdview_ui::ViewMode::Edit));
-        }
-        if crisol::menu_toggle(
+            Command::SetMode(mdview_ui::ViewMode::Edit),
+        );
+        check(
             ui,
+            command,
             &t("Reading view"),
+            (state.mode == mdview_ui::ViewMode::Edit).then_some("Ctrl+E"),
             state.mode == mdview_ui::ViewMode::View,
             state.can_view,
-        ) {
-            *command = Some(Command::SetMode(mdview_ui::ViewMode::View));
-        }
-        if crisol::menu_toggle(
+            Command::SetMode(mdview_ui::ViewMode::View),
+        );
+        check(
             ui,
+            command,
             &t("Split view"),
+            Some("Ctrl+Shift+E"),
             state.mode == mdview_ui::ViewMode::Split,
             state.can_split,
-        ) {
-            *command = Some(Command::SetMode(mdview_ui::ViewMode::Split));
-        }
+            Command::SetMode(mdview_ui::ViewMode::Split),
+        );
         ui.separator();
-        if crisol::menu_toggle(
+        check(
             ui,
+            command,
             &t("Synchronize scrolling"),
+            None,
             state.sync_scroll,
             state.mode == mdview_ui::ViewMode::Split,
-        ) {
-            *command = Some(Command::ToggleSyncScroll);
-        }
-        if crisol::menu_toggle(ui, &t("Word wrap"), state.wrap, true) {
-            *command = Some(Command::ToggleWrap);
-        }
-        if crisol::menu_toggle(ui, &t("Line numbers"), state.line_numbers, true) {
-            *command = Some(Command::ToggleLineNumbers);
-        }
-        if crisol::menu_toggle(ui, &t("Workspace sidebar"), state.sidebar_open, state.workspace_open) {
-            *command = Some(Command::ToggleSidebar);
-        }
+            Command::ToggleSyncScroll,
+        );
+        check(
+            ui,
+            command,
+            &t("Word wrap"),
+            None,
+            state.wrap,
+            true,
+            Command::ToggleWrap,
+        );
+        check(
+            ui,
+            command,
+            &t("Line numbers"),
+            None,
+            state.line_numbers,
+            true,
+            Command::ToggleLineNumbers,
+        );
+        check(
+            ui,
+            command,
+            &t("Workspace sidebar"),
+            Some("Ctrl+B"),
+            state.sidebar_open,
+            state.workspace_open,
+            Command::ToggleSidebar,
+        );
         ui.separator();
         item(
             ui,
@@ -300,7 +339,6 @@ pub(crate) fn show_menus(
     });
 
     crisol::title_menu(ui, &go, 200.0, |ui| {
-        ui.set_width(200.0);
         item(
             ui,
             icons,
@@ -355,7 +393,6 @@ pub(crate) fn show_menus(
     });
 
     crisol::title_menu(ui, &help, 200.0, |ui| {
-        ui.set_width(200.0);
         item(
             ui,
             icons,
@@ -398,21 +435,4 @@ pub(crate) fn show_menus(
             Command::About,
         );
     });
-}
-
-#[allow(clippy::too_many_arguments)]
-fn item(
-    ui: &mut egui::Ui,
-    icons: &mut crisol::Icons,
-    command: &mut Option<Command>,
-    icon: &str,
-    label: &str,
-    shortcut: Option<&str>,
-    enabled: bool,
-    action: Command,
-) {
-    if enabled && crate::crisol_menu::menu_item(ui, icons, icon, label, shortcut, false) {
-        *command = Some(action);
-        ui.close();
-    }
 }

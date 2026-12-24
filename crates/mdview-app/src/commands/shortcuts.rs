@@ -33,7 +33,7 @@ impl MdViewApp {
     }
 
     pub(crate) fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if self.dialogs.is_open() || self.close_prompt_open || self.math_editor_open() {
+        if self.dialogs.is_open() || self.close_prompt_open || self.closing_tab.is_some() || self.math_editor_open() {
             return;
         }
         let alt_menu = if self.consume_shortcut(ctx, "Alt+F") {
@@ -80,9 +80,11 @@ impl MdViewApp {
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+O") {
             self.ask_open();
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+S") {
-            self.ask_save_as(false);
+            self.handle_command(ctx, Command::SaveAs);
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+S") {
             self.request_save(false);
+        } else if self.consume_shortcut(ctx, "CmdOrCtrl+Shift+T") {
+            self.handle_command(ctx, Command::ReopenClosedTab);
         } else if self.consume_shortcut(ctx, "CmdOrCtrl+W") {
             self.close_tab(self.tabs.active_index(), ctx);
         } else if !self.grid_focused() && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::F2))
@@ -144,6 +146,37 @@ impl MdViewApp {
     }
 }
 
+/// The shortcut that runs a command, as the platform writes it.
+pub(crate) fn shortcut_label(command: &Command) -> Option<String> {
+    let text = match command {
+        Command::New => "Ctrl+N",
+        Command::Open => "Ctrl+O",
+        Command::OpenFolder => "Ctrl+Shift+O",
+        Command::Save => "Ctrl+S",
+        Command::SaveAs => "Ctrl+Shift+S",
+        Command::CloseTab => "Ctrl+W",
+        Command::ReopenClosedTab => "Ctrl+Shift+T",
+        Command::RenameFile => "F2",
+        Command::Find => "Ctrl+F",
+        Command::Replace => "Ctrl+H",
+        Command::GotoLine => "Ctrl+G",
+        Command::SearchWorkspace => "Ctrl+Shift+F",
+        Command::InsertLatexBlock => "Ctrl+Shift+M",
+        Command::EquationEditor => "Alt+=",
+        Command::SetMode(mdview_ui::ViewMode::Split) => "Ctrl+Shift+E",
+        Command::ToggleSidebar => "Ctrl+B",
+        Command::Back => "Alt+Left",
+        Command::Forward => "Alt+Right",
+        Command::NextTab => "Ctrl+Tab",
+        Command::PreviousTab => "Ctrl+Shift+Tab",
+        Command::QuickOpen => "Ctrl+P",
+        Command::Settings => "Ctrl+,",
+        Command::Quit => "Ctrl+Q",
+        _ => return None,
+    };
+    Some(crate::crisol_menu::platform_shortcut(text))
+}
+
 /// Drop text events produced by an Alt shortcut so the focused editor cannot insert the key.
 fn consume_text_events(ctx: &egui::Context) {
     ctx.input_mut(|input| {
@@ -195,6 +228,7 @@ mod tests {
         "CmdOrCtrl+Shift+O",
         "CmdOrCtrl+Shift+P",
         "CmdOrCtrl+Shift+S",
+        "CmdOrCtrl+Shift+T",
         "CmdOrCtrl+W",
     ];
 

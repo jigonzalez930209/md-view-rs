@@ -9,8 +9,10 @@ mod actions;
 mod brackets;
 mod controls;
 mod find;
+mod find_overlay;
 mod goto;
 mod input;
+mod labels;
 mod layout;
 mod md_format;
 mod md_lists;
@@ -35,6 +37,7 @@ pub(crate) use layout::{cell_width, display_col, display_width};
 
 pub use find::{FindState, SearchOptions};
 pub use goto::GotoState;
+pub use labels::{WIDGET_LABELS, set_widget_labels, widget_label};
 pub use md_format::{MarkdownAction, MarkdownState};
 pub use md_math::MathTarget;
 pub use style::{BOTTOM_CLEARANCE, EditorStyle, WhitespaceMode};
@@ -397,6 +400,11 @@ impl Editor {
         self.document.line_count() <= 2_000 && self.document.len_bytes() <= 1024 * 1024
     }
 
+    /// The path that selects the syntax: a document without a file is highlighted as Markdown.
+    fn syntax_path(&self) -> &Path {
+        self.document.path().unwrap_or(Path::new("untitled.md"))
+    }
+
     pub(crate) fn ensure_language(&mut self) {
         let key = (self.document.revision(), self.document.path().map(Path::to_path_buf));
         if self.language_key.as_ref() == Some(&key) {
@@ -404,7 +412,7 @@ impl Editor {
         }
         self.language_key = Some(key);
         let prefix = self.document.slice(0, self.document.len_chars().min(4096));
-        self.language = self.highlighter.language_name(self.document.path(), &prefix);
+        self.language = self.highlighter.language_name(Some(self.syntax_path()), &prefix);
     }
 
     pub(crate) fn ensure_highlight_range(&mut self, start: usize, end: usize) {
@@ -426,7 +434,7 @@ impl Editor {
             return;
         }
         let text = self.document.snapshot();
-        let path = self.document.path().map(|path| path.to_path_buf());
+        let path = Some(self.syntax_path().to_path_buf());
         self.highlighter.ensure_range(
             &text,
             path.as_deref(),

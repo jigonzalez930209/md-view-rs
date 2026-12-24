@@ -203,3 +203,22 @@ pub fn menu_item(
     }
     response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
+
+/// Paint one line of text, cut with "…" when it is wider than `max_width`. Returns the
+/// painted width.
+pub fn paint_elided(
+    ui: &egui::Ui,
+    position: egui::Pos2,
+    anchor: egui::Align2,
+    text: &str,
+    font: egui::FontId,
+    color: egui::Color32,
+    max_width: f32,
+) -> f32 {
+    let mut job = egui::text::LayoutJob::single_section(text.to_owned(), egui::TextFormat::simple(font, color));
+    job.wrap = egui::text::TextWrapping::truncate_at_width(max_width.max(0.0));
+    let galley = ui.painter().layout_job(job);
+    let rect = anchor.anchor_size(position, galley.size());
+    ui.painter().galley(rect.min, galley, color);
+    rect.width()
+}

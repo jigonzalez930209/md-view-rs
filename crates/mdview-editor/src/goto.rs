@@ -53,7 +53,7 @@ impl Editor {
                 ui.set_width(300.0);
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Go to line")
+                        RichText::new(crate::widget_label(ctx, "Go to line"))
                             .size(16.0)
                             .strong()
                             .color(ui.visuals().text_color()),
@@ -91,11 +91,13 @@ impl Editor {
                 });
                 ui.add_space(12.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let go = Button::new(RichText::new("Go").color(ui.visuals().selection.stroke.color))
-                        .fill(ui.visuals().selection.bg_fill)
-                        .stroke(Stroke::NONE)
-                        .corner_radius(6)
-                        .min_size(egui::vec2(84.0, 30.0));
+                    let go = Button::new(
+                        RichText::new(crate::widget_label(ctx, "Go")).color(ui.visuals().selection.stroke.color),
+                    )
+                    .fill(ui.visuals().selection.bg_fill)
+                    .stroke(Stroke::NONE)
+                    .corner_radius(6)
+                    .min_size(egui::vec2(84.0, 30.0));
                     if ui.add(go).clicked() {
                         submit = true;
                     }

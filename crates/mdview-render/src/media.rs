@@ -127,6 +127,8 @@ pub struct PreviewOutput {
     pub math: Option<MathActivation>,
     /// Translated label of the formula context menu, copied in before painting.
     pub(crate) math_edit_label: String,
+    /// Label of the code blocks' copy button.
+    pub(crate) copy_label: String,
     pub(crate) anchors_screen: Vec<(String, f32)>,
 }
 

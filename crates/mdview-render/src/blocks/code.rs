@@ -215,13 +215,14 @@ fn show_plain_code(ui: &mut Ui, language: Option<&str>, text: &str, math: bool, 
         });
     let rect = frame.response.rect;
     if ui.rect_contains_pointer(rect) {
+        let label = ctx.output.copy_label.clone();
+        // Wide enough for the translated label.
+        let width = (label.chars().count() as f32 * 6.5 + 20.0).max(46.0);
         let button_rect = egui::Rect::from_min_size(
-            egui::pos2(rect.right() - 52.0, rect.top() + 6.0),
-            egui::vec2(46.0, 22.0),
+            egui::pos2(rect.right() - 6.0 - width, rect.top() + 6.0),
+            egui::vec2(width, 22.0),
         );
-        let copy = ui
-            .put(button_rect, egui::Button::new(RichText::new("Copy").size(11.5)))
-            .on_hover_text("Copy code");
+        let copy = ui.put(button_rect, egui::Button::new(RichText::new(label).size(11.5)));
         if copy.clicked() {
             ui.ctx().copy_text(text.to_owned());
             ctx.output.copied = true;

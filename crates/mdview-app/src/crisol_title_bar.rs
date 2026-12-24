@@ -100,13 +100,28 @@ pub(crate) fn show_title_bar(
     }
     if !bar.title.is_empty() {
         let marker = if bar.dirty { " •" } else { "" };
-        ui.painter().text(
-            crisol::egui::pos2(rect.center().x.clamp(drag.left(), drag.right()), rect.center().y),
-            Align2::CENTER_CENTER,
-            format!("{}{marker}", bar.title),
-            crisol::style::get(ui.ctx()).font(12.5),
-            ui.visuals().text_color(),
-        );
+        let title = format!("{}{marker}", bar.title);
+        let font = crisol::style::get(ui.ctx()).font(12.5);
+        let color = ui.visuals().text_color();
+        // Centered in the window while it fits between the menus and the controls, then
+        // moved and finally shortened. The pill sits at the right end of the gap.
+        let right = if bar.pill.is_some() {
+            drag.right() - 114.0
+        } else {
+            drag.right()
+        };
+        let room = right - drag.left();
+        if room > 32.0 {
+            let width = ui
+                .painter()
+                .layout_no_wrap(title.clone(), font.clone(), color)
+                .size()
+                .x
+                .min(room);
+            let center = rect.center().x.clamp(drag.left() + width / 2.0, right - width / 2.0);
+            let position = crisol::egui::pos2(center, rect.center().y);
+            mdview_ui::paint_elided(ui, position, Align2::CENTER_CENTER, &title, font, color, room);
+        }
     }
     output
 }

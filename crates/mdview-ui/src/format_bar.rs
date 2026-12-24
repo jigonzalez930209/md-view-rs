@@ -45,8 +45,13 @@ pub const FORMAT_BAR_LABELS: &[&str] = &[
     "Edit before inserting",
 ];
 
-/// Height of the bar, in points.
+/// Height of one row of the bar, in points.
 pub const FORMAT_BAR_HEIGHT: f32 = 30.0;
+/// Button groups, as button counts, in bar order.
+const GROUPS: [usize; 4] = [4, 4, 3, 2];
+const BUTTON: f32 = 24.0;
+const SPACING: f32 = 2.0;
+const SEPARATOR: f32 = 9.0;
 /// Rows and columns the table picker offers.
 const GRID_ROWS: usize = 8;
 const GRID_COLUMNS: usize = 10;
@@ -65,7 +70,11 @@ pub fn show_format_bar(
 ) -> Option<FormatBarAction> {
     let mut action = None;
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, FORMAT_BAR_HEIGHT), Sense::hover());
+    // A narrow split pane moves whole groups to further rows instead of drawing them over
+    // the preview.
+    let breaks = group_breaks(width - 12.0);
+    let rows = 1 + breaks.iter().filter(|wraps| **wraps).count();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, FORMAT_BAR_HEIGHT * rows as f32), Sense::hover());
     ui.painter().rect_filled(rect, 0.0, ui.visuals().panel_fill);
     ui.painter().line_segment(
         [
@@ -77,10 +86,12 @@ pub fn show_format_bar(
     let mut bar = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(rect.shrink2(Vec2::new(6.0, 3.0)))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            .layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true)),
     );
+    bar.set_clip_rect(rect.intersect(bar.clip_rect()));
     let ui = &mut bar;
-    ui.spacing_mut().item_spacing.x = 2.0;
+    ui.spacing_mut().item_spacing = Vec2::new(SPACING, FORMAT_BAR_HEIGHT - BUTTON);
+    ui.set_row_height(BUTTON);
 
     let heading = button(ui, icons, "fmt-heading", state.heading > 0, &t("Heading"));
     heading_menu(&heading, state.heading, t, &mut action);
@@ -94,7 +105,7 @@ pub fn show_format_bar(
     if button(ui, icons, "fmt-underline", state.underline, &tip("Underline", "Cmd+U")).clicked() {
         action = Some(MarkdownAction::Underline);
     }
-    separator(ui);
+    group_gap(ui, breaks[0]);
     if button(ui, icons, "fmt-quote", state.quote, &t("Quote")).clicked() {
         action = Some(MarkdownAction::Quote);
     }
@@ -106,7 +117,7 @@ pub fn show_format_bar(
     }
     let table = button(ui, icons, "fmt-table", false, &t("Table"));
     table_picker(ui, &table, t, &mut action);
-    separator(ui);
+    group_gap(ui, breaks[1]);
     if button(ui, icons, "fmt-list-bullet", state.bullet, &t("Bulleted list")).clicked() {
         action = Some(MarkdownAction::BulletList);
     }
@@ -116,7 +127,7 @@ pub fn show_format_bar(
     if button(ui, icons, "fmt-list-task", state.task, &t("Task list")).clicked() {
         action = Some(MarkdownAction::TaskList);
     }
-    separator(ui);
+    group_gap(ui, breaks[2]);
     let gallery = button(ui, icons, "fmt-equation", false, &t("Equation"));
     let equation = match crate::math_editor::show_gallery(&gallery, icons, t) {
         Some(GalleryPick::Insert(tex)) => Some(FormatBarAction::InsertEquation(tex)),
@@ -132,7 +143,7 @@ pub fn show_format_bar(
 
 /// A square icon button; `active` draws it pressed, like a set format in Word.
 fn button(ui: &mut Ui, icons: &mut MaterialIcons, icon: &str, active: bool, tooltip: &str) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, tooltip));
     let visuals = ui.visuals();
     let fill = if response.is_pointer_button_down_on() {
@@ -161,8 +172,29 @@ fn button(ui: &mut Ui, icons: &mut MaterialIcons, icon: &str, active: bool, tool
     response.on_hover_text(tooltip)
 }
 
+/// Which gaps between groups start a new row at this width.
+fn group_breaks(width: f32) -> [bool; 3] {
+    let group = |count: usize| count as f32 * (BUTTON + SPACING);
+    let mut breaks = [false; 3];
+    let mut used = group(GROUPS[0]);
+    for (wraps, count) in breaks.iter_mut().zip(&GROUPS[1..]) {
+        let next = SEPARATOR + SPACING + group(*count);
+        *wraps = used + next > width;
+        used = if *wraps { group(*count) } else { used + next };
+    }
+    breaks
+}
+
+fn group_gap(ui: &mut Ui, wraps: bool) {
+    if wraps {
+        ui.end_row();
+    } else {
+        separator(ui);
+    }
+}
+
 fn separator(ui: &mut Ui) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(9.0, 18.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(SEPARATOR, 18.0), Sense::hover());
     ui.painter().line_segment(
         [
             Pos2::new(rect.center().x, rect.top()),
@@ -314,6 +346,30 @@ mod tests {
             picked.borrow().as_slice(),
             &[FormatBarAction::Format(MarkdownAction::Table { rows: 2, columns: 3 })]
         );
+    }
+
+    #[test]
+    fn a_narrow_bar_wraps_whole_groups_inside_its_width() {
+        assert_eq!(super::group_breaks(500.0), [false; 3]);
+        assert_eq!(super::group_breaks(338.0), [false, false, true]);
+        assert_eq!(super::group_breaks(120.0), [true; 3]);
+        let mut icons = MaterialIcons::new();
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(200.0, 300.0))
+            .build_ui(move |ui| {
+                show_format_bar(
+                    ui,
+                    &mut icons,
+                    MarkdownState::default(),
+                    &|text: &str| text.to_owned(),
+                    &|text: &str| text.to_owned(),
+                );
+            });
+        harness.run();
+        let bold = harness.get_by_label("Bold (Cmd+B)").rect();
+        let last = harness.get_by_label("Equation editor").rect();
+        assert!(last.right() <= 200.0, "{last:?}");
+        assert!(last.top() > bold.bottom(), "{last:?} is on the first row");
     }
 
     #[test]

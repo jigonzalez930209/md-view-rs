@@ -179,6 +179,8 @@ pub struct WindowSettings {
     pub width: f32,
     /// Height in logical points.
     pub height: f32,
+    /// Whether the window was maximized; `width` and `height` keep the restored size.
+    pub maximized: bool,
 }
 
 /// Editor view settings.
@@ -317,6 +319,7 @@ impl Default for WindowSettings {
         Self {
             width: 980.0,
             height: 720.0,
+            maximized: false,
         }
     }
 }
