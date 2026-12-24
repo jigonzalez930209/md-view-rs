@@ -20,6 +20,8 @@ pub enum SearchScope {
 pub struct SearchHitView {
     /// File name and line label.
     pub title: String,
+    /// One-based line number.
+    pub line: usize,
     /// Matching line preview.
     pub detail: String,
     /// File heading shown before the first hit in that file.

@@ -63,6 +63,7 @@ pub struct MdViewApp {
     pub(crate) primary: Option<Primary>,
     pub(crate) pending_load: Option<crate::load_job::LoadJob>,
     pub(crate) workspace: Option<Workspace>,
+    pub(crate) outline: crate::outline::Outline,
     pub(crate) sidebar: Sidebar,
     pub(crate) diff: Option<DiffState>,
     pub(crate) disk_poller: crate::document_ops::disk_poll::DiskPoller,
@@ -122,7 +123,7 @@ impl MdViewApp {
 
         let mut tabs = TabSet::new(
             theme == ThemeMode::Light,
-            snapshot.editor.wrap,
+            snapshot.editor.wrapping(),
             snapshot.editor.line_numbers,
         );
         tabs.set_style(snapshot.editor.style());
@@ -160,6 +161,7 @@ impl MdViewApp {
             primary,
             pending_load: None,
             workspace: None,
+            outline: crate::outline::Outline::default(),
             sidebar,
             diff: None,
             disk_poller: {
@@ -224,7 +226,7 @@ impl MdViewApp {
 
     /// A document's name in the interface language.
     pub(crate) fn document_name(&self, tab: &crate::tabs::DocumentTab) -> String {
-        tab.name(&self.t("Untitled"))
+        tab.name(&self.t(if tab.shows_welcome() { "Start" } else { "Untitled" }))
     }
 
     pub(crate) fn show_error(&mut self, description: impl Into<String>) {

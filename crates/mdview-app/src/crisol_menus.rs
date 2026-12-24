@@ -7,7 +7,14 @@
 use crisol::egui;
 use mdview_ui::Command;
 
-use crate::crisol_menu_rows::{RecentEntries, check, item, recent_menu, submenu};
+use crate::crisol_menu_rows::{RecentEntries, check, item, recent_menu, submenu, theme_menu};
+
+/// View preferences shown in the View menu.
+pub(crate) struct ViewOptions {
+    pub(crate) theme: mdview_theme::ThemeId,
+    pub(crate) follow_system: bool,
+    pub(crate) outline: bool,
+}
 
 /// Draw the File/Edit/View/Go/Help menus and store the selected command.
 pub(crate) fn show_menus(
@@ -15,6 +22,7 @@ pub(crate) fn show_menus(
     icons: &mut crisol::Icons,
     state: &mdview_ui::TitleBarState<'_>,
     recent: &RecentEntries<'_>,
+    options: &ViewOptions,
     command: &mut Option<Command>,
 ) {
     let t = |source: &str| state.translations.t(state.lang, source);
@@ -315,6 +323,17 @@ pub(crate) fn show_menus(
             state.workspace_open,
             Command::ToggleSidebar,
         );
+        check(
+            ui,
+            command,
+            &t("Document outline"),
+            None,
+            options.outline,
+            true,
+            Command::ToggleOutline,
+        );
+        ui.separator();
+        submenu(ui, icons, &t("Theme"), |ui, _| theme_menu(ui, options, command, &t));
         ui.separator();
         item(
             ui,

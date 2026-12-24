@@ -34,6 +34,13 @@ the active-file marker.
 
 ![Explorer and tabs](/images/explorer.png)
 
+## Document outline
+
+The headings of the active Markdown document are listed below the explorer. Click a heading to go to
+it in the reading view, the editor, or both. The section you are reading is marked. A saved file
+opened without a folder shows its outline alone when it has two or more headings. **View → Document
+outline** shows or hides the list.
+
 ## Files outside the workspace
 
 Documents opened from outside the workspace appear in a fixed **External files** group at the end

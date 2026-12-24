@@ -39,7 +39,10 @@ fn settings_snapshot() {
                     zoom: 1.0,
                     reading_margins: mdview_theme::ReadingMargins::default(),
                     typography: mdview_theme::ReadingTypography::default(),
-                    wrap: false,
+                    wrap: mdview_ui::Wrap {
+                        markdown: true,
+                        code: false,
+                    },
                     line_numbers: true,
                     sync_scroll: true,
                     editor_style: mdview_editor::EditorStyle::default(),
@@ -141,11 +144,13 @@ fn search_popover_snapshot() {
     let hits = vec![
         mdview_ui::SearchHitView {
             title: "showcase.md:12".to_owned(),
+            line: 12,
             detail: "Continue to level1/level2/level3/level4/level5/showcase.md.".to_owned(),
             group: Some("showcase.md".to_owned()),
         },
         mdview_ui::SearchHitView {
             title: "README.md:4".to_owned(),
+            line: 4,
             detail: "The full render matrix lives in showcase.md.".to_owned(),
             group: Some("README.md".to_owned()),
         },

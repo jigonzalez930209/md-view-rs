@@ -54,6 +54,7 @@ impl MdViewApp {
                 ("Line numbers", Command::ToggleLineNumbers),
                 ("Synchronize scrolling", Command::ToggleSyncScroll),
                 ("Workspace sidebar", Command::ToggleSidebar),
+                ("Document outline", Command::ToggleOutline),
                 ("Close Tab", Command::CloseTab),
                 ("Reopen Closed Tab", Command::ReopenClosedTab),
                 ("Quick Open…", Command::QuickOpen),
@@ -89,6 +90,18 @@ impl MdViewApp {
                     Command::SetLanguage(mdview_i18n::LanguagePreference::Pseudo),
                 ),
             ];
+            let themes = mdview_theme::ThemeId::ALL.into_iter().map(|id| {
+                let kind = if id.mode() == mdview_theme::ThemeMode::Dark {
+                    "Dark theme"
+                } else {
+                    "Light theme"
+                };
+                crisol::PaletteItem {
+                    label: format!("{}: {}", self.t(kind), id.label()),
+                    detail: String::new(),
+                    value: Command::SetThemeId(id),
+                }
+            });
             entries
                 .into_iter()
                 .map(|(label, command)| crisol::PaletteItem {
@@ -96,6 +109,7 @@ impl MdViewApp {
                     detail: crate::commands::shortcut_label(&command).unwrap_or_default(),
                     value: command,
                 })
+                .chain(themes)
                 .collect()
         };
         let title = if self.palette_files {

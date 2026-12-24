@@ -135,3 +135,37 @@ pub(crate) fn recent_menu(
         );
     }
 }
+
+/// Every theme, light ones first, and the option to follow the desktop.
+pub(crate) fn theme_menu(
+    ui: &mut egui::Ui,
+    options: &crate::crisol_menus::ViewOptions,
+    command: &mut Option<Command>,
+    t: &dyn Fn(&str) -> String,
+) {
+    check(
+        ui,
+        command,
+        &t("Follow system"),
+        None,
+        options.follow_system,
+        true,
+        Command::SetFollowSystem(!options.follow_system),
+    );
+    for dark in [false, true] {
+        ui.separator();
+        for id in mdview_theme::ThemeId::ALL {
+            if (id.mode() == mdview_theme::ThemeMode::Dark) == dark {
+                check(
+                    ui,
+                    command,
+                    id.label(),
+                    None,
+                    id == options.theme,
+                    true,
+                    Command::SetThemeId(id),
+                );
+            }
+        }
+    }
+}

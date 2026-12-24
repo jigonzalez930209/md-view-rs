@@ -7,9 +7,27 @@ use crisol::egui;
 impl MdViewApp {
     /// Draw the explorer contents inside the shell-provided panel.
     pub(crate) fn show_sidebar_content(&mut self, ui: &mut egui::Ui) {
-        if !self.sidebar.should_show(self.workspace.is_some()) {
+        if !self.sidebar.should_show(self.sidebar_available()) {
             return;
         }
+        self.sidebar.width = ui.available_width();
+        if self.workspace.is_none() {
+            self.show_outline(ui);
+            return;
+        }
+        if self.outline_visible() {
+            let height = ui.available_height();
+            egui::Panel::bottom("mdview_outline_panel")
+                .resizable(true)
+                .default_size((height * 0.4).max(120.0))
+                .size_range(90.0..=(height * 0.75).max(120.0))
+                .frame(egui::Frame::new().fill(ui.visuals().window_fill))
+                .show(ui, |ui| self.show_outline(ui));
+        }
+        self.show_explorer(ui);
+    }
+
+    fn show_explorer(&mut self, ui: &mut egui::Ui) {
         let mut events = Vec::new();
         let active = self.active_document_path();
         let external = self.external_document_paths();
@@ -27,7 +45,6 @@ impl MdViewApp {
                 },
             );
         }
-        self.sidebar.width = ui.available_width();
         for event in &events {
             self.handle_sidebar_event(event, ui.ctx());
         }

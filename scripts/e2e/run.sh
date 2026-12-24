@@ -139,8 +139,8 @@ set_mode() {
 set_wrap() {
   local desired=$1 current attempt
   for attempt in 1 2 3 4; do
-    current=$(cfg wrap)
-    [[ -z "$current" ]] && current=false
+    current=$(cfg wrap_markdown)
+    [[ -z "$current" ]] && current=true
     [[ "$current" == "$desired" ]] && return 0
     set_mode "Word wrap"
   done
@@ -191,6 +191,12 @@ log_has() { logs_cat | grep -qE "$1" || fail "log missing /$1/"; }
 mkdir -p "$WS"/{assets,notes,docs,src,deep/nested} "$WEB" "$CONFIG" "$SHOTS"
 cat > "$CONFIG/config.toml" <<'EOF'
 schema_version = 1
+
+[editor]
+wrap_markdown = false
+
+[session]
+outline_open = false
 
 [media]
 remote_images = true
@@ -361,9 +367,10 @@ DISPLAY="$DISPLAY" python3 "$ROOT/scripts/e2e/x11.py" focus "$WID"
 WIN_W=$(DISPLAY="$DISPLAY" xwininfo -id "$WID" | awk '/Width:/{print $2; exit}')
 SETTINGS_X=$((WIN_W - 175))
 SEARCH_X=$((WIN_W - 241))
-VIEW_X=$((WIN_W - 180))
+VIEW_X=$((WIN_W - 214))
 EDIT_X=$((WIN_W - 148))
-SPLIT_X=$((WIN_W - 120))
+SPLIT_X=$((WIN_W - 88))
+TAB_MENU_X=$((WIN_W - 18))
 CLOSE_X=$((WIN_W - 25))
 sleep 0.4
 shot "01-initial"
@@ -386,61 +393,68 @@ click 240 252
 shot "03b-settings-reading"
 # Crisol settings use numeric steppers: the up/down arrows sit at the right of the
 # value. Press each bound enough times to be independent of the starting value.
-press_n 40 770 251
+press_n 40 770 260
 sleep 0.4
 expect_cfg margin_percent 5.0
 shot "03c-settings-reading-wide"
-press_n 35 770 235
+press_n 35 770 245
 sleep 0.4
 expect_cfg margin_percent 40.0
 shot "03d-settings-reading-narrow"
-press_n 25 770 251
+press_n 25 770 260
 sleep 0.4
 expect_cfg margin_percent 15.0
-click 773 286
+click 773 303
 sleep 0.4
 expect_cfg body_size 14.5
-click 773 300
+click 773 317
 sleep 0.4
 expect_cfg body_size 14.0
-click 773 485
+click 773 503
 sleep 0.4
 expect_cfg math_size 20.5
-click 773 500
+click 773 517
 sleep 0.4
 expect_cfg math_size 20.0
 click 240 224
 shot "04-settings-editor"
-toggle_to wrap true 767 243
-toggle_to wrap false 767 243
+# Word wrap is a list: Never, Only Markdown, Only code and text, Always.
+click 710 246
+click 690 359
+expect_cfg wrap true
+expect_cfg wrap_markdown true
+click 710 246
+click 690 275
+expect_cfg wrap false
+expect_cfg wrap_markdown false
 toggle_to line_numbers false 767 296
 toggle_to line_numbers true 767 296
-toggle_to sync_scroll false 767 349
-toggle_to sync_scroll true 767 349
-toggle_to scroll_beyond_last_line false 767 506
-toggle_to scroll_beyond_last_line true 767 506
-click 771 398
+toggle_to sync_scroll false 767 353
+toggle_to sync_scroll true 767 353
+toggle_to scroll_beyond_last_line false 767 510
+toggle_to scroll_beyond_last_line true 767 510
+click 773 403
 sleep 0.4
 expect_cfg font_size 13.5
-click 771 412
+click 773 417
 sleep 0.4
 expect_cfg font_size 13.0
 click 240 280
 shot "05-settings-explorer"
-toggle_to show_hidden true 767 242
-toggle_to show_hidden false 767 242
+toggle_to show_hidden true 767 246
+toggle_to show_hidden false 767 246
 toggle_to respect_gitignore false 767 296
 toggle_to respect_gitignore true 767 296
 click 240 308
 shot "06-settings-media"
-toggle_to remote_images false 767 242
-toggle_to remote_images true 767 242
-toggle_to private_networks false 767 296
-toggle_to private_networks true 767 296
-toggle_to animate_svg false 767 348
-toggle_to animate_svg true 767 348
-toggle_to reduce_motion true 767 396
-toggle_to reduce_motion false 767 396
+toggle_to remote_images false 767 246
+toggle_to remote_images true 767 246
+toggle_to private_networks false 767 303
+toggle_to private_networks true 767 303
+toggle_to animate_svg false 767 360
+toggle_to animate_svg true 767 360
+toggle_to reduce_motion true 767 410
+toggle_to reduce_motion false 767 410
 click 240 336
 shot "07-settings-about"
 click 756 576
@@ -593,11 +607,11 @@ key ctrl+p
 type_text "showcase"
 key Enter
 wait_title "showcase.md"
-x press 926 50
+x press "$TAB_MENU_X" 49
 sleep 0.25
 shot "13a-tab-overflow-pressed"
 log_has "tab overflow pressed"
-x release 926 50
+x release "$TAB_MENU_X" 49
 sleep 0.4
 shot "13-tab-menu"
 key Escape
@@ -951,6 +965,16 @@ sleep 0.5
 log_has "command SetMode\(View\)"
 log_has "command SetMode\(Edit\)"
 log_has "command SetMode\(Split\)"
+
+echo "== document outline =="
+set_mode "Document outline"
+expect_cfg outline_open true
+shot "28b-outline"
+click 60 520
+sleep 0.5
+log_has "outline go line="
+set_mode "Document outline"
+expect_cfg outline_open false
 
 echo "== scroll-end matrix: Edit/Split × unwrapped/wrapped =="
 set_wrap false

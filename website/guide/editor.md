@@ -36,7 +36,8 @@ syntax colors and show a **Large file** status.
 In the editor, `Ctrl/Cmd+F` opens the floating find panel (in the reading view it searches the
 rendered document); `Ctrl/Cmd+H` opens replace. The panel supports regular
 expressions, case and whole-word matching, match counts, and next/previous navigation. The
-document and workspace search share the same top-center panel anchored to the window.
+document and workspace search share a panel at the right of the window. Each result shows its line
+number and the matching text, and the document stays visible beside it.
 
 ![Find overlay](/images/find.png)
 
@@ -153,6 +154,12 @@ The grid edits the file's text: only changed fields are rewritten, quoted only w
 the delimiter, a quote, a line break, or edge spaces, so the rest of the file keeps its bytes.
 Files over 32 MB open in the text editor.
 
+## Word wrap
+
+Markdown documents wrap long lines; code and plain text do not. **View → Word wrap** changes it for
+the active kind of document, and **Settings → Editor → Word wrap** chooses between never, only
+Markdown, only code and text, and always.
+
 ## Quick Open and the palette
 
 `Ctrl/Cmd+P` opens workspace Quick Open. `Ctrl/Cmd+Shift+P` opens the command palette with every
@@ -160,9 +167,9 @@ menu command, including mode switches, wrap, line numbers, theme changes, and fi
 
 ![Command palette](/images/palette.png)
 
-## Split view
+## Read, Edit, and Split
 
-Split view keeps the editor and preview on the same source line. The anchor maps editor rows to
+The switch at the right of the tab strip chooses the reading view, the editor, or both. Split view keeps the editor and preview on the same source line. The anchor maps editor rows to
 Markdown blocks and the preview back to the editor, tolerating files whose layout changes while
 media finishes measuring. The per-tab ratio is restored with the session.
 

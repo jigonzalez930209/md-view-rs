@@ -25,6 +25,10 @@ pub(crate) fn apply_theme(ctx: &egui::Context, id: mdview_theme::ThemeId) {
     // pixels at fractional scales (zoom 110%, a 1.25 desktop factor) and the text
     // reads blurry. Hinting keeps outlines on the pixel grid at every size.
     ctx.all_styles_mut(|style| {
+        // Crisol's 11 pt small text is hard to read in descriptions and results.
+        if let Some(small) = style.text_styles.get_mut(&egui::TextStyle::Small) {
+            small.size = small.size.max(12.0);
+        }
         style.visuals.text_options.subpixel_binning = false;
         style.visuals.text_options.font_hinting = true;
     });
@@ -34,7 +38,7 @@ impl crisol::app::WorkbenchApp for MdViewApp {
     type Command = Command;
 
     fn sidebar_visible(&self) -> bool {
-        self.sidebar.should_show(self.workspace.is_some())
+        self.sidebar.should_show(self.sidebar_available())
     }
 
     fn tab_strip_visible(&self) -> bool {
@@ -133,6 +137,7 @@ impl crisol::eframe::App for MdViewApp {
         }
 
         self.handle_dialog_answers(ctx);
+        self.poll_outline(ctx);
 
         let tick = self.prefs.tick(Instant::now());
         if let Some(deadline) = tick.next_deadline {

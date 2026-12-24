@@ -37,7 +37,7 @@ indent guides, whitespace visibility, wrap, line numbers, and split-scroll synch
 
 ## Appearance and language
 
-**Settings → Appearance** selects the theme, follows the system light/dark preference, changes the
+**View → Theme** and the command palette change the theme. **Settings → Appearance** also selects it, follows the system light/dark preference, changes the
 UI zoom, and switches the interface between English, Spanish, and a pseudo-locale used for layout
 testing.
 
