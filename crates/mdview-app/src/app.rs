@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use crisol::core::settings::{Location, SettingsStore};
-use crisol::dialogs::{Dialogs, FileDialog, Message, MessageButtons, MessageLevel};
+use crisol::dialogs::{Dialogs, Message, MessageButtons, MessageLevel};
 use mdview_i18n::{LanguagePreference, Translations};
 use mdview_theme::{ThemeId, ThemeMode};
 use mdview_workspace::Workspace;
@@ -25,6 +25,8 @@ pub(crate) enum DialogThen {
     OpenFolder,
     SaveAs,
     SaveAsClose,
+    /// Save the tab with this editor identity, then close it.
+    SaveAsCloseTab(u64),
     ReloadConflict(usize),
     KeepMineConflict(usize),
     Ignored,
@@ -51,6 +53,10 @@ pub struct MdViewApp {
     pub(crate) dialogs: Dialogs<DialogThen>,
     pub(crate) about_open: bool,
     pub(crate) close_prompt_open: bool,
+    /// Editor identity of the unsaved tab whose close prompt is open.
+    pub(crate) closing_tab: Option<u64>,
+    /// Files of closed tabs, newest last, for Reopen Closed Tab.
+    pub(crate) closed_tabs: Vec<(std::path::PathBuf, crate::tabs::ViewMode)>,
     /// Holds close requests while documents are dirty (crisol's unsaved-changes guard).
     pub(crate) close_guard: crisol::app::CloseGuard,
     pub(crate) window_title: String,
@@ -147,6 +153,8 @@ impl MdViewApp {
             dialogs,
             about_open: false,
             close_prompt_open: false,
+            closing_tab: None,
+            closed_tabs: Vec::new(),
             close_guard: crisol::app::CloseGuard::new(),
             window_title: String::new(),
             primary,
@@ -191,6 +199,9 @@ impl MdViewApp {
         let height = snapshot.window.height.clamp(420.0, 10_000.0);
         cc.egui_ctx
             .send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, height)));
+        if snapshot.window.maximized {
+            cc.egui_ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
 
         // The previous session always comes back; paths from the command line (a file
         // manager's "Open With") open on top of it instead of replacing it.
@@ -201,6 +212,7 @@ impl MdViewApp {
             }
         }
 
+        mdview_editor::set_widget_labels(&cc.egui_ctx, |source| app.t(source));
         app.update_title(&cc.egui_ctx);
         app.start_auto_update();
         app
@@ -208,6 +220,11 @@ impl MdViewApp {
 
     pub(crate) fn t(&self, source: &str) -> String {
         self.translations.t(self.lang, source)
+    }
+
+    /// A document's name in the interface language.
+    pub(crate) fn document_name(&self, tab: &crate::tabs::DocumentTab) -> String {
+        tab.name(&self.t("Untitled"))
     }
 
     pub(crate) fn show_error(&mut self, description: impl Into<String>) {
@@ -224,54 +241,9 @@ impl MdViewApp {
         );
     }
 
-    pub(crate) fn ask_open(&mut self) {
-        self.dialogs.ask(
-            FileDialog::open()
-                .title(self.t("Open file"))
-                .filter("Markdown", &["md", "markdown"])
-                .filter("Text", &["txt"])
-                .filter(
-                    "Source",
-                    &[
-                        "rs", "py", "js", "ts", "tsx", "jsx", "json", "toml", "yaml", "yml", "html", "css", "scss",
-                        "xml", "sql", "sh", "c", "h", "cpp", "hpp", "cs", "go", "java", "kt", "swift", "php", "rb",
-                        "lua",
-                    ],
-                ),
-            DialogThen::Open,
-        );
-    }
-
-    pub(crate) fn ask_open_folder(&mut self) {
-        self.dialogs.ask(
-            FileDialog::folder().title(self.t("Open folder")),
-            DialogThen::OpenFolder,
-        );
-    }
-
-    pub(crate) fn ask_save_as(&mut self, close_after: bool) {
-        let name = if self.tabs.editor().document().path().is_some() {
-            self.tabs.editor().document().display_name()
-        } else {
-            "untitled.md".to_owned()
-        };
-        self.dialogs.ask(
-            FileDialog::save()
-                .title(self.t("Save file"))
-                .filter("Markdown", &["md", "markdown"])
-                .filter("Text", &["txt"])
-                .file_name(name),
-            if close_after {
-                DialogThen::SaveAsClose
-            } else {
-                DialogThen::SaveAs
-            },
-        );
-    }
-
     pub(crate) fn update_title(&mut self, ctx: &egui::Context) {
         let marker = if self.tabs.any_dirty() { " •" } else { "" };
-        let name = self.tabs.editor().document().display_name();
+        let name = self.document_name(self.tabs.active());
         let title = format!("MD View — {name}{marker}");
         if title != self.window_title {
             self.window_title.clone_from(&title);
@@ -298,39 +270,13 @@ impl MdViewApp {
                     self.t("Discard"),
                     self.t("Cancel")
                 );
+                self.closing_tab = None;
                 self.close_prompt_open = true;
                 return;
             }
         }
         if mdview_macos::terminate() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-        }
-    }
-
-    pub(crate) fn show_close_prompt(&mut self, ctx: &egui::Context) {
-        let title = self.t("Save changes?");
-        let message = self.t("Do you want to save your changes before closing?");
-        let save = self.t("Save");
-        let discard = self.t("Discard");
-        let cancel = self.t("Cancel");
-        let choice = crisol::show_choice_window(
-            ctx,
-            &title,
-            &message,
-            &[&save, &discard, &cancel],
-            &mut self.close_prompt_open,
-        );
-        match choice {
-            Some(0) => {
-                self.close_prompt_open = false;
-                self.continue_close(ctx);
-            }
-            Some(1) => {
-                self.close_prompt_open = false;
-                self.close_guard.allow_close(ctx);
-            }
-            Some(_) => self.close_prompt_open = false,
-            None => {}
         }
     }
 }

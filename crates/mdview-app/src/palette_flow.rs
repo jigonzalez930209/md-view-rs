@@ -11,46 +11,7 @@ impl MdViewApp {
             return;
         }
         let items = if self.palette_files {
-            let mut items = self
-                .tabs
-                .tabs()
-                .iter()
-                .enumerate()
-                .map(|(index, tab)| crisol::PaletteItem {
-                    label: tab.label(),
-                    detail: tab
-                        .editor
-                        .document()
-                        .path()
-                        .map(|path| path.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| self.t("Untitled")),
-                    value: Command::ActivateTab(index),
-                })
-                .collect::<Vec<_>>();
-            for (index, path) in self.prefs.get().session.recent_files.iter().enumerate() {
-                items.push(crisol::PaletteItem {
-                    label: std::path::Path::new(path)
-                        .file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| path.clone()),
-                    detail: path.clone(),
-                    value: Command::OpenRecent(index),
-                });
-            }
-            for path in &self.quick_open_paths {
-                if self.tabs.find_path(path).is_some() {
-                    continue;
-                }
-                items.push(crisol::PaletteItem {
-                    label: path
-                        .file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_default(),
-                    detail: path.to_string_lossy().into_owned(),
-                    value: Command::OpenPath(path.clone()),
-                });
-            }
-            items
+            self.quick_open_items()
         } else {
             use mdview_editor::MarkdownAction;
             let format = Command::Format;
@@ -90,7 +51,12 @@ impl MdViewApp {
                 ("Reading view", Command::SetMode(mdview_ui::ViewMode::View)),
                 ("Split view", Command::SetMode(mdview_ui::ViewMode::Split)),
                 ("Word wrap", Command::ToggleWrap),
+                ("Line numbers", Command::ToggleLineNumbers),
+                ("Synchronize scrolling", Command::ToggleSyncScroll),
                 ("Workspace sidebar", Command::ToggleSidebar),
+                ("Close Tab", Command::CloseTab),
+                ("Reopen Closed Tab", Command::ReopenClosedTab),
+                ("Quick Open…", Command::QuickOpen),
                 ("About MD View", Command::About),
                 ("Quit", Command::Quit),
                 ("Back", Command::Back),
@@ -127,7 +93,7 @@ impl MdViewApp {
                 .into_iter()
                 .map(|(label, command)| crisol::PaletteItem {
                     label: self.t(label),
-                    detail: String::new(),
+                    detail: crate::commands::shortcut_label(&command).unwrap_or_default(),
                     value: command,
                 })
                 .collect()
@@ -137,7 +103,11 @@ impl MdViewApp {
         } else {
             self.t("Command Palette")
         };
-        let hint = self.t("Type a command or file name");
+        let hint = self.t(if self.palette_files {
+            "Type a file name"
+        } else {
+            "Type a command"
+        });
         let empty = self.t("No matches");
         let close = self.t("Close");
         let labels = crisol::PaletteLabels {
@@ -146,8 +116,57 @@ impl MdViewApp {
             empty: &empty,
             close: &close,
         };
-        if let Some(command) = crisol::show_palette(ctx, &mut self.palette, labels, &items) {
+        if let Some(command) = crate::palette_view::show_palette(ctx, &mut self.palette, labels, &items) {
             self.handle_command(ctx, command);
         }
+    }
+
+    /// Open tabs, then recent files, then the workspace, each file once.
+    fn quick_open_items(&self) -> Vec<crisol::PaletteItem<Command>> {
+        let root = self.workspace.as_ref().map(mdview_workspace::Workspace::root);
+        let item = |path: &std::path::Path, label: String, value: Command| crisol::PaletteItem {
+            label,
+            // Inside the workspace the folder from its root is enough to tell files apart.
+            detail: root
+                .and_then(|root| path.strip_prefix(root).ok())
+                .unwrap_or(path)
+                .display()
+                .to_string(),
+            value,
+        };
+        let name = |path: &std::path::Path| {
+            path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            )
+        };
+        let untitled = self.t("Untitled");
+        let mut seen = std::collections::HashSet::new();
+        let mut items = Vec::new();
+        for (index, tab) in self.tabs.tabs().iter().enumerate() {
+            let value = Command::ActivateTab(index);
+            if let Some(path) = tab.editor.document().path() {
+                seen.insert(path);
+                items.push(item(path, tab.label(&untitled), value));
+            } else if !tab.shows_welcome() {
+                items.push(crisol::PaletteItem {
+                    label: tab.label(&untitled),
+                    detail: String::new(),
+                    value,
+                });
+            }
+        }
+        for (index, path) in self.prefs.get().session.recent_files.iter().enumerate() {
+            let path = std::path::Path::new(path);
+            if seen.insert(path) {
+                items.push(item(path, name(path), Command::OpenRecent(index)));
+            }
+        }
+        for path in &self.quick_open_paths {
+            if seen.insert(path) {
+                items.push(item(path, name(path), Command::OpenPath(path.clone())));
+            }
+        }
+        items
     }
 }

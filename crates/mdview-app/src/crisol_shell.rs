@@ -120,9 +120,14 @@ impl crisol::eframe::App for MdViewApp {
         if self.last_window_poll.elapsed() >= std::time::Duration::from_secs(1) {
             self.last_window_poll = Instant::now();
             if let Some(rect) = ctx.input(|input| input.viewport().inner_rect) {
+                let maximized = crisol::is_maximized(ctx);
                 self.prefs.update(|prefs| {
-                    prefs.window.width = rect.width();
-                    prefs.window.height = rect.height();
+                    prefs.window.maximized = maximized;
+                    // Keep the size to go back to, not the size of the screen.
+                    if !maximized {
+                        prefs.window.width = rect.width();
+                        prefs.window.height = rect.height();
+                    }
                 });
             }
         }

@@ -54,6 +54,10 @@ pub struct TitleBarState<'a> {
     pub can_back: bool,
     /// Whether document history can navigate forward.
     pub can_forward: bool,
+    /// Whether the active document has a file on disk.
+    pub has_file: bool,
+    /// Whether a closed tab can be reopened.
+    pub can_reopen: bool,
     /// Whether the search popover is open.
     pub search_open: bool,
 }

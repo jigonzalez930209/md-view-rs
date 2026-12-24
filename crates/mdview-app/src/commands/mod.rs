@@ -3,10 +3,12 @@
 use crisol::egui;
 use std::path::PathBuf;
 
-use mdview_ui::Command;
+use mdview_ui::{Command, ViewMode};
 
 mod dialogs;
 mod shortcuts;
+
+pub(crate) use shortcuts::shortcut_label;
 
 use crate::app::MdViewApp;
 
@@ -111,7 +113,12 @@ impl MdViewApp {
                 self.prefs.update(|prefs| prefs.session.recent_files.clear());
             }
             Command::Save => self.request_save(false),
-            Command::SaveAs => self.ask_save_as(false),
+            Command::SaveAs => {
+                if !self.tabs.active().is_viewer() {
+                    self.ask_save_as(crate::app::DialogThen::SaveAs);
+                }
+            }
+            Command::ReopenClosedTab => self.reopen_closed_tab(ctx),
             Command::CloseTab => self.close_tab(self.tabs.active_index(), ctx),
             Command::RevealActive => {
                 if let Some(path) = self.active_document_path()
@@ -131,7 +138,7 @@ impl MdViewApp {
                     .map(|(index, _)| index)
                     .collect::<Vec<_>>();
                 for index in close.into_iter().rev() {
-                    self.tabs.close(index);
+                    self.remove_tab(index);
                 }
                 self.sync_session();
                 self.update_title(ctx);
@@ -146,7 +153,7 @@ impl MdViewApp {
                     .map(|(index, _)| index)
                     .collect::<Vec<_>>();
                 for index in close.into_iter().rev() {
-                    self.tabs.close(index);
+                    self.remove_tab(index);
                 }
                 self.sync_session();
                 self.update_title(ctx);
@@ -207,6 +214,12 @@ impl MdViewApp {
                 }
             }
             Command::SearchWorkspace => self.search.open(mdview_ui::SearchScope::Workspace),
+            // Reading stays reading: search the rendered document instead of opening the editor.
+            Command::Find if self.tabs.active().mode == ViewMode::View && self.tabs.active().is_markdown() => {
+                self.search.open(mdview_ui::SearchScope::Document);
+            }
+            Command::Find | Command::Replace | Command::GotoLine
+                if self.tabs.active().is_viewer() || self.tabs.active().shows_welcome() => {}
             Command::Find => {
                 self.ensure_edit_mode(ctx);
                 self.tabs.editor_mut().open_find(false);
@@ -298,7 +311,7 @@ impl MdViewApp {
             Command::OpenLogs => {
                 let directory = crate::logging::log_directory();
                 if let Err(error) = open::that(&directory) {
-                    self.show_error(format!("Could not open the log folder: {error}"));
+                    self.show_error(format!("{} {error}", self.t("Could not open the folder.")));
                 }
             }
             Command::QuickOpen => {
@@ -322,6 +335,7 @@ impl MdViewApp {
                     mdview_i18n::Translations::new()
                 };
                 self.lang = self.translations.lang(preference);
+                mdview_editor::set_widget_labels(ctx, |source| self.t(source));
                 self.prefs.update(|prefs| prefs.set_language_preference(preference));
             }
             Command::ToggleRemoteMedia => {

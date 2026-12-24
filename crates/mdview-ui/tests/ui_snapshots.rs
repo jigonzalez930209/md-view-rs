@@ -114,6 +114,8 @@ fn title_bar_snapshot_with(name: &str, pixels_per_point: f32) {
                     maximized: false,
                     can_back: true,
                     can_forward: false,
+                    has_file: true,
+                    can_reopen: false,
                     search_open: false,
                 },
                 &mut icons,

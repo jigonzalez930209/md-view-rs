@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- New documents: **New** (Ctrl+N) opens an editor. It showed the start page again, and typed
+  text was lost. A document without a file is Markdown, with the formatting bar, highlighting,
+  the reading view, and the split view.
+- Closing a tab with unsaved changes asks to save, discard, or cancel. It only reported an
+  error, and there was no way to discard the changes.
+- Start page: New document, Open file, Open folder, and the recent files and folders.
+- File menu: **Open Recent** and **Reopen Closed Tab** (Ctrl+Shift+T). Commands that do not
+  apply are dimmed instead of hidden, settings show a check mark, and menus are as wide as
+  their labels (Spanish labels were cut, and the explorer's menu was 600 pt wide).
+- Command palette and Quick Open: the arrow keys move the selection and commands show their
+  shortcut. Quick Open lists each file once, with its path from the workspace folder.
+- Search: Ctrl+F in the reading view searches the rendered document instead of switching to
+  the editor, and choosing a result there scrolls the page. The result list uses the window's
+  height (it stayed one row high), opening the search selects the previous text, and
+  workspace results are grouped by path. Results in a document without a file open.
+- Open dialog: shows every file and accepts several. Only listed extensions could be chosen.
+- The formatting bar wraps in a narrow split pane instead of covering the preview. The status
+  bar, title, and tab strip no longer overlap or hide the active tab in a small window.
+- The window opens maximized again when it was closed maximized, and keeps its restored size.
+- Spanish: the find panel, Go to line, the Go menu, the code Copy button, and other labels
+  that were still in English.
+
 ## 1.0.0-rc.19 — 2026-12-11
 
 - Windows and Linux: the whole empty title bar between the menus and the window controls

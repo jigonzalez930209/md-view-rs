@@ -52,6 +52,21 @@ fn opening_a_document_replaces_a_pristine_untitled_tab() {
 }
 
 #[test]
+fn new_documents_replace_the_start_page_and_are_markdown() {
+    let mut tabs = TabSet::new(true, false, true);
+    assert!(tabs.active().shows_welcome());
+    tabs.new_untitled();
+    assert_eq!(tabs.len(), 1);
+    assert!(!tabs.active().shows_welcome(), "a new document must be editable");
+    assert_eq!(tabs.active().mode, ViewMode::Edit);
+    assert!(tabs.active().is_markdown());
+    tabs.set_mode(0, ViewMode::Split);
+    assert_eq!(tabs.active().mode, ViewMode::Split);
+    tabs.close(0);
+    assert!(tabs.active().shows_welcome());
+}
+
+#[test]
 fn moving_tabs_reorders_and_tracks_the_active_tab() {
     let mut tabs = TabSet::new(true, false, true);
     tabs.open(document("/tmp/a.md"), None);
@@ -80,7 +95,7 @@ fn missing_files_are_marked_in_the_label() {
     tabs.open(document("/tmp/missing.md"), None);
     tabs.active_mut().missing = true;
     let mut icons = mdview_ui::MaterialIcons::new();
-    let infos = tabs.infos(&mut icons, true);
+    let infos = tabs.infos(&mut icons, true, "Untitled");
     assert!(infos[0].label.contains("missing.md"));
     assert!(infos[0].missing);
 }

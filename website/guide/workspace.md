@@ -16,6 +16,16 @@ mdview ~/notes ~/notes/today.md
 The title bar shows the document name. The tab strip belongs to the editor column, with the
 active tab merged into the document surface.
 
+## Start page and recent files
+
+Without an open document, MD View shows a start page with **New document**, **Open file**,
+**Open folder**, and your recent files and folders. **File → Open Recent** has the same lists.
+
+## Close a tab
+
+Closing a tab with unsaved changes asks whether to save, discard, or cancel. **File → Reopen
+Closed Tab** opens the last closed file again in the same view.
+
 ## Tabs follow the explorer
 
 Selecting a tab expands the file's parent folders, scrolls it into view, and marks the row with
@@ -53,7 +63,9 @@ changes**, and **Compare**. A missing file gets its own bar with **Save As…** 
 | `Ctrl/Cmd+Shift+O` | Open folder |
 | `Ctrl/Cmd+S` | Save |
 | `Ctrl/Cmd+Shift+S` | Save As |
+| `Ctrl/Cmd+N` | New Markdown document |
 | `Ctrl/Cmd+W` | Close tab |
+| `Ctrl/Cmd+Shift+T` | Reopen the last closed tab |
 | `Ctrl/Cmd+P` | Quick Open |
 | `Ctrl/Cmd+Shift+P` | Command palette |
 | `Ctrl/Cmd+B` | Toggle sidebar (Bold in a focused Markdown editor) |

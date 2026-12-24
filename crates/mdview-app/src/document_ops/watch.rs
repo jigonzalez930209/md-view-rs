@@ -38,7 +38,8 @@ impl MdViewApp {
                 self.sync_session();
             }
             crate::sidebar::SidebarEvent::CloseAll(paths) => {
-                // Close from the end so indexes stay valid; dirty tabs stay open with a notice.
+                // Close from the end so indexes stay valid. Unsaved tabs stay open and the prompt
+                // asks about one of them.
                 let mut indexes: Vec<usize> = paths.iter().filter_map(|path| self.tabs.find_path(path)).collect();
                 indexes.sort_unstable_by(|a, b| b.cmp(a));
                 for index in indexes {

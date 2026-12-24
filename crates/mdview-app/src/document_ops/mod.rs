@@ -10,7 +10,7 @@ use std::time::SystemTime;
 
 use mdview_model::{Document, Encoding, Eol};
 
-use crate::app::MdViewApp;
+use crate::app::{DialogThen, MdViewApp};
 
 use crate::file_ops::{self, FileError};
 
@@ -117,21 +117,6 @@ impl MdViewApp {
         self.update_title(ctx);
     }
 
-    /// Close a tab when it has no unsaved changes.
-    pub(crate) fn close_tab(&mut self, index: usize, ctx: &egui::Context) {
-        let Some(tab) = self.tabs.tabs().get(index) else {
-            return;
-        };
-        if tab.editor.document().is_dirty() {
-            self.show_error(self.t("Save or discard your changes first."));
-            return;
-        }
-        self.tabs.close(index);
-        self.media.clear_cache();
-        self.sync_session();
-        self.update_title(ctx);
-    }
-
     /// Ask for a path or save directly, then optionally close the window.
     pub(crate) fn request_save(&mut self, close_after: bool) {
         if self.tabs.active().is_viewer() {
@@ -139,7 +124,11 @@ impl MdViewApp {
             return;
         }
         let Some(path) = self.tabs.editor().document().path().map(PathBuf::from) else {
-            self.ask_save_as(close_after);
+            self.ask_save_as(if close_after {
+                DialogThen::SaveAsClose
+            } else {
+                DialogThen::SaveAs
+            });
             return;
         };
         self.save_to(&path, close_after, None);
@@ -205,7 +194,7 @@ impl MdViewApp {
                 .unwrap_or_default();
             self.save_to(&path, true, Some(ctx));
         } else {
-            self.ask_save_as(true);
+            self.ask_save_as(DialogThen::SaveAsClose);
         }
     }
 

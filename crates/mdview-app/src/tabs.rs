@@ -40,6 +40,8 @@ pub struct DocumentTab {
     pub conflict: bool,
     /// Whether the backing file no longer exists.
     pub missing: bool,
+    /// Whether this is the start page rather than a document the user asked for.
+    pub(crate) welcome: bool,
     /// Fraction of the split used by the preview (0.2–0.8).
     pub split_ratio: f32,
     /// The split pane the user scrolled last; the other pane follows it.
@@ -91,6 +93,7 @@ impl DocumentTab {
             disk_mtime,
             conflict: false,
             missing: false,
+            welcome: false,
             split_ratio: 0.5,
             sync_leader: None,
             sync_revision: None,
@@ -103,16 +106,32 @@ impl DocumentTab {
         }
     }
 
+    /// The file name, or `untitled` for a document without a file.
+    pub fn name(&self, untitled: &str) -> String {
+        let document = self.editor.document();
+        if document.path().is_some() {
+            document.display_name()
+        } else {
+            untitled.to_owned()
+        }
+    }
+
     /// The tab label: the file name and a dirty marker.
-    pub fn label(&self) -> String {
-        let name = self.editor.document().display_name();
+    pub fn label(&self, untitled: &str) -> String {
+        let name = self.name(untitled);
         let marker = if self.editor.document().is_dirty() { " •" } else { "" };
         format!("{name}{marker}")
     }
 
-    /// Whether the tab is a Markdown document that can be read.
+    /// Whether the tab is a Markdown document that can be read. A document without a file
+    /// yet is Markdown, so a new note has the formatting bar and the preview at once.
     pub fn is_markdown(&self) -> bool {
-        self.editor.document().path().is_some_and(is_markdown_path)
+        self.editor.document().path().is_none_or(is_markdown_path)
+    }
+
+    /// Whether the start page is shown: no file, no text, and no explicit New command.
+    pub fn shows_welcome(&self) -> bool {
+        self.welcome && pristine_untitled(self)
     }
 
     /// Whether the document has a grid view (a delimited file within the grid size limit).
@@ -221,6 +240,7 @@ impl TabSet {
     /// Start with one untitled document.
     pub fn new(light: bool, wrap: bool, line_numbers: bool) -> Self {
         let mut tab = DocumentTab::new(Document::untitled(), None);
+        tab.welcome = true;
         tab.editor.set_light(light);
         tab.editor.set_line_numbers(line_numbers);
         Self {
@@ -308,6 +328,11 @@ impl TabSet {
         }
     }
 
+    /// Find a tab by its editor identity, which survives reordering.
+    pub fn find_identity(&self, identity: u64) -> Option<usize> {
+        self.tabs().iter().position(|tab| tab.editor.identity() == identity)
+    }
+
     /// Find an open tab for a path.
     pub fn find_path(&self, path: &Path) -> Option<usize> {
         self.tabs()
@@ -334,8 +359,11 @@ impl TabSet {
         index
     }
 
-    /// Add a new untitled tab.
+    /// Add a new untitled tab, replacing the start page when it is the only tab.
     pub fn new_untitled(&mut self) -> usize {
+        if self.docs.len() == 1 && self.docs.get(0).is_some_and(DocumentTab::shows_welcome) {
+            self.docs.clear();
+        }
         let mut tab = DocumentTab::new(Document::untitled(), None);
         self.apply_view(&mut tab);
         let index = self.docs.push_active(tab);
@@ -376,25 +404,26 @@ impl TabSet {
         }
     }
 
-    /// Close a tab. Closing the last tab replaces it with a fresh untitled one.
+    /// Close a tab. Closing the last tab goes back to the start page.
     pub fn close(&mut self, index: usize) {
         if self.docs.remove(index).is_some() && self.docs.is_empty() {
             self.new_untitled();
+            self.active_mut().welcome = true;
         }
     }
 
     /// Summaries for the tab bar.
-    pub fn infos(&self, icons: &mut mdview_ui::MaterialIcons, light: bool) -> Vec<TabInfo> {
+    pub fn infos(&self, icons: &mut mdview_ui::MaterialIcons, light: bool, untitled: &str) -> Vec<TabInfo> {
         self.tabs()
             .iter()
             .map(|tab| TabInfo {
-                label: tab.label(),
+                label: tab.label(untitled),
                 icon: tab
                     .editor
                     .document()
                     .path()
                     .map(|path| icons.file_icon(path, light))
-                    .unwrap_or_else(|| "file".to_owned()),
+                    .unwrap_or_else(|| icons.file_icon(Path::new("untitled.md"), light)),
                 dirty: tab.editor.document().is_dirty(),
                 conflict: tab.conflict,
                 missing: tab.missing,

@@ -26,7 +26,8 @@ mod welcome;
 pub use about::show_about;
 pub use close_prompt::{CloseChoice, show_close_prompt};
 pub use controls::{
-    CONTROL_HEIGHT, compact_menu, menu_item, numeric_stepper, primary_button, secondary_button, text_field,
+    CONTROL_HEIGHT, compact_menu, menu_item, numeric_stepper, paint_elided, primary_button, secondary_button,
+    text_field,
 };
 pub use format_bar::{FORMAT_BAR_HEIGHT, FORMAT_BAR_LABELS, FormatBarAction, show_format_bar};
 pub use grid::{
@@ -49,7 +50,7 @@ pub use prompt::{ConfirmPrompt, NamePrompt, PromptAction, show_confirm_prompt, s
 pub use search::{SearchAction, SearchHitView, SearchScope, SearchView, show_search};
 pub use settings::{SettingsView, show_settings};
 pub use status::show_status;
-pub use welcome::show_welcome;
+pub use welcome::{WelcomeView, show_welcome};
 
 use mdview_i18n::LanguagePreference;
 use mdview_model::Encoding;
@@ -78,6 +79,8 @@ pub enum Command {
     ClearRecent,
     /// Close the active tab.
     CloseTab,
+    /// Open the most recently closed file again.
+    ReopenClosedTab,
     /// Close every clean tab except the active one.
     CloseOtherTabs,
     /// Close every clean tab.

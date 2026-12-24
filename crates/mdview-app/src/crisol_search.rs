@@ -20,7 +20,12 @@ pub(crate) fn show_search(ctx: &egui::Context, view: SearchView<'_>) -> Option<S
         t("Search this document")
     };
     let count = view.hits.len();
-    let count_label = format!("{} {}", count, if count == 1 { t("result") } else { t("results") });
+    // The search functions ignore shorter queries; "0 results" would be wrong for them.
+    let count_label = match view.query.trim().len() {
+        0 => String::new(),
+        1 => t("Type at least 2 characters."),
+        _ => format!("{} {}", count, if count == 1 { t("result") } else { t("results") }),
+    };
     let mut action = None;
 
     crisol::show_popover(ctx, "mdview_search", 560.0, |ui| {
@@ -57,6 +62,13 @@ pub(crate) fn show_search(ctx: &egui::Context, view: SearchView<'_>) -> Option<S
         let query = crisol::text_field(ui, view.query, &hint, ui.available_width());
         if view.focus {
             query.request_focus();
+            // Typing replaces the previous search instead of appending to it.
+            let mut state = egui::TextEdit::load_state(ctx, query.id).unwrap_or_default();
+            let end = egui::text::CCursor::new(view.query.chars().count());
+            state
+                .cursor
+                .set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), end)));
+            egui::TextEdit::store_state(ctx, query.id, state);
         }
         if query.changed() {
             action = Some(SearchAction::Changed);
@@ -76,9 +88,16 @@ pub(crate) fn show_search(ctx: &egui::Context, view: SearchView<'_>) -> Option<S
             let height = (ctx.content_rect().height() - 240.0).clamp(180.0, 720.0);
             egui::ScrollArea::vertical()
                 .max_height(height)
+                // The popover remembers the height it had without results; without this the
+                // list stayed one row high.
+                .min_scrolled_height(height)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
+                    let shown = egui::Id::unique("mdview_search_selected");
+                    let moved = ui.data(|data| data.get_temp::<usize>(shown)) != Some(view.selected);
+                    ui.data_mut(|data| data.insert_temp(shown, view.selected));
                     for (index, hit) in view.hits.iter().enumerate() {
+                        let top = ui.cursor().min;
                         if let Some(group) = &hit.group {
                             ui.add_space(3.0);
                             ui.label(
@@ -97,6 +116,10 @@ pub(crate) fn show_search(ctx: &egui::Context, view: SearchView<'_>) -> Option<S
                                     .small()
                                     .color(ui.visuals().weak_text_color()),
                             );
+                        }
+                        // Keep the row chosen with the arrow keys on screen.
+                        if moved && index == view.selected {
+                            ui.scroll_to_rect(egui::Rect::from_min_max(top, ui.min_rect().max), None);
                         }
                         ui.add_space(1.0);
                     }

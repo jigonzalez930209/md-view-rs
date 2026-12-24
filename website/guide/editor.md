@@ -33,7 +33,8 @@ syntax colors and show a **Large file** status.
 
 ## Find and replace
 
-`Ctrl/Cmd+F` opens the floating find panel; `Ctrl/Cmd+H` opens replace. The panel supports regular
+In the editor, `Ctrl/Cmd+F` opens the floating find panel (in the reading view it searches the
+rendered document); `Ctrl/Cmd+H` opens replace. The panel supports regular
 expressions, case and whole-word matching, match counts, and next/previous navigation. The
 document and workspace search share the same top-center panel anchored to the window.
 
