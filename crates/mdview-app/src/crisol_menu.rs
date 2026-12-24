@@ -129,11 +129,14 @@ fn menu_row(ui: &mut egui::Ui, label: &str, shortcut: Option<&str>, danger: bool
 
 /// A menu shortcut as the platform writes it. Ctrl+Tab is Control on macOS too.
 pub(crate) fn platform_shortcut(shortcut: &str) -> String {
-    if cfg!(target_os = "macos") && !shortcut.ends_with("Tab") {
-        shortcut
-            .replace("Ctrl+", "⌘")
-            .replace("Shift+", "⇧")
-            .replace("Alt+", "⌥")
+    shortcut_text(shortcut, cfg!(target_os = "macos"))
+}
+
+/// macOS keys are spelled out: no bundled font has both ⌘ and ⌥, so the symbols would be
+/// painted as empty boxes.
+fn shortcut_text(shortcut: &str, macos: bool) -> String {
+    if macos && !shortcut.ends_with("Tab") {
+        shortcut.replace("Ctrl+", "Cmd+").replace("Alt+", "Option+")
     } else {
         shortcut.to_owned()
     }
@@ -171,5 +174,13 @@ mod tests {
         let (short, long) = widths.get();
         assert!(long > 200.0 && long < 400.0, "{long}");
         assert!((short - long).abs() < 0.5, "rows differ: {short} {long}");
+    }
+
+    #[test]
+    fn mac_shortcuts_only_use_characters_the_ui_font_has() {
+        assert_eq!(shortcut_text("Ctrl+Shift+O", true), "Cmd+Shift+O");
+        assert_eq!(shortcut_text("Alt+Left", true), "Option+Left");
+        assert_eq!(shortcut_text("Ctrl+Shift+Tab", true), "Ctrl+Shift+Tab");
+        assert_eq!(shortcut_text("Ctrl+Shift+O", false), "Ctrl+Shift+O");
     }
 }

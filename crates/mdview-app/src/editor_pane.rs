@@ -6,13 +6,9 @@ use mdview_ui::MaterialIcons;
 
 use crate::math_flow::MathOpen;
 
-/// A shortcut as the platform writes it: `⌘B` on macOS, `Ctrl+B` elsewhere.
+/// A formatting shortcut as the platform writes it: `Cmd+B` on macOS, `Ctrl+B` elsewhere.
 pub(crate) fn chord_label(chord: &str) -> String {
-    if cfg!(target_os = "macos") {
-        chord.replace("Cmd+", "⌘").replace("Shift+", "⇧")
-    } else {
-        chord.replace("Cmd+", "Ctrl+")
-    }
+    crate::crisol_menu::platform_shortcut(&chord.replace("Cmd+", "Ctrl+"))
 }
 
 /// The formatting bar's labels in the current language, resolved before borrowing the tab.

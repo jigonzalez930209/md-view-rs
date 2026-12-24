@@ -21,6 +21,7 @@
 - The formatting bar wraps in a narrow split pane instead of covering the preview. The status
   bar, title, and tab strip no longer overlap or hide the active tab in a small window.
 - The window opens maximized again when it was closed maximized, and keeps its restored size.
+- macOS: menus and tooltips write shortcuts as Cmd and Option. The font has no symbols for them.
 - Spanish: the find panel, Go to line, the Go menu, the code Copy button, and other labels
   that were still in English.
 

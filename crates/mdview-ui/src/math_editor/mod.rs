@@ -414,7 +414,7 @@ fn footer(
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let confirm = if state.editing { t("Update") } else { t("Insert") };
             let shortcut = if cfg!(target_os = "macos") {
-                "⌘↩"
+                "Cmd+Enter"
             } else {
                 "Ctrl+Enter"
             };
