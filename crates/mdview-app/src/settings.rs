@@ -187,8 +187,10 @@ pub struct WindowSettings {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct EditorSettings {
-    /// Soft-wrap long lines.
+    /// Soft-wrap long lines in code and plain text.
     pub wrap: bool,
+    /// Soft-wrap long lines in Markdown documents.
+    pub wrap_markdown: bool,
     /// Show the line-number gutter.
     pub line_numbers: bool,
     /// Synchronize editor and preview scrolling in split view.
@@ -209,6 +211,7 @@ impl Default for EditorSettings {
     fn default() -> Self {
         Self {
             wrap: false,
+            wrap_markdown: true,
             line_numbers: true,
             sync_scroll: true,
             font_size: 13.0,
@@ -221,6 +224,14 @@ impl Default for EditorSettings {
 }
 
 impl EditorSettings {
+    /// The wrap preference for each kind of document.
+    pub fn wrapping(&self) -> mdview_ui::Wrap {
+        mdview_ui::Wrap {
+            markdown: self.wrap_markdown,
+            code: self.wrap,
+        }
+    }
+
     /// The editor style used by every tab.
     pub fn style(&self) -> mdview_editor::EditorStyle {
         mdview_editor::EditorStyle {
@@ -256,6 +267,8 @@ pub struct SessionSettings {
     pub workspace: Option<String>,
     /// Whether the sidebar is visible.
     pub sidebar_open: bool,
+    /// Whether the document outline is shown in the side panel.
+    pub outline_open: bool,
     /// Sidebar width in logical points.
     pub sidebar_width: f32,
     /// Most recent file paths, newest first.
@@ -283,6 +296,7 @@ impl Default for SessionSettings {
             active_file: None,
             workspace: None,
             sidebar_open: true,
+            outline_open: true,
             sidebar_width: 260.0,
             recent_files: Vec::new(),
             recent_workspaces: Vec::new(),
@@ -370,6 +384,7 @@ mod tests {
         assert_eq!(prefs.language_preference(), LanguagePreference::Auto);
         assert!(prefs.window.width > 0.0);
         assert!(!prefs.editor.wrap);
+        assert!(prefs.editor.wrap_markdown);
         assert!(prefs.editor.line_numbers);
         assert!(prefs.editor.sync_scroll);
         assert!(prefs.media.remote_images);

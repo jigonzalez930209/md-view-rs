@@ -22,6 +22,8 @@ const PREVIEW_MAX_LINES: usize = 50_000;
 
 pub use mdview_ui::ViewMode;
 
+use mdview_ui::Wrap;
+
 /// One open document and its disk reconciliation state.
 pub struct DocumentTab {
     /// The editor and its document.
@@ -231,18 +233,18 @@ pub struct TabSet {
     /// Order and active tab; never empty.
     docs: Documents<DocumentTab>,
     light: bool,
-    wrap: bool,
+    wrap: Wrap,
     line_numbers: bool,
     style: EditorStyle,
 }
 
 impl TabSet {
     /// Start with one untitled document.
-    pub fn new(light: bool, wrap: bool, line_numbers: bool) -> Self {
+    pub fn new(light: bool, wrap: Wrap, line_numbers: bool) -> Self {
         let mut tab = DocumentTab::new(Document::untitled(), None);
         tab.welcome = true;
         tab.editor.set_light(light);
-        tab.editor.set_line_numbers(line_numbers);
+        set_editor_view(&mut tab.editor, wrap, line_numbers, EditorStyle::default());
         Self {
             docs: Documents::with_items(vec![tab]),
             light,
@@ -450,7 +452,7 @@ impl TabSet {
     }
 
     /// Update wrap and line-number settings on every tab.
-    pub fn set_view(&mut self, wrap: bool, line_numbers: bool) {
+    pub fn set_view(&mut self, wrap: Wrap, line_numbers: bool) {
         self.wrap = wrap;
         self.line_numbers = line_numbers;
         let style = self.style;
@@ -480,15 +482,14 @@ fn pristine_untitled(tab: &DocumentTab) -> bool {
     document.path().is_none() && document.is_empty() && !document.is_dirty()
 }
 
-fn set_editor_view(editor: &mut Editor, wrap: bool, line_numbers: bool, style: EditorStyle) {
+fn set_editor_view(editor: &mut Editor, wrap: Wrap, line_numbers: bool, style: EditorStyle) {
     if !editor.status().large_mode {
-        editor.set_wrap(wrap);
+        editor.set_wrap(if editor.is_markdown() { wrap.markdown } else { wrap.code });
     }
     editor.set_line_numbers(line_numbers);
     editor.set_style(style);
 }
 
-/// Draw the tab bar and report the user's action.
 #[cfg(test)]
 #[path = "tabs_tests.rs"]
 mod tests;

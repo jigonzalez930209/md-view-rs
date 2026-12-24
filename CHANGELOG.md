@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Document outline: the headings of a Markdown document, below the explorer. Click one to go to
+  it; the current section is marked while you scroll. It also shows for a file opened without a
+  folder. **View → Document outline** hides it.
+- **Read**, **Edit**, and **Split** are written on the mode switch. Narrow windows keep the icons.
+- Markdown wraps long lines in the editor by default; code and plain text do not. **Settings →
+  Editor → Word wrap** chooses which documents wrap.
+- **View → Theme** and the command palette change the theme.
+- Start page: action cards with icons and shortcuts, and larger rows for recent files and folders.
+- Search opens at the right and leaves the document visible. Each result takes one line, with its
+  line number and the match highlighted.
+- Status bar: word count for Markdown, and the path from the workspace folder.
+- Small secondary text is larger in the whole app, and the command palette keeps its height while
+  you type.
+
 ## 1.0.0-rc.20 — 2026-12-23
 
 - New documents: **New** (Ctrl+N) opens an editor. It showed the start page again, and typed

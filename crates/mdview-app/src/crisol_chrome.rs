@@ -78,6 +78,12 @@ impl MdViewApp {
         // On a narrow window the history buttons would cover the window controls; the Go
         // menu and Alt+Left/Right still navigate.
         let show_history = ui.clip_rect().width() >= 760.0;
+        let panel_available = self.sidebar_available();
+        let options = crate::crisol_menus::ViewOptions {
+            theme: self.theme_id,
+            follow_system: self.follow_system,
+            outline: self.prefs.get().session.outline_open,
+        };
         let mut left_command = None;
         let mut right_command = None;
 
@@ -86,7 +92,7 @@ impl MdViewApp {
             &mut self.crisol_icons,
             &bar,
             |ui, icons| {
-                crate::crisol_menus::show_menus(ui, icons, &state, &recent, &mut left_command);
+                crate::crisol_menus::show_menus(ui, icons, &state, &recent, &options, &mut left_command);
                 if !show_history {
                     return;
                 }
@@ -127,7 +133,7 @@ impl MdViewApp {
                 {
                     right_command = Some(Command::Search);
                 }
-                if workspace_open
+                if panel_available
                     && crisol::components::IconButton::new("sidebar", &explorer_tooltip)
                         .active(sidebar_open)
                         .show(ui, icons)
@@ -149,7 +155,13 @@ impl MdViewApp {
     pub(crate) fn crisol_tab_strip(&mut self, ui: &mut egui::Ui) -> Vec<Command> {
         let light = self.theme == ThemeMode::Light;
         let untitled = self.t("Untitled");
-        let infos = self.tabs.infos(&mut self.icons, light, &untitled);
+        let mut infos = self.tabs.infos(&mut self.icons, light, &untitled);
+        let start = self.t("Start");
+        for (info, tab) in infos.iter_mut().zip(self.tabs.tabs()) {
+            if tab.shows_welcome() {
+                info.label.clone_from(&start);
+            }
+        }
         let mut items = Vec::with_capacity(infos.len());
         for info in &infos {
             let icon = self
@@ -172,17 +184,11 @@ impl MdViewApp {
         let can_split = !welcome && ((tab.is_markdown() && !tab.is_large()) || tab.is_table());
         let can_view = can_split || tab.is_viewer();
         let can_edit = !welcome && !tab.is_viewer();
-        let selected_mode = match mode {
-            mdview_ui::ViewMode::View => 0,
-            mdview_ui::ViewMode::Edit => 1,
-            mdview_ui::ViewMode::Split => 2,
-        };
         let close_label = self.t("Close");
         let new_label = self.t("New tab");
-        let quick_open_label = self.t("Quick Open");
         let more_label = self.t("Tab actions");
-        let view_label = self.t("View");
-        let editor_label = self.t("Editor");
+        let view_label = self.t("Read");
+        let editor_label = self.t("Edit");
         let split_label = self.t("Split");
         let close_tab_label = self.t("Close Tab");
         let close_others_label = self.t("Close Other Tabs");
@@ -201,6 +207,32 @@ impl MdViewApp {
             egui::pos2(panel_rect.left() - 3.0, panel_rect.top()),
             egui::pos2(panel_rect.right() - 3.0, panel_rect.bottom()),
         );
+        let segments = [
+            crate::mode_switch::ModeSegment {
+                mode: mdview_ui::ViewMode::View,
+                icon: "eye",
+                label: &view_label,
+                enabled: can_view,
+            },
+            crate::mode_switch::ModeSegment {
+                mode: mdview_ui::ViewMode::Edit,
+                icon: "edit",
+                label: &editor_label,
+                enabled: can_edit,
+            },
+            crate::mode_switch::ModeSegment {
+                mode: mdview_ui::ViewMode::Split,
+                icon: "split",
+                label: &split_label,
+                enabled: can_split,
+            },
+        ];
+        // Labels give way to the tabs on a narrow strip.
+        let mode_labels = strip_rect.width() >= 620.0;
+        let switch_width: f32 = crate::mode_switch::segment_widths(ui.ctx(), &segments, mode_labels)
+            .iter()
+            .sum();
+        let controls_width = 80.0 + if welcome { 0.0 } else { switch_width };
         // Crisol scrolls the active tab into view when it changes, not when the window gets
         // narrower. A new identity per width step makes it look again.
         let width_step = (strip_rect.width() / 40.0) as i32;
@@ -215,15 +247,8 @@ impl MdViewApp {
                     &items,
                     active,
                     &close_label,
-                    200.0,
+                    controls_width,
                     |ui, icons| {
-                        if crisol::components::IconButton::new("history", &quick_open_label)
-                            .size(crisol::components::IconButtonSize::Tool)
-                            .show(ui, icons)
-                            .clicked()
-                        {
-                            controls_command = Some(Command::QuickOpen);
-                        }
                         let response = crisol::tool_button_response(ui, icons, "more", false, false);
                         if response.is_pointer_button_down_on() {
                             log::debug!("tab overflow pressed");
@@ -266,31 +291,12 @@ impl MdViewApp {
                         {
                             controls_command = Some(Command::New);
                         }
-                        let segments = [
-                            crisol::Segment {
-                                icon: "eye",
-                                tooltip: &view_label,
-                                enabled: can_view,
-                            },
-                            crisol::Segment {
-                                icon: "edit",
-                                tooltip: &editor_label,
-                                enabled: can_edit,
-                            },
-                            crisol::Segment {
-                                icon: "split",
-                                tooltip: &split_label,
-                                enabled: can_split,
-                            },
-                        ];
-                        if let Some(index) =
-                            crisol::segmented(ui, icons, "mdview_mode_switch", &segments, selected_mode)
+                        // The start page has no mode to choose.
+                        if !welcome
+                            && let Some(mode) =
+                                crate::mode_switch::show_mode_switch(ui, icons, &segments, Some(mode), mode_labels)
                         {
-                            controls_command = Some(Command::SetMode(match index {
-                                0 => mdview_ui::ViewMode::View,
-                                1 => mdview_ui::ViewMode::Edit,
-                                _ => mdview_ui::ViewMode::Split,
-                            }));
+                            controls_command = Some(Command::SetMode(mode));
                         }
                     },
                 )

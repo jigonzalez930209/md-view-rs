@@ -117,6 +117,23 @@ impl MdViewApp {
         self.update_title(ctx);
     }
 
+    /// Store which documents wrap long lines and apply it to the open ones.
+    pub(crate) fn set_wrap(&mut self, wrap: mdview_ui::Wrap) {
+        self.prefs.update(|prefs| {
+            prefs.editor.wrap_markdown = wrap.markdown;
+            prefs.editor.wrap = wrap.code;
+        });
+        self.apply_editor_view();
+        self.sync_session();
+    }
+
+    /// Apply the saved wrap and line-number preferences to every tab.
+    pub(crate) fn apply_editor_view(&mut self) {
+        let editor = &self.prefs.get().editor;
+        let (wrap, line_numbers) = (editor.wrapping(), editor.line_numbers);
+        self.tabs.set_view(wrap, line_numbers);
+    }
+
     /// Ask for a path or save directly, then optionally close the window.
     pub(crate) fn request_save(&mut self, close_after: bool) {
         if self.tabs.active().is_viewer() {

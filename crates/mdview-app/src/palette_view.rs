@@ -61,9 +61,12 @@ pub(crate) fn show_palette(
         selected = (selected + down)
             .saturating_sub(up)
             .min(matches.len().saturating_sub(1));
+        // A fixed height keeps the field in place while the matches change.
+        let height = 320.0_f32.min(ctx.content_rect().height() - 160.0);
         ScrollArea::vertical()
-            .max_height(320.0_f32.min(ctx.content_rect().height() - 160.0))
-            .auto_shrink([false, true])
+            .max_height(height)
+            .min_scrolled_height(height)
+            .auto_shrink([false, false])
             .show(ui, |ui| {
                 if matches.is_empty() {
                     ui.label(RichText::new(labels.empty).weak());

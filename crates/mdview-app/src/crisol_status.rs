@@ -8,7 +8,7 @@ use crate::app::MdViewApp;
 /// Rules and gaps around one status cell, in points.
 const CELL_CHROME: f32 = 22.0;
 /// Average width of a character of the small font, used to shorten the path.
-const SMALL_CHAR: f32 = 5.8;
+const SMALL_CHAR: f32 = 6.3;
 
 impl MdViewApp {
     pub(crate) fn crisol_status_bar(&mut self, ui: &mut egui::Ui) {
@@ -27,6 +27,12 @@ impl MdViewApp {
             },
             |path| path.display().to_string(),
         );
+        // Inside the workspace the path from its root says the same in less space.
+        let short_path = document
+            .path()
+            .zip(self.workspace.as_ref())
+            .and_then(|(path, workspace)| path.strip_prefix(workspace.root()).ok())
+            .map_or_else(|| full_path.clone(), |path| path.display().to_string());
 
         let mut left = Vec::new();
         if let Some(viewer) = viewer {
@@ -61,10 +67,15 @@ impl MdViewApp {
                 .unwrap_or_default();
             right.push(crisol::StatusItem::new(extension));
         } else if !tab.shows_welcome() {
+            if tab.is_markdown() && !tab.is_large() {
+                let words = self.outline.words;
+                let unit = self.t(if words == 1 { "word" } else { "words" });
+                right.push(crisol::StatusItem::new(format!("{words} {unit}")));
+            }
             right.push(crisol::StatusItem::new(status.language.clone()));
             right.push(crisol::StatusItem::new(status.encoding.label()));
             right.push(crisol::StatusItem::new(status.eol.label()));
-            right.push(crisol::StatusItem::new(status.indentation.label()));
+            right.push(crisol::StatusItem::new(self.indentation_label(status.indentation)));
             if status.wrap {
                 right.push(crisol::StatusItem::new(self.t("Wrap")));
             }
@@ -90,12 +101,20 @@ impl MdViewApp {
         let widths: Vec<f32> = right.iter().map(|item| cell(&item.text)).collect();
         let (kept, room) = fit_right(content.width() - fixed, &widths);
         right.truncate(kept);
-        let path = crisol::ellipsize_start(&full_path, ((room - CELL_CHROME) / SMALL_CHAR).max(8.0) as usize);
+        let path = crisol::ellipsize_start(&short_path, ((room - CELL_CHROME) / SMALL_CHAR).max(8.0) as usize);
         let mut items = vec![crisol::StatusItem::new(path).tooltip(full_path)];
         items.extend(left.into_iter().map(crisol::StatusItem::new));
         ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
             crisol::show_status_bar(ui, &items, &right);
         });
+    }
+
+    fn indentation_label(&self, indentation: mdview_model::Indentation) -> String {
+        if indentation.use_tabs {
+            self.t("Tabs")
+        } else {
+            format!("{}: {}", self.t("Spaces"), indentation.width)
+        }
     }
 }
 

@@ -27,6 +27,7 @@ impl MdViewApp {
             let session = &self.prefs.get().session;
             welcome_command = mdview_ui::show_welcome(
                 ui,
+                &mut self.crisol_icons,
                 &mdview_ui::WelcomeView {
                     translations: &self.translations,
                     lang: self.lang,
@@ -158,7 +159,7 @@ impl MdViewApp {
                 zoom: ctx.zoom_factor(),
                 reading_margins: self.prefs.get().reading.margins(),
                 typography: self.prefs.get().reading.typography(),
-                wrap: self.tabs.editor().status().wrap,
+                wrap: self.prefs.get().editor.wrapping(),
                 line_numbers: self.tabs.editor().status().line_numbers,
                 sync_scroll: self.prefs.get().editor.sync_scroll,
                 editor_style: self.prefs.get().editor.style(),

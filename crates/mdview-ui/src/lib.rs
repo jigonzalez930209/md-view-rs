@@ -48,7 +48,7 @@ pub use mode::ViewMode;
 pub use palette::{PaletteItem, show_palette};
 pub use prompt::{ConfirmPrompt, NamePrompt, PromptAction, show_confirm_prompt, show_name_prompt};
 pub use search::{SearchAction, SearchHitView, SearchScope, SearchView, show_search};
-pub use settings::{SettingsView, show_settings};
+pub use settings::{SettingsView, Wrap, show_settings};
 pub use status::show_status;
 pub use welcome::{WelcomeView, show_welcome};
 
@@ -97,6 +97,8 @@ pub enum Command {
     PreviousTab,
     /// Show or hide the workspace sidebar.
     ToggleSidebar,
+    /// Show or hide the document outline.
+    ToggleOutline,
     /// Save the current document.
     Save,
     /// Show the native Save As dialog.
@@ -121,8 +123,10 @@ pub enum Command {
     EquationEditor,
     /// Apply a Markdown formatting action in the editor.
     Format(mdview_editor::MarkdownAction),
-    /// Toggle soft wrap.
+    /// Toggle soft wrap for documents of the active kind.
     ToggleWrap,
+    /// Choose which documents wrap long lines.
+    SetWrap(Wrap),
     /// Toggle line numbers.
     ToggleLineNumbers,
     /// Switch the document presentation mode.

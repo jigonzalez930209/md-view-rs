@@ -18,6 +18,31 @@ fn document(path: &str) -> Document {
     )
 }
 
+const NO_WRAP: Wrap = Wrap {
+    markdown: false,
+    code: false,
+};
+
+#[test]
+fn markdown_and_code_wrap_independently() {
+    let wrap = Wrap {
+        markdown: true,
+        code: false,
+    };
+    let mut tabs = TabSet::new(true, wrap, true);
+    let mut open = |path: &str| {
+        let text = "text".to_owned();
+        tabs.open(
+            Document::from_loaded(PathBuf::from(path), text, Eol::Lf, Encoding::Utf8, false),
+            None,
+        )
+    };
+    let note = open("/tmp/wrap/note.md");
+    let code = open("/tmp/wrap/code.rs");
+    assert!(tabs.tabs()[note].editor.status().wrap);
+    assert!(!tabs.tabs()[code].editor.status().wrap);
+}
+
 #[test]
 fn image_documents_open_in_the_viewer_and_never_edit() {
     let mut tab = DocumentTab::new(document("/tmp/photo.png"), None);
@@ -31,7 +56,7 @@ fn image_documents_open_in_the_viewer_and_never_edit() {
 
 #[test]
 fn opening_the_same_path_reuses_the_tab() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     let first = tabs.open(document("/tmp/a.md"), None);
     tabs.new_untitled();
     let again = tabs.open(document("/tmp/a.md"), None);
@@ -42,7 +67,7 @@ fn opening_the_same_path_reuses_the_tab() {
 
 #[test]
 fn opening_a_document_replaces_a_pristine_untitled_tab() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/a.md"), None);
     assert_eq!(tabs.len(), 1);
     assert_eq!(
@@ -53,7 +78,7 @@ fn opening_a_document_replaces_a_pristine_untitled_tab() {
 
 #[test]
 fn new_documents_replace_the_start_page_and_are_markdown() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     assert!(tabs.active().shows_welcome());
     tabs.new_untitled();
     assert_eq!(tabs.len(), 1);
@@ -68,7 +93,7 @@ fn new_documents_replace_the_start_page_and_are_markdown() {
 
 #[test]
 fn moving_tabs_reorders_and_tracks_the_active_tab() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/a.md"), None);
     tabs.open(document("/tmp/b.md"), None);
     tabs.move_tab(1, 0);
@@ -79,7 +104,7 @@ fn moving_tabs_reorders_and_tracks_the_active_tab() {
 
 #[test]
 fn rename_updates_the_matching_tab() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/a.md"), None);
     assert!(tabs.rename_path(std::path::Path::new("/tmp/a.md"), std::path::Path::new("/tmp/b.md")));
     assert_eq!(
@@ -91,7 +116,7 @@ fn rename_updates_the_matching_tab() {
 
 #[test]
 fn missing_files_are_marked_in_the_label() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/missing.md"), None);
     tabs.active_mut().missing = true;
     let mut icons = mdview_ui::MaterialIcons::new();
@@ -102,7 +127,7 @@ fn missing_files_are_marked_in_the_label() {
 
 #[test]
 fn closing_the_last_tab_keeps_one_empty_tab() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.close(0);
     assert_eq!(tabs.len(), 1);
     assert!(tabs.active().editor.document().path().is_none());
@@ -110,7 +135,7 @@ fn closing_the_last_tab_keeps_one_empty_tab() {
 
 #[test]
 fn markdown_tabs_open_in_reading_view_and_code_tabs_in_edit_mode() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/notes.md"), None);
     assert_eq!(tabs.active().mode, ViewMode::View);
     assert!(tabs.active().is_markdown());
@@ -123,7 +148,7 @@ fn markdown_tabs_open_in_reading_view_and_code_tabs_in_edit_mode() {
 
 #[test]
 fn preview_source_refreshes_with_the_document_revision() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     tabs.open(document("/tmp/notes.md"), None);
     let tab = tabs.active_mut();
     assert_eq!(tab.ensure_preview(), "hello\n");
@@ -163,7 +188,7 @@ fn two_megabyte_markdown_files_disable_the_preview() {
 
 #[test]
 fn one_hundred_open_close_cycles_stay_stable() {
-    let mut tabs = TabSet::new(true, false, true);
+    let mut tabs = TabSet::new(true, NO_WRAP, true);
     for index in 0..100 {
         let path = format!("/tmp/cycle-{index}.md");
         tabs.open(document(&path), None);

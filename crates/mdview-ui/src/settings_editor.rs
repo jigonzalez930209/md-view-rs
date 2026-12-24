@@ -1,7 +1,7 @@
 //! The Editor tab of the settings dialog.
 
 use super::{row, row_switch, section};
-use crate::{Command, MaterialIcons, SettingsView, numeric_stepper};
+use crate::{Command, MaterialIcons, SettingsView, Wrap, numeric_stepper};
 use crisol::egui;
 use crisol::egui::Ui;
 
@@ -14,8 +14,19 @@ pub(super) fn editor(
 ) {
     section(ui, t("Editor"), t("Editing, typography, and split-view behavior."));
     let mut wrap = view.wrap;
-    if row_switch(ui, t("Word wrap"), t("Wrap long lines to the editor width."), &mut wrap) {
-        *command = Some(Command::ToggleWrap);
+    row(ui, t("Word wrap"), t("Wrap long lines to the editor width."), |ui| {
+        let current = Wrap::CHOICES.iter().find(|(choice, _)| *choice == wrap);
+        egui::ComboBox::from_id_salt("settings_wrap")
+            .width(150.0)
+            .selected_text(current.map(|(_, label)| t(label)).unwrap_or_default())
+            .show_ui(ui, |ui| {
+                for (choice, label) in Wrap::CHOICES {
+                    ui.selectable_value(&mut wrap, choice, t(label));
+                }
+            });
+    });
+    if wrap != view.wrap {
+        *command = Some(Command::SetWrap(wrap));
     }
     let mut line_numbers = view.line_numbers;
     if row_switch(

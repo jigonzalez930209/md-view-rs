@@ -12,6 +12,7 @@ The 1.0.0-rc.20 release covers the following surface. The repository's
 | Tabs, recent files, session restore | Yes |
 | Lazy workspace tree and watcher | Yes |
 | Active tab reveal and external-files group | Yes |
+| Document outline | Yes |
 | Command palette, Quick Open, keyboard menus | Yes |
 | English, Spanish, pseudo-locale | Yes |
 | Nine themes, light/dark and system follow | Yes |
@@ -46,7 +47,7 @@ The 1.0.0-rc.20 release covers the following surface. The repository's
 | Syntax highlighting with per-line cache | Yes |
 | Find/replace with regex | Yes |
 | Go to line | Yes |
-| Wrap and line numbers | Yes |
+| Wrap (per kind of document) and line numbers | Yes |
 | Encoding and EOL detection | Yes |
 | Mixed-EOL preservation | Yes |
 | Large-file mode with background load | Yes |

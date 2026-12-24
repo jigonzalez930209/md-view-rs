@@ -228,6 +228,7 @@ fn search_hit_view(hit: &SearchHit, group: Option<String>, untitled: &str) -> Se
         .unwrap_or_else(|| untitled.to_owned());
     SearchHitView {
         title: format!("{path}:{}", hit.line + 1),
+        line: hit.line + 1,
         detail: hit.preview.clone(),
         group,
     }

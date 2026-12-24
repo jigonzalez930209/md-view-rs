@@ -20,6 +20,29 @@ use settings_about::about;
 use settings_editor::editor;
 use settings_reading::reading;
 
+/// Soft wrap per kind of document: prose reads wrapped, code usually does not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wrap {
+    /// Markdown documents.
+    pub markdown: bool,
+    /// Code and plain text.
+    pub code: bool,
+}
+
+impl Wrap {
+    /// Every choice, with its untranslated label.
+    pub const CHOICES: [(Self, &'static str); 4] = [
+        (Self::new(false, false), "Never"),
+        (Self::new(true, false), "Only Markdown"),
+        (Self::new(false, true), "Only code and text"),
+        (Self::new(true, true), "Always"),
+    ];
+
+    const fn new(markdown: bool, code: bool) -> Self {
+        Self { markdown, code }
+    }
+}
+
 /// Current values shown by the settings dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsView {
@@ -35,8 +58,8 @@ pub struct SettingsView {
     pub reading_margins: ReadingMargins,
     /// Markdown per-area text sizes.
     pub typography: ReadingTypography,
-    /// Soft wrap.
-    pub wrap: bool,
+    /// Soft wrap for each kind of document.
+    pub wrap: Wrap,
     /// Line numbers.
     pub line_numbers: bool,
     /// Split scroll synchronization.

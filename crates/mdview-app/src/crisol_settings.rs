@@ -145,9 +145,15 @@ fn editor(
 ) {
     section(ui, t("Editor"), t("Editing, typography, and split-view behavior."));
     let mut wrap = view.wrap;
-    if switch_row(ui, t("Word wrap"), t("Wrap long lines to the editor width."), &mut wrap) {
-        *command = Some(Command::ToggleWrap);
-    }
+    let wrap_options = mdview_ui::Wrap::CHOICES.map(|(choice, label)| (choice, t(label)));
+    row(ui, t("Word wrap"), t("Wrap long lines to the editor width."), |ui| {
+        if Select::new("settings_wrap", &mut wrap, &wrap_options)
+            .width(150.0)
+            .show(ui)
+        {
+            *command = Some(Command::SetWrap(wrap));
+        }
+    });
     let mut line_numbers = view.line_numbers;
     if switch_row(
         ui,

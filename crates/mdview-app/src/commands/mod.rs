@@ -192,6 +192,10 @@ impl MdViewApp {
                 self.sidebar.open = !self.sidebar.open;
                 self.sync_session();
             }
+            Command::ToggleOutline => {
+                self.prefs
+                    .update(|prefs| prefs.session.outline_open = !prefs.session.outline_open);
+            }
             Command::Quit | Command::CloseWindow => {
                 log::info!("window close requested");
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -262,16 +266,19 @@ impl MdViewApp {
             }
             Command::ToggleWrap => {
                 let wrap = !self.tabs.editor().status().wrap;
-                let line_numbers = self.tabs.editor().status().line_numbers;
-                self.tabs.set_view(wrap, line_numbers);
-                self.prefs.update(|prefs| prefs.editor.wrap = wrap);
-                self.sync_session();
+                let mut wrapping = self.prefs.get().editor.wrapping();
+                if self.tabs.active().is_markdown() {
+                    wrapping.markdown = wrap;
+                } else {
+                    wrapping.code = wrap;
+                }
+                self.set_wrap(wrapping);
             }
+            Command::SetWrap(wrap) => self.set_wrap(wrap),
             Command::ToggleLineNumbers => {
                 let line_numbers = !self.tabs.editor().status().line_numbers;
-                let wrap = self.tabs.editor().status().wrap;
-                self.tabs.set_view(wrap, line_numbers);
                 self.prefs.update(|prefs| prefs.editor.line_numbers = line_numbers);
+                self.apply_editor_view();
                 self.sync_session();
             }
             Command::ReloadEncoding(encoding) => self.reload_encoding(ctx, encoding),
