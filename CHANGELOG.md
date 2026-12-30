@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.0-rc.25 — 2026-12-30
+
+- Fixed blank vertical gaps around pasted/Obsidian screenshots in paragraphs and list items by
+  placing large images and unlinked after-break images on their own rows while keeping small
+  inline images on the text baseline.
+
 ## 1.0.0-rc.24 — 2026-12-30
 
 Includes 1.0.0-rc.23, whose Linux release check failed before `EPL-2.0` was added to `deny.toml`.

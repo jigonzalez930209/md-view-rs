@@ -2,5 +2,5 @@ $ErrorActionPreference = "Stop"
 $Root = Resolve-Path "$PSScriptRoot\..\.."
 Set-Location $Root
 cargo build --release --locked -p mdview-app
-wix build -arch x64 packaging\windows\mdview.wxs -o dist\MD-View-1.0.0-rc.24.msi
-Get-FileHash dist\MD-View-1.0.0-rc.24.msi -Algorithm SHA256 | Out-File dist\MD-View-1.0.0-rc.24.msi.sha256
+wix build -arch x64 packaging\windows\mdview.wxs -o dist\MD-View-1.0.0-rc.25.msi
+Get-FileHash dist\MD-View-1.0.0-rc.25.msi -Algorithm SHA256 | Out-File dist\MD-View-1.0.0-rc.25.msi.sha256

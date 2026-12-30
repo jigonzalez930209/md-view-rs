@@ -1,4 +1,4 @@
-# Rich content (`1.0.0-rc.24`)
+# Rich content (`1.0.0-rc.25`)
 
 MD View renders images, static SVG, LaTeX math, and Mermaid diagrams without a webview or
 JavaScript runtime. Media never edits the document; the source buffer remains authoritative.
