@@ -2710,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-app"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "chardetng",
  "cpal",
@@ -2748,7 +2748,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-editor"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2761,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-i18n"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "crisol",
  "log",
@@ -2769,7 +2769,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-macos"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "log",
  "objc2 0.6.5",
@@ -2777,14 +2777,14 @@ dependencies = [
 
 [[package]]
 name = "mdview-markdown"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "pulldown-cmark",
 ]
 
 [[package]]
 name = "mdview-media"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "blake3",
  "crisol",
@@ -2833,7 +2833,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-model"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "encoding_rs",
  "ropey",
@@ -2841,7 +2841,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-render"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2857,7 +2857,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-syntax"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "syntect",
  "two-face",
@@ -2865,11 +2865,11 @@ dependencies = [
 
 [[package]]
 name = "mdview-table"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 
 [[package]]
 name = "mdview-theme"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "crisol",
  "fontdb 0.24.0",
@@ -2877,7 +2877,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-ui"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2894,7 +2894,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-workspace"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "ignore",
  "notify",
@@ -7145,7 +7145,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.0.0-rc.22"
+version = "1.0.0-rc.23"
 dependencies = [
  "flate2",
  "resvg 0.48.1",

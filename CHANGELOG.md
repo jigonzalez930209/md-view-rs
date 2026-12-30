@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.0-rc.23 — 2026-12-30
+
+Includes 1.0.0-rc.22, whose release run never published because of GitHub macOS runner capacity.
+
+- Enabled `parity-svg` and `layout-elk` on `merman 0.14` so flowcharts, sequence diagrams, and
+  all Tier-A Mermaid diagrams render again.
+- Updated UI snapshots for `crisol 1.21.0` and `egui 0.38.1`.
+
 ## 1.0.0-rc.22 — 2026-12-30
 
 - Obsidian embedded images: `![[image.png]]` (including pasted filenames with spaces, alt text,
