@@ -14,6 +14,7 @@
 
 mod ast;
 mod math;
+mod obsidian;
 mod parse;
 mod slug;
 

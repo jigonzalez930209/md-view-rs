@@ -169,6 +169,8 @@ impl<'a> EventParser<'a> {
                 _ => self.cursor += 1,
             }
         }
+        let span = self.span(end_range.clone());
+        let inlines = crate::obsidian::expand_embeds(inlines, span, &mut self.links);
         (inlines, end_range)
     }
 }

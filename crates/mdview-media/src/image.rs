@@ -298,6 +298,14 @@ mod tests {
     #[test]
     fn local_images_decode() {
         let directory = tempfile::tempdir().expect("tempdir");
+        let path = directory.path().join("Pasted image 20261230013033.png");
+        let image = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 20, 30, 255]));
+        image.save(&path).expect("save png");
+        let mut request = MediaRequest::new(MediaKind::Image, "Pasted image 20261230013033.png");
+        request.base = Some(directory.path().to_path_buf());
+        let raster = request.load().expect("load");
+        assert_eq!((raster.width, raster.height), (3, 2));
+        assert!(raster.is_consistent());
         let path = directory.path().join("pixel.png");
         let image = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 20, 30, 255]));
         image.save(&path).expect("save png");
