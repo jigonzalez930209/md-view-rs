@@ -53,9 +53,9 @@ ratex-svg = { version = "0.1.14", features = ["embed-fonts"] }
 fontdb = "0.24"
 unicode-width = "0.2"
 roxmltree = "0.21"
-# Mermaid-compatible layout (dagre) and SVG without a browser or JS engine. ELK and
-# the analysis/ASCII front ends are left out.
-merman = { version = "0.14", default-features = false, features = ["all-diagrams", "svg"] }
+# Mermaid-compatible layout and SVG without a browser or JS engine. Analysis and
+# ASCII front ends are left out.
+merman = { version = "0.14", default-features = false, features = ["all-diagrams", "parity-svg", "layout-elk"] }
 ttf-parser = "0.25"
 blake3 = "1.8"
 mime = "0.3"
