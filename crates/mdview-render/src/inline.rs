@@ -9,9 +9,10 @@ use crate::{LinkActivation, MediaContext, PreviewOutput};
 
 mod code;
 mod image;
+mod math;
+mod rows;
 
 pub(crate) use image::display_size as image_display_size;
-mod math;
 
 /// Inline typography plus intrinsic media sizes.
 pub(crate) struct InlineStyle<'a> {
@@ -40,6 +41,8 @@ pub(crate) struct Segment {
     pub image_source: Option<LinkTarget>,
     /// Display size from HTML `width`/`height` attributes.
     pub image_size: (Option<u32>, Option<u32>),
+    /// Whether this segment immediately follows a Markdown soft or hard line break.
+    pub after_break: bool,
     pub math: bool,
     pub display_math: bool,
     pub footnote: Option<String>,
@@ -126,6 +129,7 @@ fn flatten(inlines: &[Inline], style: &Segment, html: &mut HtmlState, out: &mut 
                     kind: *kind,
                 });
                 segment.image_size = (*width, *height);
+                segment.after_break = out.last().is_some_and(|prev| prev.after_break);
                 push_segment(segment, html, out);
             }
             Inline::Math { tex, display } => {
@@ -142,8 +146,18 @@ fn flatten(inlines: &[Inline], style: &Segment, html: &mut HtmlState, out: &mut 
                 segment.footnote = Some(label.clone());
                 push_segment(segment, html, out);
             }
-            Inline::SoftBreak => push_text(" ", style, html, out),
-            Inline::HardBreak => push_text("\n", style, html, out),
+            Inline::SoftBreak => {
+                push_text(" ", style, html, out);
+                if let Some(last) = out.last_mut() {
+                    last.after_break = true;
+                }
+            }
+            Inline::HardBreak => {
+                push_text("\n", style, html, out);
+                if let Some(last) = out.last_mut() {
+                    last.after_break = true;
+                }
+            }
             Inline::Html(raw) => match crate::html::image_tag(raw) {
                 // GitHub renders inline `<img>` tags in paragraphs.
                 Some(image) => flatten(std::slice::from_ref(&image), style, html, out),
@@ -209,7 +223,7 @@ pub(crate) fn show_inlines(
     inlines: &[Inline],
     theme: &Theme,
     output: &mut PreviewOutput,
-    mut media: Option<&mut MediaContext<'_>>,
+    media: Option<&mut MediaContext<'_>>,
     style: &InlineStyle<'_>,
     search: Option<&str>,
 ) -> Option<f32> {
@@ -227,96 +241,11 @@ pub(crate) fn show_inlines(
     {
         last.text.push(' ');
     }
-    // GitHub's Markdown body uses a 1.5 line height. epaint centers glyphs inside the
-    // line box, so the row center is also the visual center of the text.
     let body_row = line_height(style.typography);
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
-        // The wrapped layout reads its first row height from the parent spacing.
         ui.spacing_mut().interact_size.y = body_row;
-        // Rows with images align on the bottom, which with the image's descent pad
-        // puts images on the text baseline like CSS `vertical-align: baseline`.
-        let layout = if segments.iter().any(|segment| segment.image) {
-            egui::Layout::left_to_right(egui::Align::Max).with_main_wrap(true)
-        } else {
-            egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true)
-        };
-        // Same sizing as `horizontal_wrapped`, with the chosen cross alignment. A row
-        // with images starts at the tallest image's height, so text placed before an
-        // image is already bottom-aligned with it (egui does not re-place items).
-        // egui counts a line's trailing space when deciding whether a word fits;
-        // browsers let that space hang past the edge. One extra space of width
-        // lets the same words share a line as on GitHub without any ink overflow.
-        let space = ui
-            .painter()
-            .layout_no_wrap(
-                " ".to_owned(),
-                mdview_theme::ReadingFace::Regular.font(style.typography.body),
-                theme.text,
-            )
-            .size()
-            .x;
-        let width = ui.available_size_before_wrap().x + space;
-        let descent = body_row - math::text_baseline(ui, style.typography);
-        let image_row = segments
-            .iter()
-            .filter_map(|segment| {
-                let source = segment.image_source.as_ref()?;
-                let (natural_width, natural_height) = style.media_sizes.get(&source.destination)?;
-                let size = image::display_size(
-                    egui::vec2(*natural_width, *natural_height),
-                    segment.image_size,
-                    ui.max_rect().width().max(32.0),
-                );
-                Some(size.y + descent)
-            })
-            .fold(body_row, f32::max);
-        let initial = egui::vec2(width, image_row);
-        ui.allocate_ui_with_layout(initial, layout, |ui| {
-            let mut first = None;
-            for (index, segment) in segments.iter().enumerate() {
-                let next = media.as_deref_mut();
-                // Browsers cannot break between inline code and text glued to it (a
-                // following comma or period); that text must fit with the chip.
-                let glue = match segments.get(index + 1) {
-                    Some(following) if (segment.monospace || segment.keyboard) && !following.monospace => {
-                        let prefix: String = following
-                            .text
-                            .chars()
-                            .take_while(|character| !character.is_whitespace())
-                            .collect();
-                        if prefix.is_empty() {
-                            0.0
-                        } else {
-                            ui.painter()
-                                .layout_no_wrap(
-                                    prefix,
-                                    mdview_theme::ReadingFace::Regular.font(style.typography.body),
-                                    theme.text,
-                                )
-                                .size()
-                                .x
-                        }
-                    }
-                    _ => 0.0,
-                };
-                let rect = show_segment(ui, segment, theme, output, next, style, (search, glue));
-                if first.is_none()
-                    && let Some(rect) = rect
-                {
-                    // Items in a wrapped row are centered on the row. A label that
-                    // wraps starts with a full body row at its top.
-                    let center = if rect.height() > body_row * 1.5 && !segment.math && !segment.image {
-                        rect.top() + body_row * 0.5
-                    } else {
-                        rect.center().y
-                    };
-                    first = Some(center);
-                }
-            }
-            first
-        })
-        .inner
+        rows::show_rows(ui, &segments, theme, output, media, style, search)
     })
     .inner
 }
