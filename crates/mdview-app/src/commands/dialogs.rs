@@ -38,6 +38,67 @@ impl MdViewApp {
         self.dialogs.ask(dialog, then);
     }
 
+    /// Ask where to export the active Markdown document as PDF.
+    pub(crate) fn ask_export_pdf(&mut self) {
+        let stem = self
+            .tabs
+            .editor()
+            .document()
+            .path()
+            .and_then(|path| path.file_stem())
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("document");
+        let dialog = FileDialog::save()
+            .title(self.t("Export as PDF…"))
+            .file_name(format!("{stem}.pdf"))
+            .filter("PDF", &["pdf"]);
+        self.dialogs.ask(dialog, DialogThen::ExportPdf);
+    }
+
+    /// Render the active Markdown document to a temporary PDF and open it in the system viewer.
+    pub(crate) fn print_active_markdown(&mut self) {
+        let source = self.tabs.editor().document().snapshot();
+        let base_dir = self
+            .tabs
+            .editor()
+            .document()
+            .path()
+            .and_then(std::path::Path::parent)
+            .map(std::path::Path::to_path_buf);
+        let stem = self
+            .tabs
+            .editor()
+            .document()
+            .path()
+            .and_then(|path| path.file_stem())
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("mdview-print");
+        let bytes = crate::pdf_export::render_markdown_pdf(&source, base_dir.as_deref());
+        let target = std::env::temp_dir().join(format!("{stem}.pdf"));
+        if let Err(error) = std::fs::write(&target, bytes) {
+            self.show_error(format!("{} {error}", self.t("Could not write PDF.")));
+            return;
+        }
+        if let Err(error) = open::that(&target) {
+            self.show_error(format!("{} {error}", self.t("Could not open PDF for printing.")));
+        }
+    }
+
+    fn export_active_pdf_to(&mut self, path: &std::path::Path) {
+        let source = self.tabs.editor().document().snapshot();
+        let base_dir = self
+            .tabs
+            .editor()
+            .document()
+            .path()
+            .and_then(std::path::Path::parent)
+            .map(std::path::Path::to_path_buf);
+        let bytes = crate::pdf_export::render_markdown_pdf(&source, base_dir.as_deref());
+        if let Err(error) = crisol::core::storage::write_document(path, &bytes) {
+            self.show_error(format!("{} {error}", self.t("Could not write PDF.")));
+        }
+    }
+
     pub(crate) fn handle_dialog_answers(&mut self, ctx: &egui::Context) {
         for (then, answer) in self.dialogs.take_answers() {
             match (then, answer) {
@@ -57,6 +118,11 @@ impl MdViewApp {
                 (DialogThen::SaveAs, Answer::Paths(paths)) => {
                     if let Some(path) = paths.first() {
                         self.save_to(path, false, Some(ctx));
+                    }
+                }
+                (DialogThen::ExportPdf, Answer::Paths(paths)) => {
+                    if let Some(path) = paths.first() {
+                        self.export_active_pdf_to(path);
                     }
                 }
                 (DialogThen::SaveAsClose, Answer::Paths(paths)) => {

@@ -24,6 +24,7 @@ pub(crate) enum DialogThen {
     Open,
     OpenFolder,
     SaveAs,
+    ExportPdf,
     SaveAsClose,
     /// Save the tab with this editor identity, then close it.
     SaveAsCloseTab(u64),

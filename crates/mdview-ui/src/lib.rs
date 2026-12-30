@@ -103,6 +103,10 @@ pub enum Command {
     Save,
     /// Show the native Save As dialog.
     SaveAs,
+    /// Export the active Markdown document as a PDF file.
+    ExportPdf,
+    /// Render the active Markdown document to PDF and open it for printing.
+    Print,
     /// Rename the active file.
     RenameFile,
     /// Delete the active file.

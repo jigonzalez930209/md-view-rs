@@ -97,6 +97,26 @@ pub(crate) fn show_menus(
             true,
             Command::SaveAs,
         );
+        item(
+            ui,
+            icons,
+            command,
+            "file-plus",
+            &t("Export as PDF…"),
+            None,
+            state.can_view,
+            Command::ExportPdf,
+        );
+        item(
+            ui,
+            icons,
+            command,
+            "files",
+            &t("Print…"),
+            None,
+            state.can_view,
+            Command::Print,
+        );
         submenu(ui, icons, &t("Reopen with Encoding"), |ui, icons| {
             for encoding in [
                 mdview_model::Encoding::Utf8,

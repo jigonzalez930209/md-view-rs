@@ -22,6 +22,8 @@ impl MdViewApp {
                 ("Open Folder…", Command::OpenFolder),
                 ("Save", Command::Save),
                 ("Save As…", Command::SaveAs),
+                ("Export as PDF…", Command::ExportPdf),
+                ("Print…", Command::Print),
                 ("Settings…", Command::Settings),
                 ("Rename File…", Command::RenameFile),
                 ("Delete File…", Command::DeleteFile),

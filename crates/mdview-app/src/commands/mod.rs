@@ -118,6 +118,16 @@ impl MdViewApp {
                     self.ask_save_as(crate::app::DialogThen::SaveAs);
                 }
             }
+            Command::ExportPdf => {
+                if self.tabs.active().is_markdown() {
+                    self.ask_export_pdf();
+                }
+            }
+            Command::Print => {
+                if self.tabs.active().is_markdown() {
+                    self.print_active_markdown();
+                }
+            }
             Command::ReopenClosedTab => self.reopen_closed_tab(ctx),
             Command::CloseTab => self.close_tab(self.tabs.active_index(), ctx),
             Command::RevealActive => {

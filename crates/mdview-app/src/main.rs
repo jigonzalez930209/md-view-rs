@@ -37,6 +37,7 @@ mod navigation;
 mod outline;
 mod palette_flow;
 mod palette_view;
+mod pdf_export;
 mod perf;
 mod pixel_snap;
 mod reading;
