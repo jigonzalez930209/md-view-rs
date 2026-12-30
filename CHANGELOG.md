@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.0-rc.24 — 2026-12-30
+
+Includes 1.0.0-rc.23, whose Linux release check failed before `EPL-2.0` was added to `deny.toml`.
+
+- Allowed `EPL-2.0` in `deny.toml` for `merman-elk-layered 0.14.0`.
+
 ## 1.0.0-rc.23 — 2026-12-30
 
 Includes 1.0.0-rc.22, whose release run never published because of GitHub macOS runner capacity.
