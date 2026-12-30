@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.0.0-rc.22 — 2026-12-30
+
+- Obsidian embedded images: `![[image.png]]` (including pasted filenames with spaces, alt text,
+  `#center` fragments, and `width` / `widthxheight` sizing) render in the reading view and
+  resolve against the document directory. Code spans and non-image embeds are left untouched.
+- Export as PDF and Print: **File → Export as PDF…** and **File → Print…** (and the command
+  palette and keyboard menu) render Markdown with a pure-Rust PDF 1.4 writer, including embedded
+  local and Obsidian images, with no webview or new dependencies.
+- Updated `crisol` to `1.21.0`, `egui` / `eframe` / `egui_kittest` to `0.38.1`, `resvg` / `usvg`
+  to `0.51.0`, `merman` to `0.14.0`, `ureq` to `3.6.1`, `rust_h265` to `0.5.0`, `sha2` to `0.11`,
+  `toml` to `1.2`, and vendored `rfd` to `0.18.0` (retaining the Windows 7 `CoTaskMemFree` fix).
+- Migrated `TextureHandle::size_vec2()` calls to `resolution_vec2()` and eliminated compiler and
+  Cargo patch warnings.
+
 ## 1.0.0-rc.21 — 2026-12-24
 
 - Document outline: the headings of a Markdown document, below the explorer. Click one to go to

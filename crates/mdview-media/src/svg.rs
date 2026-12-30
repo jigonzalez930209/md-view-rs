@@ -24,11 +24,9 @@ pub fn rasterize_svg(bytes: &[u8], request: &MediaRequest) -> Result<Raster, Med
         refuse_entity_markup: true,
         ..Limits::default()
     };
-    let options = usvg::Options {
-        fontdb: system_fonts(),
-        ..usvg::Options::default()
-    };
-    let tree = tree::parse(bytes, &limits, &options).map_err(|error| MediaError::Svg(error.to_string()))?;
+    let options = usvg::Options::default();
+    let resolvers = system_resolvers();
+    let tree = tree::parse(bytes, &limits, &options, &resolvers).map_err(|error| MediaError::Svg(error.to_string()))?;
     let size = tree.size();
     let natural_width = size.width().max(1.0);
     let natural_height = size.height().max(1.0);
@@ -64,11 +62,9 @@ pub(crate) fn intrinsic_size(bytes: &[u8]) -> Option<(f32, f32)> {
         refuse_entity_markup: true,
         ..Limits::default()
     };
-    let options = usvg::Options {
-        fontdb: system_fonts(),
-        ..usvg::Options::default()
-    };
-    let tree = tree::parse(bytes, &limits, &options).ok()?;
+    let options = usvg::Options::default();
+    let resolvers = system_resolvers();
+    let tree = tree::parse(bytes, &limits, &options, &resolvers).ok()?;
     let size = tree.size();
     Some((size.width().max(1.0), size.height().max(1.0)))
 }
@@ -82,6 +78,15 @@ pub(crate) fn system_fonts() -> Arc<fontdb::Database> {
             Arc::new(database)
         })
         .clone()
+}
+
+pub(crate) fn system_resolvers() -> usvg::Resolvers<'static> {
+    static RESOLVER: OnceLock<usvg::FontdbResolver> = OnceLock::new();
+    let font = RESOLVER.get_or_init(|| usvg::FontdbResolver::new(system_fonts));
+    usvg::Resolvers {
+        font,
+        ..usvg::Resolvers::default()
+    }
 }
 
 pub(crate) fn unpremultiply(data: &[u8]) -> Vec<u8> {

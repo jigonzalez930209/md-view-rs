@@ -256,12 +256,22 @@ fn compare_prerelease(left: &[&str], right: &[&str]) -> Ordering {
     left.len().cmp(&right.len())
 }
 
-/// Verify a SHA-256 digest in constant-ish time over the digest bytes.
-pub fn verify_sha256(bytes: &[u8], expected: &str) -> bool {
+/// Compute the lowercase hex SHA-256 digest of `bytes`.
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
-    let actual = format!("{:x}", hasher.finalize());
-    actual.eq_ignore_ascii_case(expected.trim())
+    let digest = hasher.finalize();
+    let mut hex = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+/// Verify a SHA-256 digest in constant-ish time over the digest bytes.
+pub fn verify_sha256(bytes: &[u8], expected: &str) -> bool {
+    sha256_hex(bytes).eq_ignore_ascii_case(expected.trim())
 }
 
 fn absolute_url(manifest_url: &str, asset_url: &str) -> String {

@@ -23,7 +23,6 @@ unsafe fn co_task_mem_free(p: *const c_void) {
         unsafe { free(p) };
     }
 }
-
 pub use windows_sys::{
     core::GUID,
     Win32::{
@@ -218,7 +217,7 @@ pub(super) struct IFileDialogV {
     Unadvise: unsafe extern "system" fn(this: *mut c_void, dwcookie: u32) -> HRESULT,
     pub(super) SetOptions:
         unsafe extern "system" fn(this: *mut c_void, fos: FILEOPENDIALOGOPTIONS) -> HRESULT,
-    GetOptions:
+    pub(super) GetOptions:
         unsafe extern "system" fn(this: *mut c_void, pfos: *mut FILEOPENDIALOGOPTIONS) -> HRESULT,
     SetDefaultFolder: unsafe extern "system" fn(this: *mut c_void, psi: *mut c_void) -> HRESULT,
     pub(super) SetFolder: unsafe extern "system" fn(this: *mut c_void, psi: *mut c_void) -> HRESULT,

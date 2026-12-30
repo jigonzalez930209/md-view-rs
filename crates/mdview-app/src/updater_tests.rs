@@ -58,9 +58,7 @@ fn a_local_manifest_and_asset_round_trip() {
     use std::net::TcpListener;
 
     let payload = b"update-payload";
-    let mut hasher = Sha256::new();
-    hasher.update(payload);
-    let digest = format!("{:x}", hasher.finalize());
+    let digest = sha256_hex(payload);
     let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
     let address = listener.local_addr().expect("address");
     let manifest = format!(
@@ -168,8 +166,6 @@ fn checksum_verification_accepts_and_rejects() {
     let bytes = b"mdview";
     let digest = "aa1b3a7e5c24d6f0ca6a1f2f4f02c4b4f76a0d3f1a4c0f5b2e2f8a4d6c0b2e1a";
     assert!(!verify_sha256(bytes, digest));
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    assert!(verify_sha256(bytes, &format!("{:x}", hasher.finalize())));
+    assert!(verify_sha256(bytes, &sha256_hex(bytes)));
     assert!(select_asset(&parse_manifest(MANIFEST).expect("manifest")).is_some());
 }

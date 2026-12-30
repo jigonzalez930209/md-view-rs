@@ -294,7 +294,7 @@ impl ViewerInstance for VideoInstance {
         let (rect, response) = ui.allocate_exact_size(area.size(), egui::Sense::click());
         ui.painter().rect_filled(rect, 0.0, egui::Color32::BLACK);
         if let Some(texture) = &self.texture {
-            let size = texture.size_vec2();
+            let size = texture.resolution_vec2();
             let scale = (rect.width() / size.x).min(rect.height() / size.y);
             let shown = egui::Rect::from_center_size(rect.center(), size * scale);
             let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));

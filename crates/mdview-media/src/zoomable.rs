@@ -47,11 +47,10 @@ impl SvgDocument {
             refuse_entity_markup: true,
             ..Limits::default()
         };
-        let options = usvg::Options {
-            fontdb: crate::svg::system_fonts(),
-            ..usvg::Options::default()
-        };
-        let tree = tree::parse(bytes, &limits, &options).map_err(|error| MediaError::Svg(error.to_string()))?;
+        let options = usvg::Options::default();
+        let resolvers = crate::svg::system_resolvers();
+        let tree =
+            tree::parse(bytes, &limits, &options, &resolvers).map_err(|error| MediaError::Svg(error.to_string()))?;
         Ok(Self { tree })
     }
 

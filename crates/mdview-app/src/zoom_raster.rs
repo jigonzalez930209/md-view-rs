@@ -72,7 +72,7 @@ impl ZoomRaster {
         let key = request.cache_key();
         let shown = match media.resolve(ctx, &request) {
             MediaState::Ready(texture) => {
-                let points = natural.unwrap_or_else(|| texture.size_vec2() / pixels_per_point);
+                let points = natural.unwrap_or_else(|| texture.resolution_vec2() / pixels_per_point);
                 self.shown = Some((texture.clone(), points));
                 Shown::Ready(texture, points)
             }

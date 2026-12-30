@@ -91,9 +91,9 @@ pub(super) fn show_image(
         MediaState::Ready(texture) => {
             let natural = known.unwrap_or_else(|| {
                 if vector {
-                    texture.size_vec2() / request.density()
+                    texture.resolution_vec2() / request.density()
                 } else {
-                    texture.size_vec2()
+                    texture.resolution_vec2()
                 }
             });
             let size = display_size(natural, segment.image_size, max_width);

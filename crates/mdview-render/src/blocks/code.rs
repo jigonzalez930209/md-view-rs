@@ -63,9 +63,9 @@ fn show_media_block(
             // Formula rasters are one pixel per SVG unit and scale with the math font
             // size. Diagrams fit the column like GitHub's rendered Mermaid blocks.
             let points = if kind == MediaKind::Math {
-                texture.size_vec2() * crate::layout::math_scale(ctx.typography)
+                texture.resolution_vec2() * crate::layout::math_scale(ctx.typography)
             } else {
-                texture.size_vec2() / ui.ctx().pixels_per_point().max(1.0)
+                texture.resolution_vec2() / ui.ctx().pixels_per_point().max(1.0)
             };
             // Reserve one stable box per media kind. Both the placeholder and the
             // finished texture occupy the same height, so lazy rasterization cannot

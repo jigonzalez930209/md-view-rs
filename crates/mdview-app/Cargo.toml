@@ -35,7 +35,7 @@ mdview-theme.workspace = true
 mdview-ui.workspace = true
 serde.workspace = true
 serde_json = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 ureq.workspace = true
 thiserror.workspace = true
 
@@ -47,13 +47,13 @@ audio = ["dep:cpal"]
 
 # Direct3D fallback for Windows machines without OpenGL 2 (see `src/renderer.rs`).
 [target.'cfg(all(windows, not(target_vendor = "win7")))'.dependencies]
-eframe = { version = "0.37", default-features = false, features = ["wgpu"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu"] }
 
 [dev-dependencies]
 image.workspace = true
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 tempfile = "3"
-toml = "0.8"
+toml = "1.2"
 
 [lints]
 workspace = true

@@ -62,7 +62,7 @@ pub(super) fn show_math(
         }
         MediaState::Ready(texture) => {
             // The raster is one pixel per SVG unit, independent of the screen scale.
-            let natural = texture.size_vec2();
+            let natural = texture.resolution_vec2();
             let fit = if segment.display_math { full_width } else { max_width };
             let em_scale = if segment.display_math {
                 crate::layout::math_scale(typography)
