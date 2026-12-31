@@ -213,7 +213,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "wl-clipboard-rs",
  "x11rb",
 ]
@@ -904,7 +904,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -1311,7 +1311,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2710,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chardetng",
  "cpal",
@@ -2744,11 +2744,12 @@ dependencies = [
  "time",
  "toml",
  "ureq",
+ "winresource",
 ]
 
 [[package]]
 name = "mdview-editor"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2761,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-i18n"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol",
  "log",
@@ -2769,7 +2770,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-macos"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "log",
  "objc2 0.6.5",
@@ -2777,14 +2778,14 @@ dependencies = [
 
 [[package]]
 name = "mdview-markdown"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "pulldown-cmark",
 ]
 
 [[package]]
 name = "mdview-media"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "blake3",
  "crisol",
@@ -2833,7 +2834,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-model"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "encoding_rs",
  "ropey",
@@ -2841,7 +2842,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-render"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2857,7 +2858,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-syntax"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "syntect",
  "two-face",
@@ -2865,11 +2866,11 @@ dependencies = [
 
 [[package]]
 name = "mdview-table"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "mdview-theme"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol",
  "fontdb 0.24.0",
@@ -2877,7 +2878,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol",
  "egui_kittest",
@@ -2894,7 +2895,7 @@ dependencies = [
 
 [[package]]
 name = "mdview-workspace"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ignore",
  "notify",
@@ -3652,7 +3653,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -5468,7 +5469,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5730,7 +5731,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6687,7 +6688,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7047,6 +7048,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "winresource"
+version = "0.1.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2bc6d36480b829272a5bdabf08e6dca8004761c1da7e35efef800540c66221b"
+dependencies = [
+ "toml",
+ "version_check",
+]
+
+[[package]]
 name = "wl-clipboard-rs"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7145,7 +7156,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "flate2",
  "resvg 0.48.1",

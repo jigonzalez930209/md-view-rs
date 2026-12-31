@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.1 — 2026-12-31
+
+- Windows icon fix: embedded `assets/icons/mdview.ico` and version metadata inside `mdview.exe`
+  via `build.rs` (`winresource`), fixing missing taskbar, Explorer, and `.md`/`.markdown` icons.
+- Runtime window icon: set `ViewportBuilder::with_icon(...)` from `assets/icons/256.png`.
+- Regenerated `assets/icons/mdview.ico` to include `24×24` (125%–150% DPI) and added
+  `System.AppUserModel.ID` (`org.mdview.MDView`) to the Start Menu shortcut.
+
 ## 1.0.0 — 2026-12-31
 
 First official stable release of MD View for Windows, macOS, and Linux.
