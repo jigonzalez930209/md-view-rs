@@ -4,6 +4,7 @@
 
 use crisol::egui;
 mod app;
+mod app_icon;
 mod cli;
 mod close_flow;
 mod commands;
@@ -126,13 +127,17 @@ fn main() -> crisol::eframe::Result {
         });
     }
 
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size([980.0, 720.0])
+        .with_min_inner_size([640.0, 420.0])
+        .with_decorations(false)
+        .with_app_id("mdview")
+        .with_title("MD View");
+    if let Some(icon) = app_icon::window_icon() {
+        viewport = viewport.with_icon(icon);
+    }
     let options = || crisol::eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([980.0, 720.0])
-            .with_min_inner_size([640.0, 420.0])
-            .with_decorations(false)
-            .with_app_id("mdview")
-            .with_title("MD View"),
+        viewport: viewport.clone(),
         ..Default::default()
     };
 
