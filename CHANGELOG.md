@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-31
+
+First official stable release of MD View for Windows, macOS, and Linux.
+
+Includes everything delivered through 1.0.0-rc.25: native Markdown/text/code editing, split view,
+document outline, Obsidian `![[...]]` embedded images with clean block layout, pure-Rust PDF
+export and print, Mermaid 0.14 diagrams, LaTeX math, SVG, PDF/image/table/video viewers, English
+and Spanish localization, Crisol 1.21 / egui 0.38, and Windows 7 compatibility.
+
 ## 1.0.0-rc.25 — 2026-12-30
 
 - Fixed blank vertical gaps around pasted/Obsidian screenshots in paragraphs and list items by
